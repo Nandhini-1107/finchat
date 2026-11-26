@@ -1299,7 +1299,7 @@ async function insertFinancialFacts(documentId, facts, defaultRank = 4, sourceFi
                 actionType: 'Extracted',
                 newValue: String(normVal ?? origVal ?? ''),
                 actionReason: `Extracted via ${fact.extractionMethod || 'pipeline'}`
-            }).catch(() => {});
+            }).catch(() => { });
         }
     }
 
@@ -1994,7 +1994,7 @@ async function resolveConflictDecisionTransaction({
                 .query(`
                     INSERT INTO dbo.FactAudit (FactId, DocumentId, ActionType, OldValue, NewValue, ActionReason, ActionBy, ActionAt)
                     VALUES (@FactId, @DocId, @ActionType, @OldVal, @NewVal, @Reason, @By, SYSUTCDATETIME())
-                `).catch(() => {});
+                `).catch(() => { });
 
             // If incoming fact was accepted, check if all facts in existing document are now superseded
             if (cleanAction === 'accept_incoming') {
@@ -2038,7 +2038,7 @@ async function resolveConflictDecisionTransaction({
                 .query(`
                     INSERT INTO dbo.FactAudit (FactId, DocumentId, ActionType, OldValue, NewValue, ActionReason, ActionBy, ActionAt)
                     VALUES (@FactId, @DocId, @ActionType, @OldVal, @NewVal, @Reason, @By, SYSUTCDATETIME())
-                `).catch(() => {});
+                `).catch(() => { });
         }
 
         // Check if all conflicts for incoming document are resolved
@@ -2105,10 +2105,10 @@ async function resolveConflictDecisionTransaction({
         await transaction.commit();
 
         if (conflict.IncomingDocumentId) {
-            await recomputeDocumentHold(conflict.IncomingDocumentId).catch(() => {});
+            await recomputeDocumentHold(conflict.IncomingDocumentId).catch(() => { });
         }
         if (conflict.ExistingDocumentId) {
-            await recomputeDocumentHold(conflict.ExistingDocumentId).catch(() => {});
+            await recomputeDocumentHold(conflict.ExistingDocumentId).catch(() => { });
         }
 
         return {
@@ -2120,7 +2120,7 @@ async function resolveConflictDecisionTransaction({
             resolutionReason
         };
     } catch (err) {
-        await transaction.rollback().catch(() => {});
+        await transaction.rollback().catch(() => { });
         throw err;
     }
 }
@@ -2213,7 +2213,7 @@ async function updateFactStatus(factId, { validationStatus = null, mappingStatus
         newValue: `Validation: ${validationStatus || 'unchanged'}, Mapping: ${mappingStatus || 'unchanged'}`,
         actionReason,
         actionBy
-    }).catch(() => {});
+    }).catch(() => { });
 }
 
 /**

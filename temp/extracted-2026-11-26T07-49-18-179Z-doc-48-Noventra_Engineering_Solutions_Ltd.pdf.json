@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "timestamp": "2026-11-26T07:49:18.179Z",
+    "correlationId": "ingest-1795679354554-8cubg-48",
+    "documentId": "48",
+    "fileName": "Noventra Engineering Solutions Ltd.pdf",
+    "authorityRank": 4
+  },
+  "rawExtraction": {
+    "pageCount": 1,
+    "tableCount": 0,
+    "paragraphCount": 1,
+    "contentLength": 1256,
+    "pages": [
+      {
+        "pageNumber": 1,
+        "text": "Noventra Engineering Solutions Ltd.\nAnnual Financial Performance Report\nReporting period: FY 2024 and FY 2025\nCurrency: USD\nDocument status: Final management report – Unaudited\nPrepared date: 15 January 2026\n1. Statement of Profit and Loss\nAll amounts are expressed in USD.\nFinancial Particulars FY 2024 FY 2025\nRevenue \t850,000 1,200,00\n0\nCost of Goods Sold (320,000) (450,000)\nGross Profit \t530,000 750,000\nOperating Expenses (210,000) (280,000)\nOperating Profit \t320,000 470,000\nFinance Costs \t(20,000) (30,000)\nProfit Before Tax \t300,000 440,000\nIncome Tax \t(60,000) (88,000)\nNet Profit \t240,000 352,000\n2. Additional Financial Disclosures\nDuring FY 2025, Noventra Engineering Solutions Ltd. incurred industrial automation transition\nexpenditure of USD 42,500, which was included in operating expenses.\nThe company maintained an equipment lifecycle recovery reserve of USD 67,000 as of 31\nDecember 2025.\nDuring FY 2024, the company incurred environmental compliance expenditure of USD 18,750,\nwhich was included in operating expenses.\n3. Operational Information\nThe company operates three manufacturing facilities and employs 125 employees.\nManagement plans to expand its automation capabilities during the next financial year"
+      }
+    ],
+    "tables": [],
+    "paragraphs": [
+      {
+        "content": "Noventra Engineering Solutions Ltd.\nAnnual Financial Performance Report\nReporting period: FY 2024 and FY 2025\nCurrency: USD\nDocument status: Final management report – Unaudited\nPrepared date: 15 January 2026\n1. Statement of Profit and Loss\nAll amounts are expressed in USD.\nFinancial Particulars FY 2024 FY 2025\nRevenue \t850,000 1,200,00\n0\nCost of Goods Sold (320,000) (450,000)\nGross Profit \t530,000 750,000\nOperating Expenses (210,000) (280,000)\nOperating Profit \t320,000 470,000\nFinance Costs \t(20,000) (30,000)\nProfit Before Tax \t300,000 440,000\nIncome Tax \t(60,000) (88,000)\nNet Profit \t240,000 352,000\n2. Additional Financial Disclosures\nDuring FY 2025, Noventra Engineering Solutions Ltd. incurred industrial automation transition\nexpenditure of USD 42,500, which was included in operating expenses.\nThe company maintained an equipment lifecycle recovery reserve of USD 67,000 as of 31\nDecember 2025.\nDuring FY 2024, the company incurred environmental compliance expenditure of USD 18,750,\nwhich was included in operating expenses.\n3. Operational Information\nThe company operates three manufacturing facilities and employs 125 employees.\nManagement plans to expand its automation capabilities during the next financial year",
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ]
+      }
+    ],
+    "rawContent": "<!-- Page 1 -->\n\nNoventra Engineering Solutions Ltd.\nAnnual Financial Performance Report\nReporting period: FY 2024 and FY 2025\nCurrency: USD\nDocument status: Final management report – Unaudited\nPrepared date: 15 January 2026\n## 1. Statement of Profit and Loss\nAll amounts are expressed in USD.\nFinancial Particulars FY 2024 FY 2025\nRevenue \t850,000 1,200,00\n0\nCost of Goods Sold (320,000) (450,000)\nGross Profit \t530,000 750,000\nOperating Expenses (210,000) (280,000)\nOperating Profit \t320,000 470,000\nFinance Costs \t(20,000) (30,000)\nProfit Before Tax \t300,000 440,000\nIncome Tax \t(60,000) (88,000)\nNet Profit \t240,000 352,000\n## 2. Additional Financial Disclosures\nDuring FY 2025, Noventra Engineering Solutions Ltd. incurred industrial automation transition\nexpenditure of USD 42,500, which was included in operating expenses.\nThe company maintained an equipment lifecycle recovery reserve of USD 67,000 as of 31\nDecember 2025.\nDuring FY 2024, the company incurred environmental compliance expenditure of USD 18,750,\nwhich was included in operating expenses.\n## 3. Operational Information\nThe company operates three manufacturing facilities and employs 125 employees.\nManagement plans to expand its automation capabilities during the next financial year"
+  },
+  "normalizedContent": {
+    "document_id": "48",
+    "tables": [],
+    "paragraphs": [
+      {
+        "element_id": "doc_48_p_1",
+        "document_id": "48",
+        "element_type": "paragraph",
+        "content": "Noventra Engineering Solutions Ltd.\nAnnual Financial Performance Report\nReporting period: FY 2024 and FY 2025\nCurrency: USD\nDocument status: Final management report – Unaudited\nPrepared date: 15 January 2026\n1. Statement of Profit and Loss\nAll amounts are expressed in USD.\nFinancial Particulars FY 2024 FY 2025\nRevenue \t850,000 1,200,00\n0\nCost of Goods Sold (320,000) (450,000)\nGross Profit \t530,000 750,000\nOperating Expenses (210,000) (280,000)\nOperating Profit \t320,000 470,000\nFinance Costs \t(20,000) (30,000)\nProfit Before Tax \t300,000 440,000\nIncome Tax \t(60,000) (88,000)\nNet Profit \t240,000 352,000\n2. Additional Financial Disclosures\nDuring FY 2025, Noventra Engineering Solutions Ltd. incurred industrial automation transition\nexpenditure of USD 42,500, which was included in operating expenses.\nThe company maintained an equipment lifecycle recovery reserve of USD 67,000 as of 31\nDecember 2025.\nDuring FY 2024, the company incurred environmental compliance expenditure of USD 18,750,\nwhich was included in operating expenses.\n3. Operational Information\nThe company operates three manufacturing facilities and employs 125 employees.\nManagement plans to expand its automation capabilities during the next financial year",
+        "page_number": 1
+      }
+    ],
+    "fullMarkdown": "<!-- Page 1 -->\n\nNoventra Engineering Solutions Ltd.\nAnnual Financial Performance Report\nReporting period: FY 2024 and FY 2025\nCurrency: USD\nDocument status: Final management report – Unaudited\nPrepared date: 15 January 2026\n## 1. Statement of Profit and Loss\nAll amounts are expressed in USD.\nFinancial Particulars FY 2024 FY 2025\nRevenue \t850,000 1,200,00\n0\nCost of Goods Sold (320,000) (450,000)\nGross Profit \t530,000 750,000\nOperating Expenses (210,000) (280,000)\nOperating Profit \t320,000 470,000\nFinance Costs \t(20,000) (30,000)\nProfit Before Tax \t300,000 440,000\nIncome Tax \t(60,000) (88,000)\nNet Profit \t240,000 352,000\n## 2. Additional Financial Disclosures\nDuring FY 2025, Noventra Engineering Solutions Ltd. incurred industrial automation transition\nexpenditure of USD 42,500, which was included in operating expenses.\nThe company maintained an equipment lifecycle recovery reserve of USD 67,000 as of 31\nDecember 2025.\nDuring FY 2024, the company incurred environmental compliance expenditure of USD 18,750,\nwhich was included in operating expenses.\n## 3. Operational Information\nThe company operates three manufacturing facilities and employs 125 employees.\nManagement plans to expand its automation capabilities during the next financial year"
+  },
+  "extractedFacts": [],
+  "conflicts": [],
+  "chunks": []
+}
