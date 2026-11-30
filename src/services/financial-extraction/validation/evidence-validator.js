@@ -327,7 +327,8 @@ function evaluateFactGates(fact, tableMap, paraMap) {
     const entityStr = fact.entity ? String(fact.entity).trim() : '';
     const isUnknownEntityPlaceholder = /^(unknown|unspecified|n\/a|\?)$/i.test(entityStr);
     const isDuplicatedEntity = entityStr.length > 6 && /^(.{3,})\s+\1$/i.test(entityStr);
-    const entityValid = entityStr.length > 0 && !isUnknownEntityPlaceholder && !isDuplicatedEntity;
+    const isAuditorOrPreparer = fact.entityRole === 'Auditor' || fact.entityRole === 'Preparer' || (/\b(?:LLP|Auditors?|Chartered\s+Accountants?)\b/i.test(entityStr) && fact.isVerifiedReportingEntity === false);
+    const entityValid = entityStr.length > 0 && !isUnknownEntityPlaceholder && !isDuplicatedEntity && !isAuditorOrPreparer;
     let entityOutcome = 'PASS';
     let entityReason = null;
 
@@ -337,6 +338,9 @@ function evaluateFactGates(fact, tableMap, paraMap) {
     } else if (isDuplicatedEntity) {
         entityOutcome = 'FAIL';
         entityReason = 'ENTITY_TEXT_CORRUPTED';
+    } else if (isAuditorOrPreparer) {
+        entityOutcome = 'FAIL';
+        entityReason = 'INVALID_ENTITY_ROLE';
     }
 
     detailedChecks.push(makeCheck('entityAssociation', {
@@ -346,7 +350,7 @@ function evaluateFactGates(fact, tableMap, paraMap) {
         reasonCode: entityReason,
         explanation: entityValid
             ? `Entity "${entityStr}" is supported by document or local context`
-            : `Reporting entity could not be reliably resolved (${entityReason})`,
+            : `Reporting entity could not be reliably resolved (${entityReason || 'invalid entity'})`,
         evidenceIds: evIds,
         sourceLocation: loc,
         actual: entityStr || null
@@ -357,21 +361,40 @@ function evaluateFactGates(fact, tableMap, paraMap) {
     const periodStr = fact.periodLabel ? String(fact.periodLabel).trim() : '';
     const isPeriodPlaceholder = /^(unknown|unspecified|not specified|n\/a|\?)$/i.test(periodStr);
     const hasAsOfDate = Boolean(fact.asOfDate && String(fact.asOfDate).trim());
-    const periodValid = (periodStr.length > 0 && !isPeriodPlaceholder) || hasAsOfDate;
+    const headerPathArr = Array.isArray(fact.sourceLocationJson?.headerPath) ? fact.sourceLocationJson.headerPath : [];
+    const headerHasQuarterOrHalf = headerPathArr.some(h => /\b(?:Q[1-4]|H[12])\b/i.test(String(h)));
+    const periodHasQuarterOrHalf = /\b(?:Q[1-4]|H[12])\b/i.test(periodStr);
+    const isYearlessQuarter = /^(?:Q[1-4]|H[12])$/i.test(periodStr);
+
+    let periodOutcome = 'PASS';
+    let periodReason = null;
+    let periodExplanation = `Reporting period/date "${periodStr || fact.asOfDate}" resolved`;
+
+    if ((!periodStr || isPeriodPlaceholder) && !hasAsOfDate) {
+        periodOutcome = 'UNKNOWN';
+        periodReason = 'PERIOD_MISSING';
+        periodExplanation = 'Reporting period or financial date is missing';
+    } else if (headerHasQuarterOrHalf && !periodHasQuarterOrHalf) {
+        periodOutcome = 'FAIL';
+        periodReason = 'INCOMPLETE_PERIOD_CONTEXT';
+        periodExplanation = `Header path contains sub-period (${headerPathArr.join(' > ')}) that was lost in period "${periodStr}"`;
+    } else if (isYearlessQuarter && !hasAsOfDate) {
+        periodOutcome = 'UNKNOWN';
+        periodReason = 'MISSING_PARENT_PERIOD';
+        periodExplanation = `Sub-period "${periodStr}" is missing its parent fiscal/calendar year`;
+    }
 
     detailedChecks.push(makeCheck('periodAssociation', {
         mandatory: true,
         applicable: true,
-        outcome: periodValid ? 'PASS' : 'UNKNOWN',
-        reasonCode: periodValid ? null : 'PERIOD_MISSING',
-        explanation: periodValid
-            ? `Reporting period/date "${periodStr || fact.asOfDate}" resolved`
-            : 'Reporting period or financial date is missing',
+        outcome: periodOutcome,
+        reasonCode: periodReason,
+        explanation: periodExplanation,
         evidenceIds: evIds,
         sourceLocation: loc,
         actual: periodStr || fact.asOfDate || null
     }));
-    if (!periodValid) reviewReasons.add('PERIOD_MISSING');
+    if (periodReason) reviewReasons.add(periodReason);
 
     // Gate 8: Currency and unit
     const isNonMonetaryUnit = fact.unit === 'Percentage' || fact.unit === 'Ratio' || fact.unit === 'Count';
@@ -475,18 +498,35 @@ function evaluateFactGates(fact, tableMap, paraMap) {
     // Gate 12 (Reporting scope & dimensions)
     const scopeStr = fact.reportingScope ? String(fact.reportingScope).trim() : '';
     const scopeApplicable = Boolean(scopeStr);
+    const dimsObj = fact.dimensions && typeof fact.dimensions === 'object' ? fact.dimensions : {};
+    const hasSpecificDimensions = Object.values(dimsObj).some(v => v !== null && v !== undefined && String(v).trim() !== '');
+    const requiresSpecificDimension = /^(Division|Regional|Segment|Department|Subsidiary)$/i.test(scopeStr);
+
+    let scopeOutcome = scopeApplicable ? 'PASS' : 'NOT_APPLICABLE';
+    let scopeMandatory = false;
+    let scopeReason = null;
+    let scopeExplanation = scopeApplicable
+        ? `Reporting scope "${scopeStr}" is supported`
+        : 'Optional reporting scope not specified by source';
+
+    if (requiresSpecificDimension && !hasSpecificDimensions) {
+        scopeOutcome = 'UNKNOWN';
+        scopeMandatory = true;
+        scopeReason = 'MISSING_REPORTING_DIMENSION';
+        scopeExplanation = `Reporting scope "${scopeStr}" requires a specific reporting dimension name, but none was preserved`;
+    }
+
     detailedChecks.push(makeCheck('reportingScope', {
-        mandatory: false,
+        mandatory: scopeMandatory,
         applicable: scopeApplicable,
-        outcome: scopeApplicable ? 'PASS' : 'NOT_APPLICABLE',
-        reasonCode: null,
-        explanation: scopeApplicable
-            ? `Reporting scope "${scopeStr}" is supported`
-            : 'Optional reporting scope not specified by source',
+        outcome: scopeOutcome,
+        reasonCode: scopeReason,
+        explanation: scopeExplanation,
         evidenceIds: evIds,
         sourceLocation: loc,
         actual: scopeStr || null
     }));
+    if (scopeReason) reviewReasons.add(scopeReason);
 
     // Gate 13 (Relationship integrity)
     const relValid = sourceValid && metricValid && tokenIntact;

@@ -4,7 +4,7 @@ const { reconstructTableHeaders } = require('../layout/header-reconstructor');
 const { classifyColumnRoles } = require('./role-classifier');
 const { detectTableOrientation } = require('./orientation-detector');
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
-const { normalizePeriodLabel } = require('../context/context-graph');
+const { normalizePeriodLabel, combinePeriodWithContext } = require('../context/context-graph');
 
 /**
  * Dynamic Financial Table Unpivoting Engine (Section 19).
@@ -93,12 +93,19 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
 
                 const isCountMetric = /\b(?:employees|headcount|staff|branches|stores|customers|users|units|vehicles)\b/i.test(metric);
                 const isRatioMetric = /\b(?:ratio|multiple|factor)\b/i.test(metric);
-                const periodLabel = valCol.periodLabel || rowPeriod || tblCtx.periodLabel || null;
+                const rawLocalPeriod = valCol.periodLabel || rowPeriod || null;
+                let periodLabel = rawLocalPeriod || tblCtx.periodLabel || null;
+                if (valCol.periodLabel && rowPeriod) {
+                    periodLabel = combinePeriodWithContext(valCol.periodLabel, rowPeriod);
+                }
+                if (periodLabel && tblCtx.periodLabel) {
+                    periodLabel = combinePeriodWithContext(periodLabel, tblCtx.periodLabel);
+                }
                 const currency = (norm.unit === 'Percentage' || norm.unit === 'Ratio' || isRatioMetric || isCountMetric)
                     ? null
                     : (norm.currency || rowCurrency || valCol.currency || tblCtx.currency || null);
                 const reportingBasis = valCol.reportingBasis || tblCtx.reportingBasis || 'Actual';
-                const reportingScope = valCol.reportingScope || tblCtx.reportingScope || null;
+                const reportingScope = valCol.reportingScope || (colDims.division ? 'Division' : (colDims.region ? 'Regional' : (colDims.segment ? 'Segment' : tblCtx.reportingScope))) || null;
 
                 // Collect context evidence IDs
                 const contextEvidenceIds = [...(tblCtx.evidenceIds || [])];
@@ -123,6 +130,9 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
                     canonicalMetric: null,
                     mappingStatus: 'NewMetric',
                     entity,
+                    entityRole: tblCtx.entityRole || 'ReportingEntity',
+                    parentEntity: tblCtx.parentEntity || null,
+                    isVerifiedReportingEntity: tblCtx.entityRole ? tblCtx.entityRole === 'ReportingEntity' : true,
                     entityType: 'Company',
                     entityMappingStatus: entity ? 'NewEntity' : 'Unmapped',
                     periodLabel,

@@ -30,7 +30,10 @@ function buildFactIdentityKey(fact) {
     const basis = fact.reportingBasis || fact.ReportingBasis || 'Actual';
     const scope = fact.reportingScope || fact.ReportingScope || 'Consolidated';
     const unit = fact.normalizedUnit || fact.NormalizedUnit || fact.unit || fact.Unit || 'amount';
-    const currency = (unit === 'amount' || unit === 'monetary') ? (fact.currency || fact.Currency || null) : null;
+    const unitLower = String(unit).toLowerCase();
+    const currency = (unitLower === 'amount' || unitLower === 'monetary' || unitLower === 'currency')
+        ? (fact.currency || fact.Currency || null)
+        : null;
 
     let dims = fact.dimensions || fact.Dimensions || {};
     if (typeof dims === 'string') {

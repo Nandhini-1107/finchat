@@ -88,9 +88,9 @@ function classifyColumnRoles(grid, dataStartRow, columnHeaders) {
             reasons.push('Text-dominant column');
         }
 
-        // Preserve any extra non-period, non-basis header path segments as dimension labels (e.g. "Comparison A")
-        const unknownDimensions = {};
-        if (role === 'NumericValue' && !colMeta.periodLabel && !BASIS_RE.test(pathLower)) {
+        // Preserve any extra non-period, non-basis header path segments as dimension labels
+        const unknownDimensions = { ...(colMeta.dimensions || {}) };
+        if (role === 'NumericValue' && !colMeta.periodLabel && !BASIS_RE.test(pathLower) && Object.keys(unknownDimensions).length === 0) {
             const label = colMeta.rawHeader;
             if (label && !/^Column_\d+$/i.test(label) && !/^(value|amount|total)$/i.test(label)) {
                 unknownDimensions.columnLabel = label;

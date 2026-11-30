@@ -37,8 +37,17 @@ function classifyParagraphSpan(raw, sentence, startIdx) {
     if (/^(?:FY|Q[1-4]|H[12])(?=\s|\d)/i.test(normRaw)) {
         return { candidateType: 'PeriodMetadata', isFinancial: false, resolved: true };
     }
-    if (/^\d{1,2}\s+[A-Za-z]+\s+\d{4}$/i.test(normRaw)) {
+    // Date metadata: e.g. "31 December 2025" or "December 31, 2025" or isolated day before month ("31 December")
+    if (/^\d{1,2}\s+[A-Za-z]+\s+\d{4}$/i.test(normRaw) || /^[A-Za-z]+\s+\d{1,2},?\s+\d{4}$/i.test(normRaw)) {
         return { candidateType: 'DateMetadata', isFinancial: false, resolved: true };
+    }
+    // Standalone day number followed by month name in suffix (e.g. raw is "31", suffix starts with "December")
+    if (/^\d{1,2}$/.test(normRaw) && /^\s*(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/i.test(suffix)) {
+        return { candidateType: 'DateMetadata', isFinancial: false, resolved: true };
+    }
+    // Section number or footnote cue (e.g. "Section 4", "Note 2", "Page 12")
+    if (/^\d+$/.test(normRaw) && /\b(?:section|page|note|item|footnote)\s*$/i.test(prefix)) {
+        return { candidateType: 'NonFinancial', subType: 'SectionOrPageNumber', isFinancial: false, resolved: true };
     }
 
     const hasCurrency = /(?:AED|SAR|USD|EUR|GBP|INR|QAR|KWD|BHD|OMR|EGP|CAD|AUD|JPY|[₹$€£¥]|د\.إ|ر\.س|ريال|درهم)/i.test(normRaw);

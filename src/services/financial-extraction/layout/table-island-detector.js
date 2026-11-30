@@ -46,10 +46,29 @@ function detectTableIslands(grid, baseMeta = {}) {
         }
         if (maxCol < minCol) continue;
 
+        // Check preceding rows (up to 8 rows before blockStart) for section/table captions, entity declarations, and notes
+        const captionParts = [];
+        let rLook = blockStart - 1;
+        const precedingLines = [];
+        while (rLook >= 0 && blockStart - rLook <= 8) {
+            const row = grid[rLook] || [];
+            const nonEmptyVals = row.map(c => String(c ?? '').trim()).filter(Boolean);
+            if (nonEmptyVals.length === 1 && !/^(?:metric|particulars|item|revenue|net profit)/i.test(nonEmptyVals[0])) {
+                precedingLines.unshift(nonEmptyVals[0]);
+            } else if (nonEmptyVals.length > 1) {
+                // Stopped by another multi-column table
+                break;
+            }
+            rLook--;
+        }
+        if (precedingLines.length > 0) {
+            captionParts.push(...precedingLines);
+        } else if (baseMeta.caption) {
+            captionParts.push(baseMeta.caption);
+        }
+
         // Check if first row(s) of block are single-cell caption lines (1 populated cell, rest empty)
         let dataStart = blockStart;
-        const captionParts = [];
-        if (baseMeta.caption) captionParts.push(baseMeta.caption);
 
         while (dataStart < blockEnd - 1) {
             const row = grid[dataStart] || [];

@@ -1227,10 +1227,21 @@ async function insertFinancialFacts(documentId, facts, defaultRank = 4, sourceFi
             ? JSON.stringify(fact.validation?.reviewReasons || fact.reviewReasons)
             : null;
 
-        // Logical Identity Hash
+        // Logical Identity Hash (includes reportingScope + canonicalized dimensions to prevent collisions)
         let factIdentityHash = fact.factIdentityHash || fact.identityHash || (fact.logicalIdentity && fact.logicalIdentity.keyHash) || null;
         if (!factIdentityHash) {
-            const canonicalKey = `${fact.entity || 'unknown'}|${fact.metric || fact.originalLabel || 'unknown'}|${fact.periodLabel || 'unknown'}|${fact.reportingBasis || 'actual'}|${fact.normalizedUnit || fact.unit || 'amount'}|${fact.currency || ''}`;
+            const dimsObj = fact.dimensions && typeof fact.dimensions === 'object' ? fact.dimensions : {};
+            const dimParts = Object.keys(dimsObj).sort().map(k => `${k.toLowerCase()}=${String(dimsObj[k] ?? '').trim().toLowerCase()}`);
+            const canonicalKey = [
+                fact.entity || 'unknown',
+                fact.metric || fact.originalLabel || 'unknown',
+                fact.periodLabel || 'unknown',
+                fact.reportingBasis || 'actual',
+                fact.reportingScope || 'consolidated',
+                fact.normalizedUnit || fact.unit || 'amount',
+                fact.currency || '',
+                ...dimParts
+            ].join('|');
             factIdentityHash = crypto.createHash('sha256').update(canonicalKey.toLowerCase(), 'utf8').digest('hex');
         }
 

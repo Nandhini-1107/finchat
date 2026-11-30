@@ -44,6 +44,9 @@ temp/
 tmp/
 scratch/
 .cache/
+.models/
+*.onnx
+*.onnx.data
 
 # Legacy test scripts
 test-acceptance-suite.js

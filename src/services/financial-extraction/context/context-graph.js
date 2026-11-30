@@ -13,18 +13,70 @@ const { extractCurrency, extractScale } = require('../numeric-normalizer');
  *  - Tracks contextEvidenceIds for every inherited field.
  */
 
-const PERIOD_RE = /\b(FY\s*(?:20|19)?\d{2,4}|Q[1-4]\s*(?:FY)?\s*(?:20\d{2})?|H[12]\s*(?:FY)?\s*(?:20\d{2})?|20\d{2})\b/i;
+const PERIOD_RE = /\b(FY\s*(?:20|19)?\d{2,4}(?:\/\d{2,4})?|Q[1-4]\s*(?:FY)?\s*(?:20\d{2})?|H[12]\s*(?:FY)?\s*(?:20\d{2})?|20\d{2})\b/i;
+const MONTH_FULL_RE = /\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b/i;
 const QUARTER_ENDED_RE = /\b(?:quarter|three\s+months)\s+ended\s+\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b/i;
 const BASIS_RE = /\b(Actuals?|Budget(?:ed)?|Forecast(?:ed)?|Projected|Estimated|Target(?:ed)?|Requirement|Threshold|Variance)\b/i;
 const SCOPE_RE = /\b(Consolidated|Standalone|Entity|Regional|Group|Segment|Subsidiary|Division)\b/i;
 const AS_OF_RE = /\b(?:as\s+of|as\s+at|dated?)\s*[:\-]?\s*(\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}|\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})/i;
 const ORG_RE = /\b([A-Z][A-Za-z0-9&.\-]*(?:\s+[A-Z][A-Za-z0-9&.\-]*){0,4}\s+(?:Logistics|Technologies|Holdings|Industries|Ventures|Group|Corp|Corporation|Inc|Ltd|Limited|LLC|LLP|PLC|GmbH|Bank|Capital|Partners|Solutions|Energy|Properties|Retail|Enterprises|Systems))\b/;
-const COMPANY_FIELD_RE = /\b(?:Company|Organization|Entity|Org)\s*[:\-]\s*([A-Za-z0-9&'\-]+(?:\s+[A-Za-z0-9&'\-]+){0,4}?)(?=[.,;\n\r]|\s+(?:Currency|Reporting|Period|Fiscal|All|Date)|$)/i;
+const COMPANY_FIELD_RE = /\b(?:Reporting\s+Entity|Company|Organization|Entity|Org)\s*[:\-]\s*([A-Za-z0-9&'\-]+(?:\s+[A-Za-z0-9&'\-]+){0,4}?)(?=[.,;\n\r]|\s+(?:Currency|Reporting|Period|Fiscal|All|Date)|$)/i;
 const CURRENCY_FIELD_RE = /\b(?:Reporting\s+Currency|Currency(?:\s+for\s+monetary\s+amounts)?)\s*[:\-]\s*([A-Za-z]{3})/i;
+
+// Dynamic entity discovery & alias resolution patterns
+const ALIAS_RE = /\b([A-Z][A-Za-z0-9&.\'\-]+(?:\s+[A-Za-z0-9&.\'\-]+){0,3})\s*,\s*(?:referred\s+to\s+as|hereafter\s+(?:referred\s+to\s+as\s+)?the|abbreviated\s+as)\s+["']?([A-Za-z0-9&.\'\-]+(?:\s+[A-Za-z0-9&.\'\-]+){0,2})["']?/i;
+const SUBSIDIARY_REL_RE = /\b([A-Z][A-Za-z0-9&.\'\-]+(?:\s+[A-Za-z0-9&.\'\-]+){0,3})\s*,\s*a\s+subsidiary\s+of\s+([A-Z][A-Za-z0-9&.\'\-]+(?:\s+[A-Za-z0-9&.\'\-]+){0,3})/i;
+const AUDITOR_CUE_RE = /\b(?:audited\s+by|independent\s+auditors?|statutory\s+auditors?|audit\s+report\s+by|preparer|prepared\s+by)\b/i;
+const CUSTOMER_SUPPLIER_CUE_RE = /\b(?:customer|supplier|vendor|client|distributor)\b/i;
+const SCOPE_WORDS = new Set(['Consolidated', 'Standalone', 'Entity', 'Regional', 'Group', 'Segment', 'Subsidiary', 'Division', 'Other', 'Operations']);
+const HEADER_TITLE_ENTITY_RE = /^(?:[#\s]*)(?:(?:The\s+)?([A-Z][A-Za-z0-9&'\-]+(?:\s+[A-Za-z0-9&'\-]+){0,3}))\s+(?:Financial\s+Statements?|Management\s+Pack|Balance\s+Sheet|Income\s+Statement|Annual\s+Report|Interim\s+Report|Results|Performance|Overview)/i;
+
+/**
+ * Classifies the role of an entity given surrounding context.
+ * Returns: { role: 'ReportingEntity'|'Auditor'|'Preparer'|'Customer'|'Vendor'|'Subsidiary', isReportingEntity: boolean }
+ */
+function classifyEntityRole(entityName, contextText = '') {
+    if (!entityName) return { role: 'Unknown', isReportingEntity: false };
+    if (SCOPE_WORDS.has(entityName)) return { role: 'Scope', isReportingEntity: false };
+    const textLower = String(contextText || '').toLowerCase();
+    const entLower = String(entityName || '').toLowerCase();
+
+    // Check if context specifically marks it as auditor
+    if (AUDITOR_CUE_RE.test(textLower)) {
+        // If auditor cue is near or contains entity
+        const auditorIdx = textLower.search(AUDITOR_CUE_RE);
+        const entIdx = textLower.indexOf(entLower);
+        if (auditorIdx !== -1 && entIdx !== -1 && Math.abs(auditorIdx - entIdx) < 80) {
+            return { role: 'Auditor', isReportingEntity: false };
+        }
+    }
+    // Check if entity is customer / supplier
+    if (CUSTOMER_SUPPLIER_CUE_RE.test(textLower)) {
+        const custIdx = textLower.search(CUSTOMER_SUPPLIER_CUE_RE);
+        const entIdx = textLower.indexOf(entLower);
+        if (custIdx !== -1 && entIdx !== -1 && Math.abs(custIdx - entIdx) < 60) {
+            return { role: 'Counterparty', isReportingEntity: false };
+        }
+    }
+    // Check subsidiary relationship
+    const subMatch = contextText.match(SUBSIDIARY_REL_RE);
+    if (subMatch) {
+        if (subMatch[1].toLowerCase() === entLower) {
+            return { role: 'Subsidiary', isReportingEntity: true, parentEntity: subMatch[2].trim() };
+        }
+        if (subMatch[2].toLowerCase() === entLower) {
+            return { role: 'ParentEntity', isReportingEntity: true };
+        }
+    }
+
+    return { role: 'ReportingEntity', isReportingEntity: true };
+}
 
 function normalizePeriodLabel(raw) {
     if (!raw) return null;
     const s = String(raw).trim();
+    const fySpan = s.match(/^FY\s*(\d{4}\/\d{2,4})$/i);
+    if (fySpan) return `FY ${fySpan[1]}`;
     const fy = s.match(/^FY\s*(\d{2,4})$/i);
     if (fy) {
         const yr = fy[1].length === 2 ? `20${fy[1]}` : fy[1];
@@ -33,9 +85,94 @@ function normalizePeriodLabel(raw) {
     const q = s.match(/^Q([1-4])\s*(?:FY)?\s*(\d{2,4})?$/i);
     if (q) {
         const yr = q[2] ? (q[2].length === 2 ? `20${q[2]}` : q[2]) : '';
-        return yr ? `Q${q[1]} ${yr}` : `Q${q[1]}`;
+        return yr ? `FY ${yr} Q${q[1]}` : `Q${q[1]}`;
     }
     return s;
+}
+
+/**
+ * Extracts and combines complementary period components (fiscal/calendar year,
+ * quarter, half-year, month) from an ordered list of header segments or text.
+ */
+function resolveHierarchicalPeriod(segmentsOrText) {
+    const segments = Array.isArray(segmentsOrText)
+        ? segmentsOrText.map(s => String(s || '').trim()).filter(Boolean)
+        : [String(segmentsOrText || '').trim()].filter(Boolean);
+
+    if (segments.length === 0) return { periodLabel: null, fiscalYear: null, quarter: null, halfYear: null, month: null, periodType: null };
+
+    let fiscalYear = null;
+    let calendarYear = null;
+    let quarter = null;
+    let halfYear = null;
+    let month = null;
+
+    for (const seg of segments) {
+        const fySpanMatch = seg.match(/\bFY\s*(\d{4}\/\d{2,4})\b/i);
+        if (fySpanMatch) {
+            fiscalYear = `FY ${fySpanMatch[1]}`;
+        } else {
+            const fyMatch = seg.match(/\bFY\s*((?:20|19)?\d{2,4})\b/i);
+            if (fyMatch) {
+                const yr = fyMatch[1].length === 2 ? `20${fyMatch[1]}` : fyMatch[1];
+                fiscalYear = `FY ${yr}`;
+            }
+        }
+
+        const qMatch = seg.match(/\bQ([1-4])\b/i);
+        if (qMatch) quarter = `Q${qMatch[1]}`;
+
+        const hMatch = seg.match(/\bH([12])\b/i);
+        if (hMatch) halfYear = `H${hMatch[1]}`;
+
+        const mMatch = seg.match(MONTH_FULL_RE);
+        if (mMatch) month = mMatch[1];
+
+        const yrMatch = seg.match(/\b((?:20|19)\d{2})\b/);
+        if (yrMatch && !fiscalYear) calendarYear = yrMatch[1];
+    }
+
+    const yearPart = fiscalYear || calendarYear;
+    let periodLabel = null;
+    let periodType = null;
+
+    if (yearPart && quarter) {
+        periodLabel = `${yearPart} ${quarter}`;
+        periodType = 'Quarter';
+    } else if (yearPart && halfYear) {
+        periodLabel = `${yearPart} ${halfYear}`;
+        periodType = 'HalfYear';
+    } else if (yearPart && month) {
+        periodLabel = `${month} ${yearPart.replace(/^FY\s+/i, '')}`;
+        periodType = 'Month';
+    } else if (quarter) {
+        periodLabel = quarter;
+        periodType = 'Quarter';
+    } else if (halfYear) {
+        periodLabel = halfYear;
+        periodType = 'HalfYear';
+    } else if (month) {
+        periodLabel = month;
+        periodType = 'Month';
+    } else if (yearPart) {
+        periodLabel = yearPart;
+        periodType = 'Year';
+    }
+
+    return { periodLabel, fiscalYear: yearPart, quarter, halfYear, month, periodType };
+}
+
+function combinePeriodWithContext(localPeriod, contextPeriod) {
+    if (!localPeriod) return contextPeriod || null;
+    if (!contextPeriod) return localPeriod;
+    const localResolved = resolveHierarchicalPeriod([localPeriod]);
+    const ctxResolved = resolveHierarchicalPeriod([contextPeriod]);
+
+    // If local has quarter/halfYear/month without a year, inherit year from context
+    if (!localResolved.fiscalYear && ctxResolved.fiscalYear) {
+        return resolveHierarchicalPeriod([ctxResolved.fiscalYear, localPeriod]).periodLabel;
+    }
+    return localResolved.periodLabel || localPeriod;
 }
 
 function normalizeBasisLabel(raw) {
@@ -122,15 +259,58 @@ function extractContextSignals(text, evidencePrefix) {
         signals.evidenceIds.push(`${evidencePrefix}-ASOF`);
     }
 
+    // Dynamic Entity Discovery:
+    // 1. Explicit Reporting Entity field
     const compMatch = text.match(COMPANY_FIELD_RE);
     if (compMatch) {
-        signals.entity = compMatch[1].trim();
-        signals.evidenceIds.push(`${evidencePrefix}-ENTITY`);
-    } else {
+        const rawEnt = compMatch[1].trim();
+        const roleInfo = classifyEntityRole(rawEnt, text);
+        if (roleInfo.isReportingEntity) {
+            signals.entity = rawEnt;
+            signals.entityRole = roleInfo.role;
+            signals.parentEntity = roleInfo.parentEntity || null;
+            signals.evidenceIds.push(`${evidencePrefix}-ENTITY`);
+        }
+    }
+
+    // 2. Title / Header entity discovery (e.g. "Contoso Management Pack" or "Asterline Financial Statements")
+    if (!signals.entity) {
+        const headerTitleMatch = text.match(HEADER_TITLE_ENTITY_RE);
+        if (headerTitleMatch) {
+            const rawEnt = headerTitleMatch[1].trim();
+            const roleInfo = classifyEntityRole(rawEnt, text);
+            if (roleInfo.isReportingEntity) {
+                signals.entity = rawEnt;
+                signals.entityRole = roleInfo.role;
+                signals.evidenceIds.push(`${evidencePrefix}-ENTITY`);
+            }
+        }
+    }
+
+    // 3. Organization with legal suffix or standard business suffix (ORG_RE), checked against role (e.g. not auditor)
+    if (!signals.entity) {
         const eMatch = text.match(ORG_RE);
         if (eMatch) {
-            signals.entity = eMatch[1].trim();
-            signals.evidenceIds.push(`${evidencePrefix}-ENTITY`);
+            const rawEnt = eMatch[1].trim();
+            const roleInfo = classifyEntityRole(rawEnt, text);
+            if (roleInfo.isReportingEntity) {
+                signals.entity = rawEnt;
+                signals.entityRole = roleInfo.role;
+                signals.evidenceIds.push(`${evidencePrefix}-ENTITY`);
+            }
+        }
+    }
+
+    // 4. Check for explicit aliases (e.g. "Contoso Global, hereafter the Company" or "Company X, referred to as ABC")
+    const aliasMatch = text.match(ALIAS_RE);
+    if (aliasMatch) {
+        signals.alias = {
+            canonical: aliasMatch[1].trim(),
+            aliasLabel: aliasMatch[2].trim()
+        };
+        if (!signals.entity) {
+            signals.entity = signals.alias.canonical;
+            signals.evidenceIds.push(`${evidencePrefix}-ENTITY-ALIAS`);
         }
     }
 
@@ -164,17 +344,22 @@ function buildContextGraph(layout) {
         const captionText = `${table.caption || ''} ${table.contextText || ''} ${table.note || ''} ${table.sheetName || ''}`.trim();
         const sig = extractContextSignals(captionText, `${table.tableId}-CAPTION`);
 
-        // Entity switch guard: if table caption introduces a new entity without explicit period, do NOT inherit another entity's period or currency
+        // Check for isolated section or independent unattributed schedule
+        const isStandaloneSchedule = /\b(?:Standalone\s+Schedule|Independent\s+Schedule|Unattributed|Other\s+Companies)\b/i.test(captionText);
+
+        // Entity switch guard: if table caption introduces a new entity or is a standalone schedule, do NOT leak prior entity or period
         const entitySwitched = Boolean(
-            sig.entity && docContext.entity && sig.entity.toLowerCase() !== docContext.entity.toLowerCase()
+            isStandaloneSchedule || (sig.entity && docContext.entity && sig.entity.toLowerCase() !== docContext.entity.toLowerCase())
         );
-        const effEntity = sig.entity || docContext.entity;
+        const effEntity = isStandaloneSchedule ? (sig.entity || null) : (sig.entity || docContext.entity);
         const effPeriod = sig.periodLabel || (entitySwitched ? null : docContext.periodLabel);
         const effCurrency = sig.currency || (entitySwitched ? null : docContext.currency);
         const effScale = sig.scaleMultiplier > 1 ? sig.scaleMultiplier : (entitySwitched ? 1 : docContext.scaleMultiplier);
 
         tableContexts.set(table.tableId, {
             entity: effEntity,
+            entityRole: sig.entityRole || (isStandaloneSchedule ? null : (docContext.entityRole || 'ReportingEntity')),
+            parentEntity: sig.parentEntity || (isStandaloneSchedule ? null : (docContext.parentEntity || null)),
             periodLabel: effPeriod,
             currency: effCurrency,
             scaleMultiplier: effScale,
@@ -190,11 +375,14 @@ function buildContextGraph(layout) {
     for (const para of (layout.paragraphs || [])) {
         const headingText = para.heading || '';
         const sig = extractContextSignals(headingText, `${para.blockId}-HEADING`);
+        const isStandaloneSection = /\b(?:Independent\s+Section|Other\s+Operations|Non-Consolidated)\b/i.test(headingText);
         const entitySwitched = Boolean(
-            sig.entity && docContext.entity && sig.entity.toLowerCase() !== docContext.entity.toLowerCase()
+            isStandaloneSection || (sig.entity && docContext.entity && sig.entity.toLowerCase() !== docContext.entity.toLowerCase())
         );
         paragraphContexts.set(para.blockId, {
-            entity: sig.entity || docContext.entity,
+            entity: isStandaloneSection ? (sig.entity || null) : (sig.entity || docContext.entity),
+            entityRole: sig.entityRole || (isStandaloneSection ? null : (docContext.entityRole || 'ReportingEntity')),
+            parentEntity: sig.parentEntity || (isStandaloneSection ? null : (docContext.parentEntity || null)),
             periodLabel: sig.periodLabel || (entitySwitched ? null : docContext.periodLabel),
             currency: sig.currency || (entitySwitched ? null : docContext.currency),
             scaleMultiplier: sig.scaleMultiplier > 1 ? sig.scaleMultiplier : docContext.scaleMultiplier,
@@ -216,11 +404,16 @@ function buildContextGraph(layout) {
 module.exports = {
     buildContextGraph,
     extractContextSignals,
+    classifyEntityRole,
     normalizePeriodLabel,
     normalizeBasisLabel,
+    resolveHierarchicalPeriod,
+    combinePeriodWithContext,
     PERIOD_RE,
     BASIS_RE,
     SCOPE_RE,
     AS_OF_RE,
-    ORG_RE
+    ORG_RE,
+    COMPANY_FIELD_RE,
+    ALIAS_RE
 };

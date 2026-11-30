@@ -6,6 +6,9 @@ const {
     PERIOD_RE,
     BASIS_RE,
     ORG_RE,
+    COMPANY_FIELD_RE,
+    ALIAS_RE,
+    classifyEntityRole,
     normalizePeriodLabel,
     normalizeBasisLabel
 } = require('../context/context-graph');
@@ -50,17 +53,30 @@ function detectClauseEntity(clause, activeEntity, docContext) {
         return { entity: activeEntity, explicit: false, inherited: true };
     }
 
+    // Check explicit alias declarations (e.g. "Contoso Global, hereafter the Company")
+    const aliasMatch = clause.match(ALIAS_RE);
+    if (aliasMatch) {
+        return { entity: aliasMatch[1].trim(), explicit: true, inherited: false };
+    }
+
     const subjMatch = clause.match(SUBJECT_RE);
     if (subjMatch && subjMatch.groups?.entity) {
         const candEntity = subjMatch.groups.entity.trim().replace(/^the\s+/i, '');
         if (!PRONOUN_SUBJECT_RE.test(candEntity) && !/^(?:company|group|firm|entity|revenue|profit|expenses?|assets?|margin|ratio|total)(?:\s+also)?$/i.test(candEntity)) {
-            return { entity: candEntity, explicit: true, inherited: false };
+            const roleInfo = classifyEntityRole(candEntity, clause);
+            if (roleInfo.isReportingEntity) {
+                return { entity: candEntity, explicit: true, inherited: false, entityRole: roleInfo.role };
+            }
         }
     }
 
     const orgMatch = clause.match(ORG_RE);
     if (orgMatch) {
-        return { entity: orgMatch[1].trim(), explicit: true, inherited: false };
+        const candEntity = orgMatch[1].trim();
+        const roleInfo = classifyEntityRole(candEntity, clause);
+        if (roleInfo.isReportingEntity) {
+            return { entity: candEntity, explicit: true, inherited: false, entityRole: roleInfo.role };
+        }
     }
 
     const arMatch = clause.match(ARABIC_SUBJECT_RE);
@@ -342,6 +358,9 @@ function extractParagraphFacts({ paragraphs = [], contextGraph, candidateIndex }
                         canonicalMetric: null,
                         mappingStatus: 'NewMetric',
                         entity: entInfo.entity,
+                        entityRole: entInfo.entityRole || (paraCtx.entityRole || 'ReportingEntity'),
+                        parentEntity: paraCtx.parentEntity || null,
+                        isVerifiedReportingEntity: entInfo.entityRole ? entInfo.entityRole === 'ReportingEntity' : (paraCtx.entityRole ? paraCtx.entityRole === 'ReportingEntity' : true),
                         entityType: 'Company',
                         entityMappingStatus: entInfo.entity ? 'NewEntity' : 'Unmapped',
                         periodLabel: periodInfo.periodLabel,

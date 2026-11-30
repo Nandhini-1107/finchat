@@ -7,7 +7,8 @@ const {
     SCOPE_RE,
     AS_OF_RE,
     normalizePeriodLabel,
-    normalizeBasisLabel
+    normalizeBasisLabel,
+    resolveHierarchicalPeriod
 } = require('../context/context-graph');
 
 /**
@@ -78,21 +79,40 @@ function reconstructTableHeaders(table) {
 
         const combined = headerPath.join(' ');
         const asOfMatch = combined.match(AS_OF_RE);
+        const resolvedPeriod = resolveHierarchicalPeriod(headerPath);
         const periodMatch = combined.match(PERIOD_RE);
-        const isPureAsOfYear = asOfMatch && periodMatch && /^\d{4}$/.test(periodMatch[1].trim());
+        const isPureAsOfYear = asOfMatch && resolvedPeriod.periodLabel && /^\d{4}$/.test(resolvedPeriod.periodLabel.trim());
         const basisMatch = combined.match(BASIS_RE);
         const scopeMatch = combined.match(SCOPE_RE);
         const currency = extractCurrency(combined);
         const { scaleMultiplier } = extractScale(combined);
 
+        // Extract specific reporting dimensions from header segments (e.g. "Dubai Division", "EMEA Region", "Retail Segment")
+        const dimensions = {};
+        for (const seg of headerPath) {
+            const segTrim = seg.trim();
+            if (!segTrim || /^(metric|particulars|description|item|period|value|amount|total)$/i.test(segTrim)) continue;
+            if (/^(?:FY\s*(?:20|19)?\d{2,4}(?:\/\d{2,4})?|Q[1-4]|H[12]|20\d{2})$/i.test(segTrim)) continue;
+            if (BASIS_RE.test(segTrim) && segTrim.split(/\s+/).length <= 2) continue;
+            const segScope = segTrim.match(SCOPE_RE);
+            if (segScope) {
+                const key = segScope[1].toLowerCase();
+                if (!dimensions[key]) dimensions[key] = segTrim;
+            }
+        }
+
         columnHeaders.push({
             columnIndex: c,
             headerPath,
             rawHeader: headerPath[headerPath.length - 1] || `Column_${c + 1}`,
-            periodLabel: (periodMatch && !isPureAsOfYear) ? normalizePeriodLabel(periodMatch[1]) : null,
+            periodLabel: (!isPureAsOfYear && resolvedPeriod.periodLabel)
+                ? resolvedPeriod.periodLabel
+                : ((periodMatch && !isPureAsOfYear) ? normalizePeriodLabel(periodMatch[1]) : null),
+            periodType: resolvedPeriod.periodType || null,
             asOfDate: asOfMatch ? asOfMatch[1].trim() : null,
             reportingBasis: basisMatch ? normalizeBasisLabel(basisMatch[1]) : null,
             reportingScope: scopeMatch ? scopeMatch[1] : null,
+            dimensions,
             currency,
             scaleMultiplier
         });
