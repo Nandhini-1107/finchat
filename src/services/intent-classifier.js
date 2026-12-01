@@ -1,16 +1,21 @@
 require('../utils/config');
-const { chatCompletion } = require('./model-client');
+const modelClient = require('./model-client');
+const { analyzeQuery, extractPeriodsFromQuestion } = require('./query-analyzer');
 
 const CLASSIFIER_SYSTEM_PROMPT = `You are a financial query intent classifier and router for Finora AI.
-Analyze the user's financial question and classify it into one of two routing paths:
+Analyze the user's question and classify it into one of three routing paths without assuming or substituting any metric, entity, or period:
 
 1. DIRECT_SQL:
-   - For exact numerical financial metrics, amounts, counts, or balances (e.g., Revenue, Expenses, Salaries, Office Rent, Net Profit, Invoices, Paid/Unpaid/Pending transactions, Cash Flow).
-   - For single-period fact retrieval (e.g., "What was the revenue in October 2026?").
-   - For comparisons between dates or periods (e.g., "Compare October vs November revenue", "What is the difference between Q1 and Q2 expenses?").
+   - For exact numerical financial/HR facts, single-fact lookups, totals/sums, variances (e.g., Actual vs Budget), period comparisons, multi-period trends, cross-entity comparisons, ratios, counts, balances, or conflict checks.
 
 2. AZURE_SEARCH:
-   - For qualitative, narrative, or policy inquiries (e.g., HR policies, management notes, company overview, audit observations, procedures, general descriptions, summary explanations).
+   - For purely qualitative, narrative, or policy inquiries (e.g., HR policies, procedures, guidelines, management overview, qualitative audit observations) that do not ask for SQL figures or calculations.
+
+3. MIXED:
+   - When the user asks BOTH for numerical financial/HR facts or calculations AND for narrative context, drivers, reasons, management commentary, or qualitative explanations.
+
+Also identify the requested operation:
+"SINGLE_FACT" | "TOTAL" | "VARIANCE" | "PERIOD_COMPARISON" | "TREND" | "CROSS_ENTITY_COMPARISON" | "CONFLICT_CHECK" | "NARRATIVE"
 
 You must respond ONLY with a raw JSON object (no markdown, no backticks, no preamble) adhering to this schema:
 {
@@ -140,29 +145,38 @@ function extractEntitiesFromQuestion(question) {
 }
 
 /**
- * Rule-based classifier used as an instant fallback when LLM is unavailable.
- * Routes numerical/comparison questions to DIRECT_SQL and narrative/policy questions to AZURE_SEARCH.
+ * Rule-based classifier & query analyzer.
+ * Routes quantitative queries to DIRECT_SQL, narrative/policy queries to AZURE_SEARCH,
+ * and hybrid queries to MIXED. Metric-agnostic: uses dynamic catalog + extensible aliases.
  */
-function classifyIntentByRules(question) {
+function classifyIntentByRules(question, options = {}) {
     const q = (question || '').toLowerCase();
 
-    // Check for policy, guideline, or handbook keywords (English & Arabic)
-    const isQualitative = /(policy|policies|guideline|guidelines|procedure|procedures|handbook|overview|terms|eligibility|rules|regulation|regulations|instructions|process|overview|شروط|سياسة|سياسات|دليل|إجراءات)/i.test(q);
-
-    // Check for period-over-period comparison keywords (English & Arabic)
-    const isComparison = /(compare|comparison|versus|\bvs\b|difference|variance|growth|increase|decrease|change\s+between|مقارنة|قارن|الفرق|التباين|النمو|الزيادة|النقص)/i.test(q);
-
-    // Check for financial & HR metric keywords (English & Arabic)
-    const isFinancialMetric = !isQualitative && (
-        /(revenue|salaries|salary|rent|profit|income|invoice|invoices|amount|count|balance|paid|unpaid|pending|ebitda|tax|taxes|turnover|cost|costs|fees|expense|expenses|cash\s*flow|total|approved|declined|إيرادات|ايرادات|مصروفات|مصاريف|الرواتب|أجور|اجور|الربح|الأرباح|ارباح|الدخل|المبيعات|عدد\s+الموظفين|الموظفين|الضريبة|التكلفة|تكلفة)/i.test(q)
-    );
+    // Check for out of scope queries (weather, recipes, sports, jokes, etc.)
+    const isOutOfScope = /(weather|recipe|cook|football|soccer|joke|song|movie|capital of|who wrote|what is the distance|sports|game|celebrity|الطقس|وصفة|طبخ|كرة القدم|أغنية|فيلم|عاصمة)/i.test(q);
+    if (isOutOfScope) {
+        return {
+            route: 'OUT_OF_SCOPE',
+            intentType: 'OUT_OF_SCOPE',
+            operation: 'OUT_OF_SCOPE',
+            metrics: [],
+            sqlMetrics: [],
+            entities: [],
+            sqlEntities: [],
+            periods: [],
+            reportingBases: [],
+            isComparison: false,
+            confidence: 0.95,
+            reasoning: 'Non-financial, non-HR out-of-scope question'
+        };
+    }
 
     // Extract dates or fiscal periods (e.g. October 2026, Q1, FY24, ٢٠٢٤)
     const periodMatches = question.match(/(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}|q[1-4](?:\s+\d{4})?|fy\s*\d{2,4}|\d{4}|الربع\s+(?:الأول|الثاني|الثالث|الرابع)|٢٠\d{2})/gi) || [];
     const metrics = extractMetricsFromQuestion(question);
     const entities = extractEntitiesFromQuestion(question);
 
-    if ((isFinancialMetric || isComparison) && !isQualitative) {
+    if (analysis.route === 'NEEDS_CLARIFICATION' || analysis.needsClarification) {
         return {
             route: 'DIRECT_SQL',
             intentType: isComparison ? 'PERIOD_COMPARISON' : 'SINGLE_PERIOD_FACT',
@@ -174,6 +188,12 @@ function classifyIntentByRules(question) {
             reasoning: 'Rule-based match on financial metric / comparison keywords'
         };
     }
+
+    const periodMatches = analysis.periods.length > 0
+        ? analysis.periods
+        : extractPeriodsFromQuestion(question).periods;
+
+    const isCompOp = ['PERIOD_COMPARISON', 'VARIANCE', 'CROSS_ENTITY_COMPARISON', 'TREND'].includes(analysis.operation);
 
     return {
         route: 'AZURE_SEARCH',
@@ -188,20 +208,33 @@ function classifyIntentByRules(question) {
 }
 
 /**
- * Classifies user intent using the active LLM (Azure or Groq).
+ * Classifies user intent using active LLM and enriches/validates against dynamic catalog & rules.
  * Falls back to rule-based routing if the LLM is unreachable.
  */
 async function classifyIntent(question, options = {}) {
+    const isOptsObj = typeof options === 'object' && options !== null;
     const jobId = typeof options === 'string' ? options : (options?.jobId || options?.correlationId || null);
+    const analyzerOpts = isOptsObj ? {
+        catalog: options.catalog || null,
+        entityAliases: options.entityAliases || [],
+        metricAliases: options.metricAliases || [],
+        documentId: options.documentId || null
+    } : {};
+
+    // Fast deterministic check for OUT_OF_SCOPE and ambiguity requiring clarification
+    const ruleResult = classifyIntentByRules(question, analyzerOpts);
+    if (ruleResult.intentType === 'OUT_OF_SCOPE' || ruleResult.intentType === 'NEEDS_CLARIFICATION') {
+        return ruleResult;
+    }
 
     try {
-        const response = await chatCompletion({
+        const response = await modelClient.chatCompletion({
             messages: [
                 { role: 'system', content: CLASSIFIER_SYSTEM_PROMPT },
                 { role: 'user', content: `Question: "${question}"` }
             ],
             temperature: 0.0,
-            maxTokens: 300,
+            maxTokens: 350,
             responseFormat: { type: 'json_object' },
             timeoutMs: 10000, // Fast 10-second timeout for intent classification
             jobId
@@ -240,7 +273,7 @@ async function classifyIntent(question, options = {}) {
         console.warn(`[IntentClassifier]${jobId ? ` [Job: ${jobId}]` : ''} LLM intent classification failed, falling back to rule engine:`, err.message);
     }
 
-    return classifyIntentByRules(question);
+    return ruleResult;
 }
 
 module.exports = {

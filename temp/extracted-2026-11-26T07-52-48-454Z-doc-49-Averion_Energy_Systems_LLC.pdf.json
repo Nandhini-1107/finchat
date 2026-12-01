@@ -1,0 +1,136 @@
+{
+  "metadata": {
+    "timestamp": "2026-11-26T07:52:48.454Z",
+    "correlationId": "ingest-1795679567783-8rsas-49",
+    "documentId": "49",
+    "fileName": "Averion Energy Systems LLC.pdf",
+    "authorityRank": 4
+  },
+  "rawExtraction": {
+    "pageCount": 2,
+    "tableCount": 0,
+    "paragraphCount": 2,
+    "contentLength": 1656,
+    "pages": [
+      {
+        "pageNumber": 1,
+        "text": "Averion Energy Systems LLC\nQuarterly Financial Performance Report\nReporting Period: Q1 2026 and Q2 2026\nCurrency: AED\nStatus: Final Management Report – Unaudited\nPrepared Date: 20 July 2026\n1. Statement of Profit and Loss\nAll amounts are expressed in AED millions.\nFinancial Particulars Q1\n2026\nQ2\n2026\nRevenue \t8.50 \t10.20\nCost of Revenue \t(3.20) (4.10)\nGross Profit \t5.30 \t6.10\nOperating Expenses (2.10) (2.40)\nOperating Profit \t3.20 \t3.70\nFinance Costs \t(0.20) (0.30)\nProfit Before Tax \t3.00 \t3.40\nCorporate Tax \t(0.27) (0.306)"
+      },
+      {
+        "pageNumber": 2,
+        "text": "Net Profit \t2.73 \t3.094\n2. Statement of Financial Position\nAll amounts are expressed in AED.\nReporting\nDate\nTotal\nAssets Total Liabilities Total Equity\n31 March 2026 18,500,000 7,200,000 \t11,300,000\n30 June 2026 21,800,000 8,500,000 \t13,300,000\n3. Additional Financial Disclosures\nDuring Q2 2026, Averion Energy Systems LLC incurred renewable infrastructure transition\nexpenditure of AED 185,000, which was included in operating expenses.\nThe company maintained a turbine lifecycle restoration reserve of AED 320,000 as of 30 June\n2026.\nDuring Q1 2026, the company recognized grid stabilization incentive income of AED 95,000,\nwhich was included in reported revenue.\nThe company incurred carbon compliance adjustment expenditure of AED 72,500 during Q2\n2026, which was included in operating expenses.\n4. Operational Information\nAverion Energy Systems LLC operates five renewable energy facilities and employs 240\nemployees.\nThe company plans to establish two additional facilities during 2027.\nThis report was reviewed by the finance department on 18 July 2026.\nEnd of Report"
+      }
+    ],
+    "tables": [],
+    "paragraphs": [
+      {
+        "content": "Averion Energy Systems LLC\nQuarterly Financial Performance Report\nReporting Period: Q1 2026 and Q2 2026\nCurrency: AED\nStatus: Final Management Report – Unaudited\nPrepared Date: 20 July 2026\n1. Statement of Profit and Loss\nAll amounts are expressed in AED millions.\nFinancial Particulars Q1\n2026\nQ2\n2026\nRevenue \t8.50 \t10.20\nCost of Revenue \t(3.20) (4.10)\nGross Profit \t5.30 \t6.10\nOperating Expenses (2.10) (2.40)\nOperating Profit \t3.20 \t3.70\nFinance Costs \t(0.20) (0.30)\nProfit Before Tax \t3.00 \t3.40\nCorporate Tax \t(0.27) (0.306)",
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ]
+      },
+      {
+        "content": "Net Profit \t2.73 \t3.094\n2. Statement of Financial Position\nAll amounts are expressed in AED.\nReporting\nDate\nTotal\nAssets Total Liabilities Total Equity\n31 March 2026 18,500,000 7,200,000 \t11,300,000\n30 June 2026 21,800,000 8,500,000 \t13,300,000\n3. Additional Financial Disclosures\nDuring Q2 2026, Averion Energy Systems LLC incurred renewable infrastructure transition\nexpenditure of AED 185,000, which was included in operating expenses.\nThe company maintained a turbine lifecycle restoration reserve of AED 320,000 as of 30 June\n2026.\nDuring Q1 2026, the company recognized grid stabilization incentive income of AED 95,000,\nwhich was included in reported revenue.\nThe company incurred carbon compliance adjustment expenditure of AED 72,500 during Q2\n2026, which was included in operating expenses.\n4. Operational Information\nAverion Energy Systems LLC operates five renewable energy facilities and employs 240\nemployees.\nThe company plans to establish two additional facilities during 2027.\nThis report was reviewed by the finance department on 18 July 2026.\nEnd of Report",
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ]
+      }
+    ],
+    "rawContent": "<!-- Page 1 -->\n\nAverion Energy Systems LLC\nQuarterly Financial Performance Report\nReporting Period: Q1 2026 and Q2 2026\nCurrency: AED\nStatus: Final Management Report – Unaudited\nPrepared Date: 20 July 2026\n## 1. Statement of Profit and Loss\nAll amounts are expressed in AED millions.\nFinancial Particulars Q1\n2026\nQ2\n2026\nRevenue \t8.50 \t10.20\nCost of Revenue \t(3.20) (4.10)\nGross Profit \t5.30 \t6.10\nOperating Expenses (2.10) (2.40)\nOperating Profit \t3.20 \t3.70\nFinance Costs \t(0.20) (0.30)\nProfit Before Tax \t3.00 \t3.40\nCorporate Tax \t(0.27) (0.306)\n\n<!-- Page 2 -->\n\nNet Profit \t2.73 \t3.094\n## 2. Statement of Financial Position\nAll amounts are expressed in AED.\nReporting\nDate\nTotal\nAssets Total Liabilities Total Equity\n31 March 2026 18,500,000 7,200,000 \t11,300,000\n30 June 2026 21,800,000 8,500,000 \t13,300,000\n## 3. Additional Financial Disclosures\nDuring Q2 2026, Averion Energy Systems LLC incurred renewable infrastructure transition\nexpenditure of AED 185,000, which was included in operating expenses.\nThe company maintained a turbine lifecycle restoration reserve of AED 320,000 as of 30 June\n## 2026.\nDuring Q1 2026, the company recognized grid stabilization incentive income of AED 95,000,\nwhich was included in reported revenue.\nThe company incurred carbon compliance adjustment expenditure of AED 72,500 during Q2\n2026, which was included in operating expenses.\n## 4. Operational Information\nAverion Energy Systems LLC operates five renewable energy facilities and employs 240\nemployees.\nThe company plans to establish two additional facilities during 2027.\nThis report was reviewed by the finance department on 18 July 2026.\nEnd of Report"
+  },
+  "normalizedContent": {
+    "document_id": "49",
+    "tables": [],
+    "paragraphs": [
+      {
+        "element_id": "doc_49_p_1",
+        "document_id": "49",
+        "element_type": "paragraph",
+        "content": "Averion Energy Systems LLC\nQuarterly Financial Performance Report\nReporting Period: Q1 2026 and Q2 2026\nCurrency: AED\nStatus: Final Management Report – Unaudited\nPrepared Date: 20 July 2026\n1. Statement of Profit and Loss\nAll amounts are expressed in AED millions.\nFinancial Particulars Q1\n2026\nQ2\n2026\nRevenue \t8.50 \t10.20\nCost of Revenue \t(3.20) (4.10)\nGross Profit \t5.30 \t6.10\nOperating Expenses (2.10) (2.40)\nOperating Profit \t3.20 \t3.70\nFinance Costs \t(0.20) (0.30)\nProfit Before Tax \t3.00 \t3.40\nCorporate Tax \t(0.27) (0.306)",
+        "page_number": 1
+      },
+      {
+        "element_id": "doc_49_p_2",
+        "document_id": "49",
+        "element_type": "paragraph",
+        "content": "Net Profit \t2.73 \t3.094\n2. Statement of Financial Position\nAll amounts are expressed in AED.\nReporting\nDate\nTotal\nAssets Total Liabilities Total Equity\n31 March 2026 18,500,000 7,200,000 \t11,300,000\n30 June 2026 21,800,000 8,500,000 \t13,300,000\n3. Additional Financial Disclosures\nDuring Q2 2026, Averion Energy Systems LLC incurred renewable infrastructure transition\nexpenditure of AED 185,000, which was included in operating expenses.\nThe company maintained a turbine lifecycle restoration reserve of AED 320,000 as of 30 June\n2026.\nDuring Q1 2026, the company recognized grid stabilization incentive income of AED 95,000,\nwhich was included in reported revenue.\nThe company incurred carbon compliance adjustment expenditure of AED 72,500 during Q2\n2026, which was included in operating expenses.\n4. Operational Information\nAverion Energy Systems LLC operates five renewable energy facilities and employs 240\nemployees.\nThe company plans to establish two additional facilities during 2027.\nThis report was reviewed by the finance department on 18 July 2026.\nEnd of Report",
+        "page_number": 2
+      }
+    ],
+    "fullMarkdown": "<!-- Page 1 -->\n\nAverion Energy Systems LLC\nQuarterly Financial Performance Report\nReporting Period: Q1 2026 and Q2 2026\nCurrency: AED\nStatus: Final Management Report – Unaudited\nPrepared Date: 20 July 2026\n## 1. Statement of Profit and Loss\nAll amounts are expressed in AED millions.\nFinancial Particulars Q1\n2026\nQ2\n2026\nRevenue \t8.50 \t10.20\nCost of Revenue \t(3.20) (4.10)\nGross Profit \t5.30 \t6.10\nOperating Expenses (2.10) (2.40)\nOperating Profit \t3.20 \t3.70\nFinance Costs \t(0.20) (0.30)\nProfit Before Tax \t3.00 \t3.40\nCorporate Tax \t(0.27) (0.306)\n\n<!-- Page 2 -->\n\nNet Profit \t2.73 \t3.094\n## 2. Statement of Financial Position\nAll amounts are expressed in AED.\nReporting\nDate\nTotal\nAssets Total Liabilities Total Equity\n31 March 2026 18,500,000 7,200,000 \t11,300,000\n30 June 2026 21,800,000 8,500,000 \t13,300,000\n## 3. Additional Financial Disclosures\nDuring Q2 2026, Averion Energy Systems LLC incurred renewable infrastructure transition\nexpenditure of AED 185,000, which was included in operating expenses.\nThe company maintained a turbine lifecycle restoration reserve of AED 320,000 as of 30 June\n## 2026.\nDuring Q1 2026, the company recognized grid stabilization incentive income of AED 95,000,\nwhich was included in reported revenue.\nThe company incurred carbon compliance adjustment expenditure of AED 72,500 during Q2\n2026, which was included in operating expenses.\n## 4. Operational Information\nAverion Energy Systems LLC operates five renewable energy facilities and employs 240\nemployees.\nThe company plans to establish two additional facilities during 2027.\nThis report was reviewed by the finance department on 18 July 2026.\nEnd of Report"
+  },
+  "extractedFacts": [],
+  "conflicts": [],
+  "chunks": [
+    {
+      "title": "Averion Energy Systems LLC.pdf - Section 1",
+      "content": "<!-- Page 1 -->\n\nAverion Energy Systems LLC\nQuarterly Financial Performance Report\nReporting Period: Q1 2026 and Q2 2026\nCurrency: AED\nStatus: Final Management Report – Unaudited\nPrepared Date: 20 July 2026",
+      "heading": "Section 1",
+      "pageNumber": 1,
+      "sectionTitle": "Section 1",
+      "id": "doc_49_chunk_0",
+      "chunkIndex": 0,
+      "documentId": "49",
+      "source": "Averion Energy Systems LLC.pdf"
+    },
+    {
+      "title": "Averion Energy Systems LLC.pdf - 1. Statement of Profit and Loss",
+      "content": "## 1. Statement of Profit and Loss\nAll amounts are expressed in AED millions.\nFinancial Particulars Q1\n2026\nQ2\n2026\nRevenue \t8.50 \t10.20\nCost of Revenue \t(3.20) (4.10)\nGross Profit \t5.30 \t6.10\nOperating Expenses (2.10) (2.40)\nOperating Profit \t3.20 \t3.70\nFinance Costs \t(0.20) (0.30)\nProfit Before Tax \t3.00 \t3.40\nCorporate Tax \t(0.27) (0.306)\n\n<!-- Page 2 -->\n\nNet Profit \t2.73 \t3.094",
+      "heading": "1. Statement of Profit and Loss",
+      "pageNumber": 2,
+      "sectionTitle": "1. Statement of Profit and Loss",
+      "id": "doc_49_chunk_1",
+      "chunkIndex": 1,
+      "documentId": "49",
+      "source": "Averion Energy Systems LLC.pdf"
+    },
+    {
+      "title": "Averion Energy Systems LLC.pdf - 2. Statement of Financial Position",
+      "content": "## 2. Statement of Financial Position\nAll amounts are expressed in AED.\nReporting\nDate\nTotal\nAssets Total Liabilities Total Equity\n31 March 2026 18,500,000 7,200,000 \t11,300,000\n30 June 2026 21,800,000 8,500,000 \t13,300,000",
+      "heading": "2. Statement of Financial Position",
+      "pageNumber": null,
+      "sectionTitle": "2. Statement of Financial Position",
+      "id": "doc_49_chunk_2",
+      "chunkIndex": 2,
+      "documentId": "49",
+      "source": "Averion Energy Systems LLC.pdf"
+    },
+    {
+      "title": "Averion Energy Systems LLC.pdf - 3. Additional Financial Disclosures",
+      "content": "## 3. Additional Financial Disclosures\nDuring Q2 2026, Averion Energy Systems LLC incurred renewable infrastructure transition\nexpenditure of AED 185,000, which was included in operating expenses.\nThe company maintained a turbine lifecycle restoration reserve of AED 320,000 as of 30 June",
+      "heading": "3. Additional Financial Disclosures",
+      "pageNumber": null,
+      "sectionTitle": "3. Additional Financial Disclosures",
+      "id": "doc_49_chunk_3",
+      "chunkIndex": 3,
+      "documentId": "49",
+      "source": "Averion Energy Systems LLC.pdf"
+    },
+    {
+      "title": "Averion Energy Systems LLC.pdf - 2026.",
+      "content": "## 2026.\nDuring Q1 2026, the company recognized grid stabilization incentive income of AED 95,000,\nwhich was included in reported revenue.\nThe company incurred carbon compliance adjustment expenditure of AED 72,500 during Q2\n2026, which was included in operating expenses.",
+      "heading": "2026.",
+      "pageNumber": null,
+      "sectionTitle": "2026.",
+      "id": "doc_49_chunk_4",
+      "chunkIndex": 4,
+      "documentId": "49",
+      "source": "Averion Energy Systems LLC.pdf"
+    },
+    {
+      "title": "Averion Energy Systems LLC.pdf - 4. Operational Information",
+      "content": "## 4. Operational Information\nAverion Energy Systems LLC operates five renewable energy facilities and employs 240\nemployees.\nThe company plans to establish two additional facilities during 2027.\nThis report was reviewed by the finance department on 18 July 2026.\nEnd of Report",
+      "heading": "4. Operational Information",
+      "pageNumber": null,
+      "sectionTitle": "4. Operational Information",
+      "id": "doc_49_chunk_5",
+      "chunkIndex": 5,
+      "documentId": "49",
+      "source": "Averion Energy Systems LLC.pdf"
+    }
+  ]
+}

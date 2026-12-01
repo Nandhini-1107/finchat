@@ -171,7 +171,69 @@ function findRelevantStructuredFacts(question, facts = [], intent = null) {
     // -----------------------------------------------------------------------
     const relevant = [];
 
-    // Transaction ID search (e.g. TXN-10004)
+function factMatchesMetricTerms(fact, metricTerms = []) {
+    if (!metricTerms || metricTerms.length === 0) return true;
+    const m = normalizeForMatch(fact.Metric || fact.metric || fact.CanonicalMetric || '');
+    const orig = normalizeForMatch(fact.OriginalLabel || '');
+    return metricTerms.some(term => {
+        const t = normalizeForMatch(term);
+        if (!t) return false;
+        return m === t || orig === t;
+    });
+}
+
+function factMatchesEntityTerms(fact, entityTerms = []) {
+    if (!entityTerms || entityTerms.length === 0) return true;
+    const e = normalizeForMatch(fact.Entity || fact.entity || fact.EntityName || '');
+    return entityTerms.some(term => {
+        const t = normalizeForMatch(term);
+        if (!t) return false;
+        return e === t;
+    });
+}
+
+function factMatchesPeriodTerms(fact, periodTerms = [], allowSubPeriodsForYear = false) {
+    if (!periodTerms || periodTerms.length === 0) return true;
+    const pRaw = String(fact.PeriodLabel || fact.periodLabel || fact.PeriodName || '').trim();
+    const pLower = pRaw.toLowerCase();
+    const pNorm = normalizePeriodToken(pRaw).toLowerCase();
+
+    return periodTerms.some(term => {
+        const tStr = String(term || '').trim();
+        if (!tStr) return false;
+        const patterns = buildPeriodMatchPatterns(tStr);
+        if (patterns.includes(pLower) || patterns.includes(pNorm)) return true;
+
+        const tNorm = normalizePeriodToken(tStr).toLowerCase();
+        if (pNorm === tNorm) return true;
+
+        if (allowSubPeriodsForYear && /^(?:FY\s*)?(20\d{2}|19\d{2})$/i.test(tStr)) {
+            const yr = tStr.match(/(20\d{2}|19\d{2})/)[1];
+            if (pLower.includes(yr)) return true;
+        }
+        return false;
+    });
+}
+
+function factMatchesBasisTerms(fact, basisTerms = []) {
+    if (!basisTerms || basisTerms.length === 0) return true;
+    const b = normalizeForMatch(fact.ReportingBasis || 'Actual');
+    return basisTerms.some(term => normalizeForMatch(term) === b);
+}
+
+/**
+ * Strictly filters SQL facts using AND semantics across identified metrics, entities, periods, and bases.
+ * Never silently substitutes another metric or broadens retrieval to arbitrary unrelated facts.
+ */
+function findRelevantStructuredFacts(question, facts = [], intent = null) {
+    if (!facts || facts.length === 0) return [];
+
+    const q = String(question || '').toLowerCase();
+    const getEntity = f => String(f.Entity || f.entity || f.EntityName || '').toLowerCase();
+    const getMetric = f => String(f.Metric || f.metric || f.CanonicalMetric || f.OriginalLabel || '').toLowerCase();
+    const getPeriod = f => String(f.PeriodLabel || f.periodLabel || f.PeriodName || '').toLowerCase();
+
+    // 1. Transaction ID search (e.g. TXN-10004)
     const txnMatch = q.match(/txn-\d+/i);
     if (txnMatch) {
         const targetTxn = txnMatch[0].toUpperCase();
