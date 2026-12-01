@@ -1,228 +1,249 @@
-/**
- * Filter a fact set to those relevant to the given question and optional intent.
- *
- * Priority order:
- *  1. If intent.entities is populated, pre-filter facts to only those whose
- *     Entity column or SourceFileName matches one of the extracted entities.
- *     Uses distinctive entity tokens (e.g. "properties" vs "retail" vs "logistics")
- *     and ignores generic brand stop words (e.g. "contoso", "company", "llc").
- *  2. If intent.periods is populated, further restrict to matching PeriodLabel.
- *  3. Apply metric-based matching: if specific metrics are mentioned in the query
- *     or intent, prioritize facts matching those metrics.
- *  4. Apply keyword-based heuristics (transaction IDs, status words, etc.)
- *     on the entity/period-filtered set.
- *  5. If the user asked for specific financial metrics and NO matching facts exist,
- *     return [] so the system can fall through to Azure AI Search chunks instead
- *     of passing unrelated facts (e.g. Cash/Inventory for a Net Profit question).
- *
- * @param {string} question  - Raw user question
- * @param {Array}  facts     - Array of fact objects from dbo.FinancialFacts
- * @param {Object} [intent]  - Optional intent object with .entities, .periods, .metrics
- * @returns {Array} Filtered & deduplicated facts
- */
+const { buildPeriodMatchPatterns } = require('./conflict-resolver');
+const { analyzeQuery, normalizePeriodToken, normalizeForMatch } = require('./query-analyzer');
+const { getEntityAliases, getMetricAliases } = require('./calculation-engine');
+
 const BRAND_STOP_WORDS = new Set([
-    'contoso', 'corporation', 'corporate', 'company', 'limited', 'holdings',
-    'group', 'services', 'solutions', 'technologies', 'llc', 'ltd', 'inc', 'corp'
+    'llc', 'ltd', 'inc', 'corp', 'corporation', 'co', 'company', 'group', 'holdings', 'limited', 'the', 'and', 'of'
 ]);
 
+function buildCatalogFromFacts(facts = []) {
+    const metrics = new Set();
+    const entities = new Set();
+    const periods = new Set();
+    const bases = new Set();
+    const factsSummary = [];
+
+    for (const f of facts) {
+        const m = String(f.Metric || f.metric || f.CanonicalMetric || '').trim();
+        const orig = String(f.OriginalLabel || '').trim();
+        const e = String(f.Entity || f.entity || f.EntityName || '').trim();
+        const p = String(f.PeriodLabel || f.periodLabel || f.PeriodName || '').trim();
+        const b = String(f.ReportingBasis || 'Actual').trim();
+        if (m) metrics.add(m);
+        if (e) entities.add(e);
+        if (p) periods.add(p);
+        if (b) bases.add(b);
+        factsSummary.push({
+            Metric: m,
+            OriginalLabel: orig,
+            Entity: e,
+            PeriodLabel: p,
+            ReportingBasis: b
+        });
+    }
+
+    return {
+        factsSummary,
+        metrics: Array.from(metrics),
+        entities: Array.from(entities),
+        periods: Array.from(periods),
+        bases: Array.from(bases),
+        entityAliases: [],
+        metricAliases: []
+    };
+}
+
+function factMatchesMetricTerms(fact, metricTerms = []) {
+    if (!metricTerms || metricTerms.length === 0) return true;
+    const m = normalizeForMatch(fact.Metric || fact.metric || fact.CanonicalMetric || '');
+    const orig = normalizeForMatch(fact.OriginalLabel || '');
+    return metricTerms.some(term => {
+        const t = normalizeForMatch(term);
+        if (!t) return false;
+        return m === t || orig === t;
+    });
+}
+
+function factMatchesEntityTerms(fact, entityTerms = []) {
+    if (!entityTerms || entityTerms.length === 0) return true;
+    const e = normalizeForMatch(fact.Entity || fact.entity || fact.EntityName || '');
+    return entityTerms.some(term => {
+        const t = normalizeForMatch(term);
+        if (!t) return false;
+        return e === t;
+    });
+}
+
+function factMatchesPeriodTerms(fact, periodTerms = [], allowSubPeriodsForYear = false) {
+    if (!periodTerms || periodTerms.length === 0) return true;
+    const pRaw = String(fact.PeriodLabel || fact.periodLabel || fact.PeriodName || '').trim();
+    const pLower = pRaw.toLowerCase();
+    const pNorm = normalizePeriodToken(pRaw).toLowerCase();
+
+    return periodTerms.some(term => {
+        const tStr = String(term || '').trim();
+        if (!tStr) return false;
+        const patterns = buildPeriodMatchPatterns(tStr);
+        if (patterns.includes(pLower) || patterns.includes(pNorm)) return true;
+
+        const tNorm = normalizePeriodToken(tStr).toLowerCase();
+        if (pNorm === tNorm) return true;
+
+        if (allowSubPeriodsForYear && /^(?:FY\s*)?(20\d{2}|19\d{2})$/i.test(tStr)) {
+            const yr = tStr.match(/(20\d{2}|19\d{2})/)[1];
+            if (pLower.includes(yr)) return true;
+        }
+        return false;
+    });
+}
+
+function factMatchesBasisTerms(fact, basisTerms = []) {
+    if (!basisTerms || basisTerms.length === 0) return true;
+    const b = normalizeForMatch(fact.ReportingBasis || 'Actual');
+    return basisTerms.some(term => normalizeForMatch(term) === b);
+}
+
+/**
+ * Strictly filters SQL facts using AND semantics across identified metrics, entities, periods, and bases.
+ * Never silently substitutes another metric or broadens retrieval to arbitrary unrelated facts.
+ */
 function findRelevantStructuredFacts(question, facts = [], intent = null) {
     if (!facts || facts.length === 0) return [];
 
-    const q = (question || '').toLowerCase();
-
-    const getEntity = f => (f.Entity || f.entity || '');
-    const getMetric = f => (f.Metric || f.metric || '');
-    const getFileName = f => (f.SourceFileName || f.sourceFileName || '');
-    const getPeriod = f => (f.PeriodLabel || f.periodLabel || '');
-
-    // -----------------------------------------------------------------------
-    // PHASE 1: Entity-scoped pre-filter
-    // -----------------------------------------------------------------------
-    let scopedFacts = facts;
-
-    const intentEntities = (intent && Array.isArray(intent.entities) && intent.entities.length > 0)
-        ? intent.entities
-        : [];
-
-    if (intentEntities.length > 0) {
-        const entityFiltered = facts.filter(f => {
-            const entityVal = getEntity(f).toLowerCase();
-            const fileNameVal = getFileName(f).toLowerCase();
-
-            return intentEntities.some(e => {
-                const eL = e.toLowerCase();
-                // 1. Exact substring match in Entity field
-                if (entityVal.includes(eL)) return true;
-
-                // 2. Extract distinctive words (e.g. "properties" from "Contoso Properties LLC")
-                const eWords = eL.split(/\s+/).filter(w => w.length > 2 && !BRAND_STOP_WORDS.has(w));
-
-                if (eWords.length > 0) {
-                    // All distinctive words must be in the entity or the filename
-                    const matchesEntity = eWords.every(w => entityVal.includes(w));
-                    const matchesFile = eWords.every(w => fileNameVal.includes(w));
-                    if (matchesEntity || matchesFile) return true;
-                } else {
-                    // Fallback to exact match if no distinctive words exist
-                    if (fileNameVal.includes(eL)) return true;
-                }
-
-                return false;
-            });
-        });
-
-        if (entityFiltered.length > 0) {
-            scopedFacts = entityFiltered;
-        } else {
-            // Target entity not found in SQL facts at all → return empty so
-            // chat.js falls back to Azure AI Search semantic chunks.
-            return [];
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // PHASE 2: Period-scoped filter (applied on top of entity scope)
-    // -----------------------------------------------------------------------
-    const intentPeriods = (intent && Array.isArray(intent.periods) && intent.periods.length > 0)
-        ? intent.periods
-        : [];
-
-    let periodScopedFacts = scopedFacts;
-
-    if (intentPeriods.length > 0) {
-        const periodFiltered = scopedFacts.filter(f => {
-            const periodVal = getPeriod(f).toLowerCase();
-            if (!periodVal || periodVal === 'not specified') return true;
-            return intentPeriods.some(p => periodVal.includes(p.toLowerCase()) || p.toLowerCase().includes(periodVal));
-        });
-
-        if (periodFiltered.length > 0) {
-            periodScopedFacts = periodFiltered;
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // PHASE 3: Metric-specific matching
-    // -----------------------------------------------------------------------
-    const knownMetricTerms = [
-        'net profit for the period', 'net profit', 'gross profit', 'operating profit', 'profit before tax',
-        'total revenue', 'revenue', 'sales', 'turnover',
-        'operating expenses', 'expenses', 'expense', 'cost of sales', 'cost', 'costs',
-        'ebitda', 'ebit', 'operating income', 'net income',
-        'salaries', 'salary', 'payroll', 'wages', 'compensation',
-        'headcount', 'employee count', 'employees', 'attrition',
-        'cash and bank', 'bank balance', 'cash balance', 'cash flow', 'cash',
-        'accounts receivable', 'receivable', 'receivables',
-        'accounts payable', 'payable', 'payables',
-        'inventory', 'assets', 'total assets', 'liabilities', 'equity',
-        'tax', 'taxes'
-    ];
-
-    let requestedMetrics = [];
-    if (intent && Array.isArray(intent.metrics) && intent.metrics.length > 0) {
-        requestedMetrics = intent.metrics.map(m => (m || '').toLowerCase().trim()).filter(Boolean);
-    } else {
-        // Fallback: extract specific metrics from question, preferring longer/more specific phrases first
-        const matched = [];
-        for (const term of knownMetricTerms) {
-            if (q.includes(term)) {
-                const isSubsumed = matched.some(m => m.includes(term) && m !== term);
-                if (!isSubsumed) {
-                    matched.push(term);
-                }
-            }
-        }
-        requestedMetrics = matched.filter(t => !matched.some(longer => longer.includes(t) && longer !== t));
-    }
-
-    let metricMatchedFacts = [];
-    if (requestedMetrics.length > 0) {
-        metricMatchedFacts = periodScopedFacts.filter(f => {
-            const metricVal = getMetric(f).toLowerCase().trim();
-            return requestedMetrics.some(rm => {
-                if (metricVal === rm) return true;
-                if (metricVal.startsWith(rm + ' ') || metricVal.endsWith(' ' + rm)) return true;
-                if (rm.startsWith(metricVal + ' ') || rm.endsWith(' ' + metricVal)) return true;
-                // Specific canonical synonyms
-                if ((rm === 'net profit' || rm === 'net income') && (metricVal.includes('net profit') || metricVal.includes('net income'))) return true;
-                if ((rm === 'gross profit' || rm === 'gross margin') && (metricVal.includes('gross profit') || metricVal.includes('gross margin'))) return true;
-                if ((rm === 'operating profit' || rm === 'operating income') && (metricVal.includes('operating profit') || metricVal.includes('operating income'))) return true;
-                if ((rm === 'total revenue' || rm === 'revenue' || rm === 'sales') && (metricVal.includes('revenue') || metricVal.includes('sales') || metricVal.includes('turnover'))) return true;
-                return false;
-            });
-        });
-    }
-
-    // If specific metrics were requested and matching facts were found, return those!
-    if (metricMatchedFacts.length > 0) {
-        return deduplicateFacts(metricMatchedFacts);
-    }
-
-    // If the user explicitly asked for a specific financial metric (e.g. "net profit" or "revenue")
-    // but SQL has ZERO facts matching that metric, do NOT return unrelated balance sheet facts!
-    // Returning [] allows chat.js to immediately fall back to Azure AI Search document chunks.
-    const isExplicitFinancialMetricQuery = /(net\s+profit|gross\s+profit|operating\s+profit|profit|revenue|ebitda|income|expense|expenses|salary|salaries|headcount)/i.test(q);
-    if (isExplicitFinancialMetricQuery && requestedMetrics.length > 0) {
-        return [];
-    }
-
-    // -----------------------------------------------------------------------
-    // PHASE 4: Transaction & Status Heuristics (for operational/settlement queries)
-    // -----------------------------------------------------------------------
-    const relevant = [];
+    const q = String(question || '').toLowerCase();
+    const getEntity = f => String(f.Entity || f.entity || f.EntityName || '').toLowerCase();
+    const getMetric = f => String(f.Metric || f.metric || f.CanonicalMetric || f.OriginalLabel || '').toLowerCase();
+    const getPeriod = f => String(f.PeriodLabel || f.periodLabel || f.PeriodName || '').toLowerCase();
 
     // 1. Transaction ID search (e.g. TXN-10004)
     const txnMatch = q.match(/txn-\d+/i);
     if (txnMatch) {
         const targetTxn = txnMatch[0].toUpperCase();
-        relevant.push(...periodScopedFacts.filter(f => getEntity(f).toUpperCase().includes(targetTxn)));
+        return facts.filter(f => getEntity(f).toUpperCase().includes(targetTxn));
     }
 
-    if (q.includes('pending')) {
-        relevant.push(...periodScopedFacts.filter(f => /pending/i.test(getEntity(f)) || /pending/i.test(getMetric(f))));
+    // Derive constraints from provided intent or analyze against the local facts catalog
+    let constraints = intent;
+    if (!constraints || (!constraints.sqlMetrics?.length && !constraints.metrics?.length && !constraints.entities?.length && !constraints.periods?.length)) {
+        const localCatalog = buildCatalogFromFacts(facts);
+        constraints = analyzeQuery(question, {
+            catalog: localCatalog,
+            entityAliases: getEntityAliases(),
+            metricAliases: getMetricAliases()
+        });
     }
 
-    if (q.includes('approved')) {
-        relevant.push(...periodScopedFacts.filter(f => /approved/i.test(getEntity(f)) || /approved/i.test(getMetric(f))));
+    const targetMetrics = (constraints.sqlMetrics && constraints.sqlMetrics.length > 0)
+        ? constraints.sqlMetrics
+        : (constraints.metrics || []);
+    const targetEntities = (constraints.sqlEntities && constraints.sqlEntities.length > 0)
+        ? constraints.sqlEntities
+        : (constraints.entities || []);
+    const targetPeriods = constraints.periods || [];
+    const targetBases = constraints.reportingBases || [];
+    const allowSubPeriods = Boolean(
+        constraints.allowSubPeriodsForYear ||
+        ['TREND', 'PERIOD_COMPARISON', 'TOTAL'].includes(constraints.operation)
+    );
+
+    const hasExplicitConstraint = targetMetrics.length > 0 || targetEntities.length > 0 || targetPeriods.length > 0;
+
+    let filtered = [];
+    if (hasExplicitConstraint) {
+        filtered = facts.filter(f =>
+            factMatchesMetricTerms(f, targetMetrics) &&
+            factMatchesEntityTerms(f, targetEntities) &&
+            factMatchesPeriodTerms(f, targetPeriods, allowSubPeriods) &&
+            factMatchesBasisTerms(f, targetBases)
+        );
+    } else if (constraints.operation === 'CONFLICT_CHECK') {
+        filtered = facts.filter(f => f.hasConflict === true);
     }
 
-    if (q.includes('declined')) {
-        relevant.push(...periodScopedFacts.filter(f => /declined/i.test(getEntity(f)) || /declined/i.test(getMetric(f))));
+    // If user didn't request a specific basis and operation isn't VARIANCE (Actual vs Budget),
+    // prefer Actual over Budget/Target when both exist for the exact same metric+entity+period.
+    if (filtered.length > 1 && targetBases.length === 0 && constraints.operation !== 'VARIANCE') {
+        const actualKeys = new Set();
+        for (const f of filtered) {
+            if (normalizeForMatch(f.ReportingBasis || 'Actual') === 'actual') {
+                actualKeys.add(`${getMetric(f)}|${getEntity(f)}|${getPeriod(f)}`);
+            }
+        }
+        if (actualKeys.size > 0) {
+            filtered = filtered.filter(f => {
+                const basis = normalizeForMatch(f.ReportingBasis || 'Actual');
+                if (basis === 'actual') return true;
+                return !actualKeys.has(`${getMetric(f)}|${getEntity(f)}|${getPeriod(f)}`);
+            });
+        }
     }
 
-    if (q.includes('total') || q.includes('count') || q.includes('amount') || q.includes('summary')) {
-        relevant.push(...periodScopedFacts.filter(f => /all transactions/i.test(getEntity(f)) || /total/i.test(getMetric(f))));
-    }
-
-    if (q.includes('mismatch') || q.includes('exception') || q.includes('discrepancy') || q.includes('difference') || q.includes('conflict') || q.includes('variance')) {
-        relevant.push(...periodScopedFacts.filter(f =>
-            /mismatch/i.test(getMetric(f)) ||
-            /gateway/i.test(getMetric(f)) ||
-            /settlement/i.test(getMetric(f)) ||
-            f.hasConflict === true
-        ));
-    }
-
-    // -----------------------------------------------------------------------
-    // PHASE 5: Return relevant or scoped facts (up to 20)
-    // -----------------------------------------------------------------------
-    const result = relevant.length > 0 ? relevant : periodScopedFacts.slice(0, 20);
-    return deduplicateFacts(result);
-}
-
-function deduplicateFacts(facts) {
+    // Deduplicate facts preserving order
     const seen = new Set();
-    const getMetric = f => (f.Metric || f.metric || '');
-    const getEntity = f => (f.Entity || f.entity || '');
-
-    return facts.filter(f => {
+    return filtered.filter(f => {
         const key = f.FactId
             ? String(f.FactId)
-            : `${f.DocumentId || ''}_${getMetric(f)}_${getEntity(f)}_${f.NumericValue}`;
+            : `${f.DocumentId || ''}_${getMetric(f)}_${getEntity(f)}_${getPeriod(f)}_${f.ReportingBasis || ''}_${f.NumericValue}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
     });
+}
+
+/**
+ * Filters Azure AI Search chunks to keep only chunks relevant to the query/entities
+ * and eliminate off-topic noise that would introduce irrelevant sources.
+ */
+function filterRelevantChunks(question, chunks = [], intent = null) {
+    if (!chunks || chunks.length === 0) return [];
+
+    const qNorm = normalizeForMatch(question || '');
+    const stopWords = new Set([
+        'what', 'was', 'were', 'is', 'are', 'the', 'of', 'for', 'in', 'and', 'or', 'to', 'a', 'an',
+        'show', 'tell', 'me', 'give', 'how', 'much', 'many', 'does', 'did', 'by', 'at', 'with',
+        'from', 'about', 'why', 'what', 'which', 'when', 'where', 'please', 'explain', 'summarize',
+        'compare', 'between', 'vs', 'versus', 'total', 'trend', 'variance', 'notes', 'commentary'
+    ]);
+
+    const queryTokens = qNorm
+        .split(/[\s,?;:()"\[\]/]+/)
+        .filter(w => w.length > 2 && !stopWords.has(w) && !BRAND_STOP_WORDS.has(w));
+
+    const targetEntities = (intent && Array.isArray(intent.entities)) ? intent.entities : [];
+
+    const scored = chunks.map(chunk => {
+        const haystack = normalizeForMatch(
+            `${chunk.title || ''} ${chunk.heading || ''} ${chunk.source || ''} ${chunk.fileName || ''} ${chunk.content || ''}`
+        );
+
+        let tokenHits = 0;
+        for (const t of queryTokens) {
+            if (haystack.includes(t)) tokenHits++;
+        }
+
+        // Entity match check: if user named specific entities, check whether this chunk mentions one of them
+        let entityMatch = true;
+        if (targetEntities.length > 0) {
+            entityMatch = targetEntities.some(ent => {
+                const entNorm = normalizeForMatch(ent);
+                if (haystack.includes(entNorm)) return true;
+                const entSignificantWords = entNorm.split(/\s+/).filter(w => w.length > 2 && !BRAND_STOP_WORDS.has(w));
+                return entSignificantWords.length > 0 && entSignificantWords.every(w => haystack.includes(w));
+            });
+        }
+
+        return { chunk, tokenHits, entityMatch };
+    });
+
+    // Enforce entity scoping if at least one chunk matched the requested entity
+    const anyEntityMatch = targetEntities.length > 0 && scored.some(s => s.entityMatch);
+    let kept = anyEntityMatch ? scored.filter(s => s.entityMatch) : scored;
+
+    // Require at least 1 meaningful query token overlap if any chunk achieves it (avoid unrelated noise)
+    if (queryTokens.length > 0 && kept.some(s => s.tokenHits > 0)) {
+        kept = kept.filter(s => s.tokenHits > 0);
+    }
+
+    // Deduplicate by chunk id or content+source
+    const seen = new Set();
+    return kept
+        .map(s => s.chunk)
+        .filter(c => {
+            const key = c.id || `${c.documentId || ''}|${c.source || c.fileName || ''}|${c.pageNumber || ''}|${(c.content || '').slice(0, 80)}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
 }
 
 function formatSourceReferences(retrievedChunks, answerText = '') {
@@ -232,31 +253,122 @@ function formatSourceReferences(retrievedChunks, answerText = '') {
     const formatted = [];
     const lowerAnswer = (answerText || '').toLowerCase();
 
-    for (const chunk of retrievedChunks) {
-        const sourceName = chunk.fileName || chunk.source || 'Unknown';
-        if (seen.has(sourceName)) continue;
-        seen.add(sourceName);
-
-        formatted.push({
-            source: sourceName,
-            isCitedInAnswer: lowerAnswer.includes(sourceName.toLowerCase())
-        });
+    const heading = chunk.heading || chunk.title || null;
+    let sourceLocation = chunk.source || chunk.fileName || 'Financial Document';
+    if (heading) {
+        sourceLocation += `, Section: ${heading}`;
+    }
+    if (pageNumber) {
+        sourceLocation += `, Page ${pageNumber}`;
     }
 
-    // If any sources are explicitly cited in the answer, filter to only those cited sources
-    // so unrelated files returned by broad semantic search don't pollute the sources list!
-    const citedSources = formatted.filter(s => s.isCitedInAnswer);
-    const finalSources = citedSources.length > 0 ? citedSources : formatted;
+    return {
+        chunkId: chunk.id,
+        documentId: chunk.documentId || null,
+        fileName: chunk.fileName || chunk.source || null,
+        sourceLocation,
+        department: chunk.department || null,
+        jobTitle: chunk.jobTitle || null,
+        authorityRank: chunk.authorityRank || 4,
+        authoritySource: chunk.authoritySource || null,
+        pageNumber,
+        heading,
+        score: chunk['@search.score'] ?? chunk.score ?? null
+    };
+});
+}
 
-    return finalSources.map((item, idx) => ({
-        id: idx + 1,
-        source: item.source,
-        citation: `[${idx + 1}] ${item.source}`
-    }));
+/**
+ * Builds distinct SQL-fact sources and RAG-narrative sources containing ONLY
+ * the facts and chunks actually used to answer the question.
+ */
+function buildDistinctSources({
+    relevantFacts = [],
+    relevantChunks = [],
+    usedSqlFactIndices = null,
+    usedChunkIndices = null
+} = {}) {
+    const activeFacts = (Array.isArray(usedSqlFactIndices) && usedSqlFactIndices.length > 0)
+        ? usedSqlFactIndices.map(i => relevantFacts[i]).filter(Boolean)
+        : relevantFacts;
+
+    const activeChunks = (Array.isArray(usedChunkIndices) && usedChunkIndices.length > 0)
+        ? usedChunkIndices.map(i => relevantChunks[i]).filter(Boolean)
+        : relevantChunks;
+
+    const sqlSourceMap = new Map();
+    for (const f of activeFacts) {
+        const fileName = f.SourceFileName || f.FileName || null;
+        if (!fileName) continue;
+        const key = `${f.DocumentId || ''}|${fileName.toLowerCase()}`;
+        if (!sqlSourceMap.has(key)) {
+            sqlSourceMap.set(key, {
+                id: `SQL-${sqlSourceMap.size + 1}`,
+                citationType: 'SQL_FACT',
+                documentId: f.DocumentId || null,
+                source: fileName,
+                fileName,
+                authorityRank: f.AuthorityRank || null,
+                authorityType: f.AuthorityType || null,
+                locations: new Set(),
+                factIds: []
+            });
+        }
+        const entry = sqlSourceMap.get(key);
+        if (f.SourceLocation) entry.locations.add(f.SourceLocation);
+        if (f.FactId) entry.factIds.push(f.FactId);
+    }
+
+    const sqlSources = Array.from(sqlSourceMap.values()).map(entry => {
+        const locs = Array.from(entry.locations);
+        return {
+            id: entry.id,
+            citationType: entry.citationType,
+            documentId: entry.documentId,
+            source: entry.source,
+            fileName: entry.fileName,
+            authorityRank: entry.authorityRank,
+            authorityType: entry.authorityType,
+            locations: locs,
+            factIds: entry.factIds,
+            citation: `[${entry.id}] ${entry.fileName}${locs.length > 0 ? ` (${locs.join('; ')})` : ''}`
+        };
+    });
+
+    const ragRefs = formatSourceReferences(activeChunks);
+    const ragSourceMap = new Map();
+    for (const r of ragRefs) {
+        const fileName = r.fileName || r.sourceLocation;
+        const key = `${r.documentId || ''}|${(fileName || '').toLowerCase()}|${r.pageNumber || ''}|${r.heading || ''}`;
+        if (!ragSourceMap.has(key)) {
+            const id = `TEXT-${ragSourceMap.size + 1}`;
+            ragSourceMap.set(key, {
+                ...r,
+                id,
+                citationType: 'NARRATIVE_TEXT',
+                source: fileName,
+                citation: `[${id}] ${r.sourceLocation}`
+            });
+        }
+    }
+    const ragSources = Array.from(ragSourceMap.values());
+
+    // Combined deduplicated list maintaining backward compatibility
+    const sources = [...sqlSources, ...ragSources];
+
+    return {
+        sqlSources,
+        ragSources,
+        sources,
+        activeFacts,
+        activeChunks
+    };
 }
 
 module.exports = {
     findRelevantStructuredFacts,
+    filterRelevantChunks,
     formatSourceReferences,
+    buildDistinctSources,
     BRAND_STOP_WORDS
 };

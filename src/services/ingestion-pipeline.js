@@ -6,8 +6,7 @@ const { validateDocumentBuffer } = require('../utils/validation');
 const { ValidationError, sanitizeErrorMessage } = require('../utils/errors');
 const { analyzeDocument } = require('./document-intelligence');
 const { normalizeContent } = require('./content-normalizer');
-const { extractFinancialFacts } = require('./fact-extraction');
-const { extractFinancialFactsUnified, getConfiguredProvider } = require('./financial-extraction-client');
+const { extractFinancialFactsUnified, isStorableFinancialFact } = require('./financial-extraction-client');
 const { createChunks } = require('./chunking');
 const { generateBatchEmbeddings } = require('./embeddings');
 const { uploadChunks, deleteReplacedChunks } = require('./azure-search');
@@ -284,19 +283,51 @@ async function processDocumentIngestion({
             log(`[Artifact] Extracted & normalized content saved to temp file: "${savedTemp.relativePath}" (and "temp/latest-extracted-content.json").`);
         }
 
-        // STEP 5: STRUCTURED FACT EXTRACTION (IFRS & HR FIGURES)
+        // STEP 5: STRUCTURED FACT EXTRACTION (HYBRID LOCAL OLLAMA + FALLBACK)
         currentStep = 'STEP 5: STRUCTURED FACT EXTRACTION';
         log(`=== ${currentStep} ===`);
 
-        const extractedFacts = getConfiguredProvider() === 'structured_nlp'
-            ? await extractFinancialFactsUnified(normalized, {
-                documentId,
-                fileName,
-                authorityRank,
-                correlationId: corrId
-            })
-            : extractFinancialFacts(normalized);
-        log(`Step 5 Output (Extracted Facts Count): ${extractedFacts.length}`);
+        const rawExtractedFacts = await extractFinancialFactsUnified(normalized, {
+            documentId,
+            fileName,
+            authorityRank,
+            correlationId: corrId,
+            fileLink,
+            logger: log
+        });
+        const extractionMeta = rawExtractedFacts._extractionMeta || {};
+
+        log(`Step 5 Diagnostics: Method="${extractionMeta.provider || 'unknown'}", Status="${extractionMeta.status || 'ok'}", Model="${extractionMeta.model || 'N/A'}", Duration=${extractionMeta.durationMs ?? 0}ms.`);
+        log(`Step 5 Ollama Telemetry: Attempted=${Boolean(extractionMeta.ollamaAttempted)}, Succeeded=${Boolean(extractionMeta.ollamaSucceeded)}, LLMCalls=${extractionMeta.llmCalls ?? 0}, CacheHits=${extractionMeta.cacheHits ?? 0}, CacheMisses=${extractionMeta.cacheMisses ?? 0}.`);
+        log(`Step 5 Coverage & Validation: Candidates=${extractionMeta.totalCandidates ?? 0}, ValidatedFacts=${extractionMeta.validatedFactsCount ?? rawExtractedFacts.length}, NeedsReview=${extractionMeta.needsReviewCount ?? 0}, Rejected=${extractionMeta.rejectedCount ?? 0}, UnresolvedCandidates=${extractionMeta.unresolvedCandidatesCount ?? 0}.`);
+        log(`Step 5 Fallback Status: FallbackUsed=${Boolean(extractionMeta.fallbackUsed)}${extractionMeta.fallbackReason ? `, Reason="${extractionMeta.fallbackReason}"` : ''}.`);
+
+        // Ensure only financial facts (excluding Rejected / non-financial observations) are stored in SQL tables
+        const extractedFacts = rawExtractedFacts.filter(isStorableFinancialFact);
+        const excludedNonFinancialCount = rawExtractedFacts.length - extractedFacts.length;
+        if (excludedNonFinancialCount > 0) {
+            log(`Step 5 Filter: Excluded ${excludedNonFinancialCount} non-financial or rejected observation(s) before SQL persistence.`);
+        }
+
+        const completenessIssues = [];
+        if (extractionMeta.status === 'partial') {
+            completenessIssues.push(`Partial extraction reported by Python ML service${extractionMeta.errors?.length ? `: ${extractionMeta.errors.join('; ')}` : ''}.`);
+        }
+        if ((extractionMeta.unresolvedCandidatesCount || 0) > 0) {
+            completenessIssues.push(`${extractionMeta.unresolvedCandidatesCount} financial candidate(s) remained unresolved.`);
+        }
+        if ((extractionMeta.rejectedCount || 0) > 0) {
+            completenessIssues.push(`${extractionMeta.rejectedCount} extracted observation(s) failed evidence validation (Rejected).`);
+        }
+        if ((extractionMeta.needsReviewCount || 0) > 0) {
+            completenessIssues.push(`${extractionMeta.needsReviewCount} extracted fact(s) flagged NeedsReview.`);
+        }
+        const completenessWarning = completenessIssues.length > 0 ? completenessIssues.join(' ') : null;
+        if (completenessWarning) {
+            log(`Step 5 Warning: ${completenessWarning}`);
+        }
+
+        log(`Step 5 Output (Extracted Financial Facts Count): ${extractedFacts.length}`);
         if (extractedFacts.length > 0) {
             const sampleLimit = Math.min(extractedFacts.length, 4);
             log(`Step 5 Fact Samples (First ${sampleLimit}):`);
@@ -499,12 +530,13 @@ async function processDocumentIngestion({
             }
         }).catch(err => log(`Step 10 Warning: Document metadata enrichment notice: ${err.message}`));
 
-        await updateDocumentStatus(documentId, 'Succeeded');
+        const finalDocStatus = completenessWarning ? 'NeedsReview' : 'Succeeded';
+        await updateDocumentStatus(documentId, finalDocStatus, completenessWarning);
         if (shouldManageRun && runId) {
             await completeIngestionRun(runId, 1, 0, 'Succeeded');
-            log(`Step 10 Output: Ingestion finalized as Succeeded for DocumentId=${documentId}, RunId=${runId}.`);
+            log(`Step 10 Output: Ingestion finalized as ${finalDocStatus} for DocumentId=${documentId}, RunId=${runId}.`);
         } else {
-            log(`Step 10 Output: Ingestion finalized as Succeeded for DocumentId=${documentId} (Batch RunId=${runId || 'N/A'}).`);
+            log(`Step 10 Output: Ingestion finalized as ${finalDocStatus} for DocumentId=${documentId} (Batch RunId=${runId || 'N/A'}).`);
         }
         log(`>>> INGESTION FINISHED SUCCESSFULLY <<< DocumentId=${documentId}, Facts=${extractedFacts.length}, Chunks=${chunks.length}`);
 
