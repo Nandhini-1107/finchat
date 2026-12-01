@@ -331,9 +331,12 @@ async function sendConflictNotification({
             // Placeholder for production SendGrid integration
             console.log(`[ConflictNotifier] Dispatched notification for conflict #${conflictId} to ${recipient} via SendGrid`);
             success = true;
+        } else if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+            // SMTP is explicitly configured in environment, so missing nodemailer is a real failure
+            throw new Error('SMTP is configured (SMTP_HOST/SMTP_USER/SMTP_PASS) but nodemailer package is not installed. Run "npm install nodemailer".');
         } else {
-            // Default delivery simulator (tracks and logs without external mail dependency in tests/dev)
-            console.log(`[ConflictNotifier] Logged notification dispatch for conflict #${conflictId} to ${recipient}`);
+            // Default delivery simulator ONLY when no mail transport / SMTP is configured (tests/dev)
+            console.log(`[ConflictNotifier] Logged notification dispatch for conflict #${conflictId} to ${recipient} (no SMTP configured)`);
             success = true;
         }
     } catch (err) {
@@ -348,7 +351,7 @@ async function sendConflictNotification({
             const p = await getPool();
             await p.request()
                 .input('ConflictId', sql.BigInt, Number(conflictId))
-                .input('Status', sql.NVarChar(50), success ? 'Sent' : 'Failed')
+                .input('Status', sql.NVarChar(50), success ? 'Sent' : 'PendingRetry')
                 .input('Recipient', sql.NVarChar(255), recipient)
                 .input('Error', sql.NVarChar(sql.MAX), errorMessage)
                 .query(`

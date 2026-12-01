@@ -249,33 +249,46 @@ function filterRelevantChunks(question, chunks = [], intent = null) {
 function formatSourceReferences(retrievedChunks, answerText = '') {
     if (!retrievedChunks || retrievedChunks.length === 0) return [];
 
-    const seen = new Set();
-    const formatted = [];
-    const lowerAnswer = (answerText || '').toLowerCase();
+    const lowerAnswer = String(answerText || '').toLowerCase();
+    let chunksToFormat = retrievedChunks;
 
-    const heading = chunk.heading || chunk.title || null;
-    let sourceLocation = chunk.source || chunk.fileName || 'Financial Document';
-    if (heading) {
-        sourceLocation += `, Section: ${heading}`;
-    }
-    if (pageNumber) {
-        sourceLocation += `, Page ${pageNumber}`;
+    if (lowerAnswer) {
+        const cited = retrievedChunks.filter(c => {
+            const name = String(c.fileName || c.source || '').toLowerCase();
+            return name && lowerAnswer.includes(name);
+        });
+        if (cited.length > 0) {
+            chunksToFormat = cited;
+        }
     }
 
-    return {
-        chunkId: chunk.id,
-        documentId: chunk.documentId || null,
-        fileName: chunk.fileName || chunk.source || null,
-        sourceLocation,
-        department: chunk.department || null,
-        jobTitle: chunk.jobTitle || null,
-        authorityRank: chunk.authorityRank || 4,
-        authoritySource: chunk.authoritySource || null,
-        pageNumber,
-        heading,
-        score: chunk['@search.score'] ?? chunk.score ?? null
-    };
-});
+    return chunksToFormat.map(chunk => {
+        let pageNumber = Number(chunk.pageNumber);
+        if (isNaN(pageNumber) || pageNumber < 1) pageNumber = null;
+
+        const heading = chunk.heading || chunk.title || null;
+        let sourceLocation = chunk.source || chunk.fileName || 'Financial Document';
+        if (heading) {
+            sourceLocation += `, Section: ${heading}`;
+        }
+        if (pageNumber) {
+            sourceLocation += `, Page ${pageNumber}`;
+        }
+
+        return {
+            chunkId: chunk.id,
+            documentId: chunk.documentId || null,
+            fileName: chunk.fileName || chunk.source || null,
+            sourceLocation,
+            department: chunk.department || null,
+            jobTitle: chunk.jobTitle || null,
+            authorityRank: chunk.authorityRank || 4,
+            authoritySource: chunk.authoritySource || null,
+            pageNumber,
+            heading,
+            score: chunk['@search.score'] ?? chunk.score ?? null
+        };
+    });
 }
 
 /**
