@@ -19,30 +19,129 @@ Also identify the requested operation:
 
 You must respond ONLY with a raw JSON object (no markdown, no backticks, no preamble) adhering to this schema:
 {
-  "route": "DIRECT_SQL" | "AZURE_SEARCH" | "MIXED",
-  "intentType": "SINGLE_PERIOD_FACT" | "TOTAL" | "VARIANCE" | "PERIOD_COMPARISON" | "TREND" | "CROSS_ENTITY_COMPARISON" | "CONFLICT_CHECK" | "GENERAL_SEARCH" | "MIXED_ANALYSIS",
-  "operation": "SINGLE_FACT" | "TOTAL" | "VARIANCE" | "PERIOD_COMPARISON" | "TREND" | "CROSS_ENTITY_COMPARISON" | "CONFLICT_CHECK" | "NARRATIVE",
-  "metrics": ["exact metric terms requested"],
-  "entities": ["exact entity names requested"],
-  "periods": ["exact periods or dates requested"],
-  "reportingBases": ["Actual" | "Budget" | "Forecast" | "Target"],
+  "route": "DIRECT_SQL" | "AZURE_SEARCH",
+  "intentType": "SINGLE_PERIOD_FACT" | "PERIOD_COMPARISON" | "GENERAL_SEARCH",
+  "metrics": ["exact metric names detected in the question, e.g. net profit, gross profit, revenue, operating expenses"],
+  "periods": ["list_of_periods_or_dates"],
+  "entities": ["list of company/entity/organization names explicitly mentioned in the question, e.g. Contoso Retail, Contoso Properties LLC. Empty array if none mentioned."],
   "isComparison": true | false,
   "confidence": 0.0 to 1.0,
   "reasoning": "brief explanation"
 }`;
 
-function mapOperationToIntentType(operation, route) {
-    if (route === 'MIXED') return 'MIXED_ANALYSIS';
-    if (route === 'AZURE_SEARCH') return 'GENERAL_SEARCH';
-    switch (operation) {
-        case 'TOTAL': return 'TOTAL';
-        case 'VARIANCE': return 'VARIANCE';
-        case 'PERIOD_COMPARISON': return 'PERIOD_COMPARISON';
-        case 'TREND': return 'TREND';
-        case 'CROSS_ENTITY_COMPARISON': return 'CROSS_ENTITY_COMPARISON';
-        case 'CONFLICT_CHECK': return 'CONFLICT_CHECK';
-        default: return 'SINGLE_PERIOD_FACT';
+// Ordered from most-specific to least-specific so longer phrases match first
+const KNOWN_METRIC_PATTERNS = [
+    'net profit for the period',
+    'net profit',
+    'gross profit',
+    'operating profit',
+    'profit before tax',
+    'profit after tax',
+    'total revenue',
+    'operating revenue',
+    'other income',
+    'operating expenses',
+    'total expenses',
+    'general and administrative',
+    'selling expenses',
+    'finance costs',
+    'finance income',
+    'depreciation and amortization',
+    'depreciation',
+    'amortization',
+    'ebitda',
+    'ebit',
+    'operating income',
+    'net income',
+    'income tax',
+    'tax expense',
+    'revenue',
+    'sales',
+    'turnover',
+    'expenses',
+    'expense',
+    'cost of goods sold',
+    'cost of sales',
+    'costs',
+    'cost',
+    'salaries',
+    'salary',
+    'payroll',
+    'wages',
+    'compensation',
+    'headcount',
+    'employee count',
+    'employees',
+    'attrition',
+    'cash and bank',
+    'bank balance',
+    'cash balance',
+    'cash flow',
+    'cash',
+    'accounts receivable',
+    'receivables',
+    'accounts payable',
+    'payables',
+    'inventory',
+    'total assets',
+    'total liabilities',
+    'total equity',
+    'assets',
+    'liabilities',
+    'equity',
+    'profit',
+    'income',
+    'tax',
+    'taxes',
+    'rent',
+    'office rent',
+    'invoices',
+    'invoice'
+];
+
+/**
+ * Extract metric names from a question using an ordered regex list.
+ * Returns an array of distinct matched metric strings (longest match wins).
+ */
+function extractMetricsFromQuestion(question) {
+    const q = (question || '').toLowerCase();
+    const matched = new Set();
+
+    // Try each pattern in order (most-specific first)
+    for (const pattern of KNOWN_METRIC_PATTERNS) {
+        // Use word-boundary-like check: pattern preceded/followed by non-word chars
+        const regex = new RegExp(`(?<![a-z])${pattern.replace(/\s+/g, '\\s+')}(?![a-z])`, 'i');
+        if (regex.test(q)) {
+            // Only add if no already-matched pattern already contains this one
+            const dominated = [...matched].some(m => m.includes(pattern) || pattern.includes(m) && m.length > pattern.length);
+            if (!dominated) {
+                matched.add(pattern);
+            }
+        }
     }
+
+    return [...matched];
+}
+
+/**
+ * Extract entity names from a question using regex heuristics.
+ * Looks for "Contoso *", "Acme *", or any capitalized multi-word proper noun phrases.
+ * This is used as a fallback / supplement when the LLM doesn't return entities.
+ */
+function extractEntitiesFromQuestion(question) {
+    const entities = new Set();
+
+    // Match well-known Contoso-style brand names (Contoso + optional word + optional LLC/Ltd/Inc/Corp)
+    const contosoPattern = /Contoso\s+\w+(?:\s+(?:LLC|Ltd|Inc|Corp|Group|Holdings|Retail|Properties|Logistics|Finance|Services|Solutions))?/gi;
+    const contosoMatches = question.match(contosoPattern) || [];
+    contosoMatches.forEach(m => entities.add(m.trim()));
+
+    // Match generic "Company Name LLC / Ltd / Inc / Corp / Holdings / Group" patterns
+    const corpPattern = /\b[A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,3}\s+(?:LLC|Ltd|Inc|Corp|Holdings|Group|Properties|Retail|Logistics)\b/g;
+    const corpMatches = question.match(corpPattern) || [];
+    corpMatches.forEach(m => entities.add(m.trim()));
+
+    return [...entities];
 }
 
 /**
@@ -72,29 +171,21 @@ function classifyIntentByRules(question, options = {}) {
         };
     }
 
-    const analysis = analyzeQuery(question, {
-        catalog: options?.catalog || null,
-        entityAliases: options?.entityAliases || [],
-        metricAliases: options?.metricAliases || [],
-        documentId: options?.documentId || null
-    });
+    // Extract dates or fiscal periods (e.g. October 2026, Q1, FY24, ٢٠٢٤)
+    const periodMatches = question.match(/(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}|q[1-4](?:\s+\d{4})?|fy\s*\d{2,4}|\d{4}|الربع\s+(?:الأول|الثاني|الثالث|الرابع)|٢٠\d{2})/gi) || [];
+    const metrics = extractMetricsFromQuestion(question);
+    const entities = extractEntitiesFromQuestion(question);
 
     if (analysis.route === 'NEEDS_CLARIFICATION' || analysis.needsClarification) {
         return {
-            route: 'NEEDS_CLARIFICATION',
-            intentType: 'NEEDS_CLARIFICATION',
-            operation: analysis.operation,
-            metrics: analysis.metrics,
-            sqlMetrics: analysis.sqlMetrics,
-            entities: analysis.entities,
-            sqlEntities: analysis.sqlEntities,
-            periods: analysis.periods,
-            reportingBases: analysis.reportingBases,
-            isComparison: false,
-            confidence: 0.90,
-            reasoning: analysis.clarificationReason || 'Query requires entity, period, or metric clarification',
-            clarificationQuestion: analysis.clarificationQuestion,
-            candidateOptions: analysis.candidateOptions
+            route: 'DIRECT_SQL',
+            intentType: isComparison ? 'PERIOD_COMPARISON' : 'SINGLE_PERIOD_FACT',
+            metrics,
+            periods: periodMatches.map(p => p.trim()),
+            entities,
+            isComparison,
+            confidence: 0.85,
+            reasoning: 'Rule-based match on financial metric / comparison keywords'
         };
     }
 
@@ -105,20 +196,14 @@ function classifyIntentByRules(question, options = {}) {
     const isCompOp = ['PERIOD_COMPARISON', 'VARIANCE', 'CROSS_ENTITY_COMPARISON', 'TREND'].includes(analysis.operation);
 
     return {
-        route: analysis.route,
-        intentType: mapOperationToIntentType(analysis.operation, analysis.route),
-        operation: analysis.operation,
-        metrics: analysis.metrics,
-        sqlMetrics: analysis.sqlMetrics,
-        unmatchedMetricPhrase: analysis.unmatchedMetricPhrase,
-        entities: analysis.entities,
-        sqlEntities: analysis.sqlEntities,
-        periods: periodMatches,
-        reportingBases: analysis.reportingBases,
-        allowSubPeriodsForYear: analysis.allowSubPeriodsForYear,
-        isComparison: isCompOp,
-        confidence: analysis.route === 'AZURE_SEARCH' ? 0.80 : 0.88,
-        reasoning: `Rule & catalog analysis (${analysis.route}, op=${analysis.operation})`
+        route: 'AZURE_SEARCH',
+        intentType: 'GENERAL_SEARCH',
+        metrics,
+        periods: periodMatches.map(p => p.trim()),
+        entities,
+        isComparison: false,
+        confidence: 0.80,
+        reasoning: 'Rule-based fallback to semantic search'
     };
 }
 
@@ -158,47 +243,24 @@ async function classifyIntent(question, options = {}) {
         const rawContent = (response.text || '').trim();
         if (rawContent) {
             const parsed = JSON.parse(rawContent);
-            if (parsed.route && ['DIRECT_SQL', 'AZURE_SEARCH', 'MIXED'].includes(parsed.route)) {
-                const enriched = analyzeQuery(question, {
-                    ...analyzerOpts,
-                    llmIntent: parsed
-                });
+            if (parsed.route && (parsed.route === 'DIRECT_SQL' || parsed.route === 'AZURE_SEARCH')) {
+                // Merge LLM entities with regex-extracted entities for reliability
+                const llmEntities = Array.isArray(parsed.entities) ? parsed.entities : [];
+                const regexEntities = extractEntitiesFromQuestion(question);
+                const mergedEntities = [...new Set([...llmEntities, ...regexEntities])];
 
-                if (enriched.route === 'NEEDS_CLARIFICATION' || enriched.needsClarification) {
-                    return {
-                        ...ruleResult,
-                        route: 'NEEDS_CLARIFICATION',
-                        intentType: 'NEEDS_CLARIFICATION',
-                        clarificationQuestion: enriched.clarificationQuestion,
-                        candidateOptions: enriched.candidateOptions,
-                        reasoning: enriched.clarificationReason,
-                        provider: response.provider,
-                        model: response.model,
-                        usage: response.usage || { inputTokens: 0, outputTokens: 0, totalTokens: 0 }
-                    };
-                }
-
-                // Prefer MIXED if either rule analyzer or LLM detected both SQL + narrative intent
-                const resolvedRoute = (enriched.route === 'MIXED' || parsed.route === 'MIXED')
-                    ? 'MIXED'
-                    : (enriched.route === 'DIRECT_SQL' || parsed.route === 'DIRECT_SQL' ? 'DIRECT_SQL' : 'AZURE_SEARCH');
-                const resolvedOp = enriched.operation !== 'SINGLE_FACT'
-                    ? enriched.operation
-                    : (parsed.operation || enriched.operation);
+                // Merge LLM metrics with regex-extracted metrics for reliability
+                const llmMetrics = Array.isArray(parsed.metrics) ? parsed.metrics.map(m => m.toLowerCase().trim()) : [];
+                const regexMetrics = extractMetricsFromQuestion(question);
+                const mergedMetrics = [...new Set([...llmMetrics, ...regexMetrics])];
 
                 return {
-                    route: resolvedRoute,
-                    intentType: parsed.intentType || mapOperationToIntentType(resolvedOp, resolvedRoute),
-                    operation: resolvedOp,
-                    metrics: enriched.metrics.length > 0 ? enriched.metrics : (Array.isArray(parsed.metrics) ? parsed.metrics : []),
-                    sqlMetrics: enriched.sqlMetrics,
-                    unmatchedMetricPhrase: enriched.unmatchedMetricPhrase,
-                    entities: enriched.entities.length > 0 ? enriched.entities : (Array.isArray(parsed.entities) ? parsed.entities : []),
-                    sqlEntities: enriched.sqlEntities.length > 0 ? enriched.sqlEntities : (Array.isArray(parsed.entities) ? parsed.entities : []),
-                    periods: enriched.periods.length > 0 ? enriched.periods : (Array.isArray(parsed.periods) ? parsed.periods : []),
-                    reportingBases: enriched.reportingBases.length > 0 ? enriched.reportingBases : (Array.isArray(parsed.reportingBases) ? parsed.reportingBases : []),
-                    allowSubPeriodsForYear: enriched.allowSubPeriodsForYear,
-                    isComparison: Boolean(parsed.isComparison || ['PERIOD_COMPARISON', 'VARIANCE', 'CROSS_ENTITY_COMPARISON', 'TREND'].includes(resolvedOp)),
+                    route: parsed.route,
+                    intentType: parsed.intentType || (parsed.isComparison ? 'PERIOD_COMPARISON' : 'SINGLE_PERIOD_FACT'),
+                    metrics: mergedMetrics,
+                    periods: Array.isArray(parsed.periods) ? parsed.periods : [],
+                    entities: mergedEntities,
+                    isComparison: Boolean(parsed.isComparison),
                     confidence: Number(parsed.confidence) || 0.95,
                     reasoning: parsed.reasoning || `Classified by LLM (${response.provider})`,
                     provider: response.provider,
@@ -216,5 +278,8 @@ async function classifyIntent(question, options = {}) {
 
 module.exports = {
     classifyIntent,
-    classifyIntentByRules
+    classifyIntentByRules,
+    extractEntitiesFromQuestion,
+    extractMetricsFromQuestion,
+    KNOWN_METRIC_PATTERNS
 };

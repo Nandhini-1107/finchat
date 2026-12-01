@@ -1,10 +1,10 @@
 const { app } = require('@azure/functions');
 const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
-const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
+const { getDocumentById } = require('../services/sql');
 const { classifyIntent } = require('../services/intent-classifier');
-const embeddingsService = require('../services/embeddings');
-const azureSearchService = require('../services/azure-search');
+const { generateEmbedding } = require('../services/embeddings');
+const { searchSimilar } = require('../services/azure-search');
 const { getFactsWithConflictContext } = require('../services/conflict-resolver');
 const {
     evaluateDeterministicCalculations,

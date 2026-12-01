@@ -2398,17 +2398,5 @@ module.exports = {
     getDocumentById,
     getDocumentAuthorityRules,
     getFinancialFacts,
-    getCompleteFinancialFacts,
-    createFactConflict,
-    resolveFactConflict,
-    logFactAudit,
-    deleteDocumentFacts,
-    findDocumentByContentHash,
-    getConflictById,
-    getConflictByTokenHash,
-    getSearchAllowList,
-    getApprovedDimensionCatalog,
-    savePendingFactsAndConflicts,
-    resolveConflictDecisionTransaction,
-    applyConflictDecision
+    deleteDocumentFacts
 };
