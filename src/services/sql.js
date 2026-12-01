@@ -558,10 +558,12 @@ async function getPool() {
         return pool;
     }
 
+    const parsedPort = parseInt(process.env.AZURE_SQL_PORT, 10);
     const config = {
         server: process.env.AZURE_SQL_SERVER,
         database: process.env.AZURE_SQL_DATABASE,
         user: process.env.AZURE_SQL_USER,
+        port: Number.isFinite(parsedPort) ? parsedPort : 64270,
         password: process.env.AZURE_SQL_PASSWORD,
         options: {
             encrypt: process.env.AZURE_SQL_ENCRYPT !== 'false',
@@ -1493,6 +1495,116 @@ async function getSearchAllowList(userGroups = null) {
 }
 
 /**
+ * Retrieves distinct approved dimension values (metrics, entities, periods, reporting bases)
+ * plus approved entity/metric aliases from Azure SQL using parameterized filters.
+ * Used by query analysis to stay 100% metric-agnostic and detect ambiguity accurately.
+ */
+async function getApprovedDimensionCatalog({ documentId = null, userGroups = null, pool: customPool = null } = {}) {
+    const empty = {
+        factsSummary: [],
+        metrics: [],
+        entities: [],
+        periods: [],
+        bases: [],
+        entityAliases: [],
+        metricAliases: []
+    };
+
+    try {
+        const p = customPool || await getPool();
+        if (!p) return empty;
+
+        let req = p.request();
+        let dimQuery = `
+            SELECT DISTINCT
+                   ISNULL(m.CanonicalMetric, f.Metric) AS Metric,
+                   f.OriginalLabel,
+                   ISNULL(e.EntityName, f.Entity) AS Entity,
+                   ISNULL(p.PeriodName, f.PeriodLabel) AS PeriodLabel,
+                   ISNULL(f.ReportingBasis, 'Actual') AS ReportingBasis,
+                   f.Currency,
+                   ISNULL(f.NormalizedUnit, f.Unit) AS Unit,
+                   d.AllowedUserGroups
+            FROM dbo.FinancialFacts f
+            JOIN dbo.Documents d ON f.DocumentId = d.DocumentId
+            LEFT JOIN dbo.Entities e ON f.EntityId = e.EntityId
+            LEFT JOIN dbo.Metrics m ON f.MetricId = m.MetricId
+            LEFT JOIN dbo.Periods p ON f.PeriodId = p.PeriodId
+            WHERE f.MappingStatus = 'Approved'
+              AND ISNULL(d.ConflictHold, 0) = 0
+              AND (d.IngestionStatus IN ('Succeeded', 'Completed', 'PartiallyApproved') OR d.IngestionStatus IS NULL)
+        `;
+
+        if (documentId) {
+            const numId = Number(documentId);
+            if (!isNaN(numId) && numId > 0) {
+                req = req.input('DocumentId', sql.BigInt, numId);
+                dimQuery += ' AND f.DocumentId = @DocumentId';
+            }
+        }
+
+        const dimRes = await req.query(dimQuery).catch(() => ({ recordset: [] }));
+        let rows = dimRes.recordset || [];
+
+        if (userGroups && Array.isArray(userGroups) && userGroups.length > 0) {
+            const cleanUserGroups = userGroups.map(ug => String(ug).trim().toLowerCase());
+            rows = rows.filter(row => {
+                if (!row.AllowedUserGroups) return true;
+                const allowed = row.AllowedUserGroups.split(',').map(g => g.trim().toLowerCase());
+                return cleanUserGroups.some(ug => allowed.includes(ug)) || allowed.includes('*');
+            });
+        }
+
+        const [entAliasRes, metAliasRes] = await Promise.all([
+            p.request().query(`
+                SELECT a.AliasText, a.LanguageCode, e.EntityName
+                FROM dbo.EntityAliases a
+                JOIN dbo.Entities e ON a.EntityId = e.EntityId
+                WHERE ISNULL(a.IsApproved, 1) = 1
+            `).catch(() => ({ recordset: [] })),
+            p.request().query(`
+                SELECT a.AliasText, a.LanguageCode, m.CanonicalMetric
+                FROM dbo.MetricAliases a
+                JOIN dbo.Metrics m ON a.MetricId = m.MetricId
+                WHERE ISNULL(a.IsApproved, 1) = 1
+            `).catch(() => ({ recordset: [] }))
+        ]);
+
+        const metricsSet = new Set();
+        const entitiesSet = new Set();
+        const periodsSet = new Set();
+        const basesSet = new Set();
+
+        for (const r of rows) {
+            if (r.Metric && String(r.Metric).trim()) metricsSet.add(String(r.Metric).trim());
+            if (r.Entity && String(r.Entity).trim()) entitiesSet.add(String(r.Entity).trim());
+            if (r.PeriodLabel && String(r.PeriodLabel).trim()) periodsSet.add(String(r.PeriodLabel).trim());
+            if (r.ReportingBasis && String(r.ReportingBasis).trim()) basesSet.add(String(r.ReportingBasis).trim());
+        }
+
+        return {
+            factsSummary: rows,
+            metrics: Array.from(metricsSet),
+            entities: Array.from(entitiesSet),
+            periods: Array.from(periodsSet),
+            bases: Array.from(basesSet),
+            entityAliases: (entAliasRes.recordset || []).map(r => ({
+                alias: String(r.AliasText || '').trim().toLowerCase(),
+                canonical: r.EntityName,
+                lang: r.LanguageCode || 'en'
+            })).filter(a => a.alias && a.canonical),
+            metricAliases: (metAliasRes.recordset || []).map(r => ({
+                alias: String(r.AliasText || '').trim().toLowerCase(),
+                canonical: r.CanonicalMetric,
+                lang: r.LanguageCode || 'en'
+            })).filter(a => a.alias && a.canonical)
+        };
+    } catch {
+        return empty;
+    }
+}
+
+/**
  * Creates a conflict record linking multiple conflicting facts.
  */
 async function createFactConflict({
@@ -2295,6 +2407,7 @@ module.exports = {
     getConflictById,
     getConflictByTokenHash,
     getSearchAllowList,
+    getApprovedDimensionCatalog,
     savePendingFactsAndConflicts,
     resolveConflictDecisionTransaction,
     applyConflictDecision

@@ -5,6 +5,7 @@
 
 require('../utils/config');
 const crypto = require('crypto');
+const sql = require('mssql');
 const { areValuesEqual } = require('./unit-normalizer');
 const { getPool, createFactConflict } = require('./sql');
 
@@ -345,19 +346,73 @@ async function detectAndResolveConflicts(documentId = null) {
 }
 
 /**
+ * Generates normalized period match variants without broadening to other years/quarters.
+ */
+function buildPeriodMatchPatterns(periodStr) {
+    const raw = String(periodStr || '').trim();
+    if (!raw) return [];
+    const variants = new Set([raw.toLowerCase()]);
+
+    const fyQuarter = raw.match(/^(?:FY\s*)?(20\d{2}|19\d{2})\s*[-/]?\s*(Q[1-4])$/i);
+    const qFirst = raw.match(/^(Q[1-4])\s*(?:of\s*|[-/]\s*)?(?:FY\s*)?(20\d{2}|19\d{2})$/i);
+    if (fyQuarter) {
+        const y = fyQuarter[1];
+        const q = fyQuarter[2].toUpperCase();
+        variants.add(`fy ${y} ${q}`.toLowerCase());
+        variants.add(`fy${y} ${q}`.toLowerCase());
+        variants.add(`${q} ${y}`.toLowerCase());
+        variants.add(`${y} ${q}`.toLowerCase());
+        variants.add(`${y}-${q}`.toLowerCase());
+    } else if (qFirst) {
+        const q = qFirst[1].toUpperCase();
+        const y = qFirst[2];
+        variants.add(`fy ${y} ${q}`.toLowerCase());
+        variants.add(`fy${y} ${q}`.toLowerCase());
+        variants.add(`${q} ${y}`.toLowerCase());
+        variants.add(`${y} ${q}`.toLowerCase());
+        variants.add(`${y}-${q}`.toLowerCase());
+    }
+
+    const fyHalf = raw.match(/^(?:FY\s*)?(20\d{2}|19\d{2})\s*[-/]?\s*(H[12])$/i);
+    const hFirst = raw.match(/^(H[12])\s*(?:of\s*|[-/]\s*)?(?:FY\s*)?(20\d{2}|19\d{2})$/i);
+    if (fyHalf || hFirst) {
+        const y = fyHalf ? fyHalf[1] : hFirst[2];
+        const h = (fyHalf ? fyHalf[2] : hFirst[1]).toUpperCase();
+        variants.add(`fy ${y} ${h}`.toLowerCase());
+        variants.add(`fy${y} ${h}`.toLowerCase());
+        variants.add(`${h} ${y}`.toLowerCase());
+        variants.add(`${y} ${h}`.toLowerCase());
+    }
+
+    const fyYear = raw.match(/^(?:FY\s*)?(20\d{2}|19\d{2})$/i);
+    if (fyYear) {
+        const y = fyYear[1];
+        variants.add(`fy ${y}`.toLowerCase());
+        variants.add(`fy${y}`.toLowerCase());
+        variants.add(y);
+    }
+
+    return Array.from(variants);
+}
+
+/**
  * Retrieves facts enriched with conflict governance context.
+ * Supports parameterized SQL filtering by metrics, entities, periods, and reporting bases.
  * Strict Phase 4.4 Rule: Unapproved facts (Pending, Rejected, Superseded) and facts from
  * documents with PendingApproval ingestion status are EXCLUDED from active retrieval.
  */
-async function getFactsWithConflictContext(documentId = null, userGroups = null) {
+async function getFactsWithConflictContext(documentId = null, userGroups = null, filters = null) {
     const pool = await getPool();
+    let req = pool.request();
 
     let query = `
         SELECT f.FactId, f.DocumentId,
                ISNULL(m.CanonicalMetric, f.Metric) AS Metric,
                ISNULL(e.EntityName, f.Entity) AS Entity,
                ISNULL(p.PeriodName, f.PeriodLabel) AS PeriodLabel,
-               f.FactDate,
+               f.FactDate, f.AsOfDate,
+               ISNULL(f.ReportingBasis, 'Actual') AS ReportingBasis,
+               ISNULL(f.ReportingScope, 'Consolidated') AS ReportingScope,
                ISNULL(f.NormalizedValue, f.NumericValue) AS NumericValue,
                f.NormalizedValue, f.OriginalValue, f.OriginalLabel,
                f.TextValue, f.Unit, f.NormalizedUnit, f.Currency, f.SourceLocation,
@@ -382,13 +437,76 @@ async function getFactsWithConflictContext(documentId = null, userGroups = null)
     if (documentId) {
         const numId = Number(documentId);
         if (!isNaN(numId) && numId > 0) {
-            query += ` AND f.DocumentId = ${numId}`;
+            req = req.input('DocumentId', sql.BigInt, numId);
+            query += ' AND f.DocumentId = @DocumentId';
+        }
+    }
+
+    if (filters && typeof filters === 'object') {
+        const metricTerms = Array.isArray(filters.metrics) ? filters.metrics.map(v => String(v).trim()).filter(Boolean) : [];
+        if (metricTerms.length > 0) {
+            const metricClauses = metricTerms.map((term, idx) => {
+                const paramName = `Metric${idx}`;
+                req = req.input(paramName, sql.NVarChar(200), term);
+                return `(LOWER(ISNULL(m.CanonicalMetric, f.Metric)) = LOWER(@${paramName}) OR LOWER(ISNULL(f.OriginalLabel, '')) = LOWER(@${paramName}))`;
+            });
+            query += ` AND (${metricClauses.join(' OR ')})`;
+        }
+
+        const entityTerms = Array.isArray(filters.entities) ? filters.entities.map(v => String(v).trim()).filter(Boolean) : [];
+        if (entityTerms.length > 0) {
+            const entityClauses = entityTerms.map((term, idx) => {
+                const paramName = `Entity${idx}`;
+                req = req.input(paramName, sql.NVarChar(200), term);
+                return `LOWER(ISNULL(e.EntityName, f.Entity)) = LOWER(@${paramName})`;
+            });
+            query += ` AND (${entityClauses.join(' OR ')})`;
+        }
+
+        const periodTerms = Array.isArray(filters.periods) ? filters.periods.map(v => String(v).trim()).filter(Boolean) : [];
+        if (periodTerms.length > 0) {
+            const allVariants = new Set();
+            const yearBroadPatterns = new Set();
+            for (const pTerm of periodTerms) {
+                for (const v of buildPeriodMatchPatterns(pTerm)) {
+                    allVariants.add(v);
+                }
+                if (filters.allowSubPeriodsForYear && /^(?:FY\s*)?(20\d{2}|19\d{2})$/i.test(pTerm)) {
+                    const yMatch = pTerm.match(/(20\d{2}|19\d{2})/);
+                    if (yMatch) yearBroadPatterns.add(`%${yMatch[1]}%`);
+                }
+            }
+            const variantList = Array.from(allVariants);
+            const periodClauses = variantList.map((variant, idx) => {
+                const paramName = `Period${idx}`;
+                req = req.input(paramName, sql.NVarChar(100), variant);
+                return `LOWER(ISNULL(p.PeriodName, ISNULL(f.PeriodLabel, ''))) = @${paramName}`;
+            });
+            let yIdx = 0;
+            for (const pattern of yearBroadPatterns) {
+                const paramName = `PeriodLike${yIdx++}`;
+                req = req.input(paramName, sql.NVarChar(100), pattern);
+                periodClauses.push(`LOWER(ISNULL(p.PeriodName, ISNULL(f.PeriodLabel, ''))) LIKE @${paramName}`);
+            }
+            if (periodClauses.length > 0) {
+                query += ` AND (${periodClauses.join(' OR ')})`;
+            }
+        }
+
+        const basisTerms = Array.isArray(filters.reportingBases) ? filters.reportingBases.map(v => String(v).trim()).filter(Boolean) : [];
+        if (basisTerms.length > 0) {
+            const basisClauses = basisTerms.map((term, idx) => {
+                const paramName = `Basis${idx}`;
+                req = req.input(paramName, sql.NVarChar(50), term);
+                return `LOWER(ISNULL(f.ReportingBasis, 'Actual')) = LOWER(@${paramName})`;
+            });
+            query += ` AND (${basisClauses.join(' OR ')})`;
         }
     }
 
     query += ' ORDER BY f.FactId ASC';
-    const factsResult = await pool.request().query(query);
-    let facts = factsResult.recordset;
+    const factsResult = await req.query(query);
+    let facts = factsResult.recordset || [];
 
     // Apply document ACL check if userGroups is provided
     if (userGroups && Array.isArray(userGroups)) {
@@ -437,5 +555,6 @@ module.exports = {
     buildFactIdentityKey,
     areFactsIdenticalIdentity,
     detectAndResolveConflicts,
-    getFactsWithConflictContext
+    getFactsWithConflictContext,
+    buildPeriodMatchPatterns
 };
