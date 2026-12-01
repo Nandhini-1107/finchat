@@ -1,5 +1,5 @@
 require('../utils/config');
-const modelClient = require('./model-client');
+const { chatCompletion } = require('./model-client');
 const { AppError } = require('../utils/errors');
 
 const MAX_OUTPUT_TOKENS = Number(process.env.LLM_MAX_TOKENS || process.env.GROQ_MAX_TOKENS || 1200);
@@ -39,13 +39,11 @@ async function generateAnswer(question, chunks = [], facts = [], calculations = 
         return {
             answer: 'I could not find any relevant information or documents matching your question.',
             insufficientEvidence: true,
-            usedSqlFactIndices: [],
-            usedChunkIndices: [],
             jobId
         };
     }
 
-    // Section 1: Deterministic math calculations (computed strictly from SQL facts)
+    // Section 1: Deterministic math calculations (variances, period comparisons, sums)
     let calculationsContext = '';
     const cappedCalcs = (calculations || []).slice(0, 5);
     if (cappedCalcs.length > 0) {
@@ -112,13 +110,13 @@ async function generateAnswer(question, chunks = [], facts = [], calculations = 
     }
 
     try {
-        const maxTokens = Number(process.env.LLM_MAX_TOKENS || 4096);
-        const temperature = Number(process.env.LLM_TEMPERATURE || 0.1);
+        const maxTokens = Number(process.env.LLM_MAX_TOKENS || process.env.GROQ_MAX_TOKENS || 4096);
+        const temperature = Number(process.env.LLM_TEMPERATURE || process.env.GROQ_TEMPERATURE || 0.1);
 
-        const response = await modelClient.chatCompletion({
+        const response = await chatCompletion({
             messages: [
                 { role: 'system', content: SYSTEM_PROMPT },
-                { role: 'user', content: `User Question:\n${question}\n\nEvidence:\n${fullEvidence}\n\nPlease provide your grounded answer citing ONLY the [SQL-#] and/or [TEXT-#] sources you actually used:` }
+                { role: 'user', content: `User Question:\n${question}\n\nEvidence:\n${fullEvidence}\n\nPlease provide your grounded answer:` }
             ],
             maxTokens,
             temperature,
@@ -137,8 +135,6 @@ async function generateAnswer(question, chunks = [], facts = [], calculations = 
         return {
             answer: answerText,
             insufficientEvidence,
-            usedSqlFactIndices: usedSqlIndices,
-            usedChunkIndices,
             provider: response.provider,
             model: response.model,
             jobId,
