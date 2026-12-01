@@ -110,8 +110,8 @@ async function generateAnswer(question, chunks = [], facts = [], calculations = 
     }
 
     try {
-        const maxTokens = Number(process.env.LLM_MAX_TOKENS || process.env.GROQ_MAX_TOKENS || 4096);
-        const temperature = Number(process.env.LLM_TEMPERATURE || process.env.GROQ_TEMPERATURE || 0.1);
+        const maxTokens = Number(process.env.LLM_MAX_TOKENS || 4096);
+        const temperature = Number(process.env.LLM_TEMPERATURE || 0.1);
 
         const response = await chatCompletion({
             messages: [

@@ -169,6 +169,29 @@ async function searchSimilar(queryVector, options = {}) {
         ? options.minScore
         : null;
 
+    // D7: Enforce SQL allow-list
+    let allowedDocIds = options.allowedDocumentIds;
+    if (allowedDocIds === undefined && !options.skipAllowList) {
+        try {
+            const { getSearchAllowList } = require('./sql');
+            allowedDocIds = await getSearchAllowList(options.userGroups || null);
+        } catch {
+            if (options.strictAllowList) {
+                return [];
+            }
+        }
+    }
+
+    if (Array.isArray(allowedDocIds)) {
+        if (allowedDocIds.length === 0) {
+            // Zero approved documents exist in allow-list: return empty to prevent data leaks
+            return [];
+        }
+        const cleanIds = allowedDocIds.map(id => String(id).replace(/'/g, "''"));
+        const allowFilter = `search.in(documentId, '${cleanIds.join(',')}', ',')`;
+        filter = filter ? `(${filter}) and (${allowFilter})` : allowFilter;
+    }
+
     try {
         const searchResults = await client.search(searchText, {
             vectors: [
@@ -241,5 +264,6 @@ module.exports = {
     getSearchClient,
     uploadChunks,
     deleteReplacedChunks,
+    deleteDocumentChunks,
     searchSimilar
 };

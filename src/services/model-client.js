@@ -1,123 +1,174 @@
 require('../utils/config');
-const { OpenAI, AzureOpenAI } = require('openai');
+
+const { OpenAI } = require('openai');
 const { AppError } = require('../utils/errors');
 
-let llmClient = null;
-let activeModel = '';
-let activeProvider = '';
+const clients = {
+    fast: null,
+    strong: null
+};
 
-/**
- * Selects which LLM client to use:
- * 1. Checks .env for Azure OpenAI (primary production model using official AzureOpenAI client).
- * 2. If Azure is not configured, falls back to Groq (using standard OpenAI client).
- * 
- * Note: If Groq is removed in the future, only this function needs updating.
- */
-function getClient() {
-    if (llmClient) {
-        return { client: llmClient, model: activeModel, provider: activeProvider };
-    }
+const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 
-    // Step 1: Check for Azure OpenAI configuration
-    const hasAzure = Boolean(
-        process.env.AZURE_OPENAI_ENDPOINT &&
-        process.env.AZURE_OPENAI_API_KEY &&
-        process.env.AZURE_OPENAI_CHAT_DEPLOYMENT
-    );
+const ARABIC_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
-    if (hasAzure) {
-        const rawEndpoint = process.env.AZURE_OPENAI_ENDPOINT.trim().replace(/\/+$/, '');
-        const cleanEndpoint = rawEndpoint.replace(/\/openai(\/v1)?$/, '');
-        const apiVersion = (process.env.AZURE_OPENAI_API_VERSION || process.env.OPENAI_API_VERSION || '2024-06-01').trim();
-        const deployment = process.env.AZURE_OPENAI_CHAT_DEPLOYMENT.trim();
-
-        llmClient = new AzureOpenAI({
-            endpoint: cleanEndpoint,
-            apiKey: process.env.AZURE_OPENAI_API_KEY.trim(),
-            apiVersion,
-            deployment,
-            maxRetries: 2,
-            timeout: Number(process.env.AZURE_OPENAI_TIMEOUT_SECONDS || 30) * 1000
-        });
-        activeModel = deployment;
-        activeProvider = 'azure';
-        return { client: llmClient, model: activeModel, provider: activeProvider };
-    }
-
-    // Step 2: Fallback to Groq if Azure is not set
-    const hasGroq = Boolean(
-        process.env.GROQ_API_KEY &&
-        process.env.GROQ_BASE_URL &&
-        process.env.GROQ_MODEL
-    );
-
-    if (hasGroq) {
-        llmClient = new OpenAI({
-            apiKey: process.env.GROQ_API_KEY.trim(),
-            baseURL: process.env.GROQ_BASE_URL.trim().replace(/\/+$/, ''),
-            maxRetries: Number(process.env.GROQ_MAX_RETRIES || 2),
-            timeout: Number(process.env.GROQ_TIMEOUT_SECONDS || 45) * 1000
-        });
-        activeModel = process.env.GROQ_MODEL.trim();
-        activeProvider = 'groq';
-        return { client: llmClient, model: activeModel, provider: activeProvider };
-    }
-
-    throw new AppError(
-        'No LLM model configured in env. Please set Azure OpenAI (AZURE_OPENAI_*) or Groq (GROQ_*) in local.settings.json or .env.',
-        500
-    );
+function isArabicText(text) {
+    if (!text || typeof text !== 'string') return false;
+    return ARABIC_REGEX.test(text);
 }
 
-/**
- * Returns the active model name and provider ('azure' or 'groq').
- */
-function getActiveModelInfo() {
-    const { model, provider } = getClient();
+function getGroqModel(tier = 'fast') {
+    const commonModel = (
+        process.env.GROQ_MODEL ||
+        process.env.GROQ_CHAT_MODEL ||
+        ''
+    ).trim();
+
+    if (tier === 'strong') {
+        return (
+            process.env.GROQ_STRONG_MODEL ||
+            commonModel ||
+            process.env.GROQ_FAST_MODEL ||
+            ''
+        ).trim();
+    }
+
+    return (
+        process.env.GROQ_FAST_MODEL ||
+        commonModel
+    ).trim();
+}
+
+function validateModelConfiguration() {
+    if (!(process.env.GROQ_API_KEY || '').trim()) {
+        throw new AppError('Groq configuration missing: set GROQ_API_KEY.', 500);
+    }
+
+    if (!getGroqModel('fast')) {
+        throw new AppError(
+            'Groq model missing: set GROQ_MODEL or GROQ_FAST_MODEL.',
+            500
+        );
+    }
+
+    if (!getGroqModel('strong')) {
+        throw new AppError(
+            'Groq strong model missing: set GROQ_MODEL or GROQ_STRONG_MODEL.',
+            500
+        );
+    }
+
+    return true;
+}
+
+function getClient(tier = 'fast') {
+    const selectedTier = tier === 'strong' ? 'strong' : 'fast';
+    const apiKey = (process.env.GROQ_API_KEY || '').trim();
+    const model = getGroqModel(selectedTier);
+
+    if (!apiKey) {
+        throw new AppError('GROQ_API_KEY is missing.', 500);
+    }
+
+    if (!model) {
+        throw new AppError(
+            `Groq model is missing for the "${selectedTier}" tier.`,
+            500
+        );
+    }
+
+    if (!clients[selectedTier]) {
+        const timeoutSeconds = Number(process.env.LLM_TIMEOUT_SECONDS || 30);
+
+        clients[selectedTier] = new OpenAI({
+            apiKey,
+            baseURL: process.env.GROQ_BASE_URL || GROQ_BASE_URL,
+            maxRetries: 2,
+            timeout: (Number.isFinite(timeoutSeconds) && timeoutSeconds > 0
+                ? timeoutSeconds
+                : 30) * 1000
+        });
+    }
+
+    return {
+        client: clients[selectedTier],
+        model,
+        provider: 'groq',
+        tier: selectedTier
+    };
+}
+
+function getActiveModelInfo(tier = 'fast') {
+    const { model, provider } = getClient(tier);
     return { model, provider };
 }
 
-/**
- * Executes a chat completion call using the active LLM (Azure or Groq).
- * Logs the chosen model and token counts for the given job ID.
- */
-async function chatCompletion({ messages, maxTokens, temperature, responseFormat, timeoutMs, jobId, correlationId }) {
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-        throw new AppError('Messages array is required for chat completion.', 400);
+async function chatCompletion({
+    messages,
+    maxTokens,
+    temperature,
+    responseFormat,
+    timeoutMs,
+    jobId,
+    correlationId,
+    tier = 'fast'
+}) {
+    if (!Array.isArray(messages) || messages.length === 0) {
+        throw new AppError(
+            'Messages array is required for chat completion.',
+            400
+        );
     }
 
-    const { client, model, provider } = getClient();
+    const { client, model, provider, tier: selectedTier } = getClient(tier);
     const activeJobId = jobId || correlationId || null;
     const jobTag = activeJobId ? `[Job: ${activeJobId}] ` : '';
 
-    console.log(`${jobTag}[LLM Selection] Chosen LLM for Job ID "${activeJobId || 'N/A'}": Model="${model}" (Provider: ${provider})`);
+    console.log(
+        `${jobTag}[LLM Selection] Model="${model}" (Provider: ${provider}, Tier: ${selectedTier})`
+    );
 
-    const options = Number.isInteger(timeoutMs) ? { timeout: timeoutMs } : undefined;
+    const requestOptions = Number.isInteger(timeoutMs)
+        ? { timeout: timeoutMs }
+        : undefined;
 
     const payload = {
         model,
         messages,
-        max_tokens: Number(maxTokens || process.env.LLM_MAX_TOKENS || process.env.GROQ_MAX_TOKENS || 4096),
-        temperature: Number(temperature !== undefined ? temperature : (process.env.LLM_TEMPERATURE || process.env.GROQ_TEMPERATURE || 0.1))
+        max_tokens: Number(maxTokens || process.env.LLM_MAX_TOKENS || 4096),
+        temperature: Number(
+            temperature !== undefined
+                ? temperature
+                : (process.env.LLM_TEMPERATURE || 0.1)
+        )
     };
+
     if (responseFormat) {
         payload.response_format = responseFormat;
     }
 
     try {
-        const response = await client.chat.completions.create(payload, options);
+        const response = await client.chat.completions.create(
+            payload,
+            requestOptions
+        );
 
         const inputTokens = response.usage?.prompt_tokens || 0;
         const outputTokens = response.usage?.completion_tokens || 0;
-        const totalTokens = response.usage?.total_tokens || (inputTokens + outputTokens);
+        const totalTokens =
+            response.usage?.total_tokens ||
+            inputTokens + outputTokens;
 
-        console.log(`${jobTag}[TokenUsage] Provider: ${provider} | Model: ${model} | Input Tokens: ${inputTokens} | Output Tokens: ${outputTokens} | Total Tokens: ${totalTokens}`);
+        console.log(
+            `${jobTag}[TokenUsage] Provider: ${provider} | Model: ${model} | Tier: ${selectedTier} | Input Tokens: ${inputTokens} | Output Tokens: ${outputTokens} | Total Tokens: ${totalTokens}`
+        );
 
         return {
             text: response.choices?.[0]?.message?.content || '',
             choices: response.choices,
             provider,
             model,
+            tier: selectedTier,
             jobId: activeJobId,
             usage: {
                 inputTokens,
@@ -127,22 +178,23 @@ async function chatCompletion({ messages, maxTokens, temperature, responseFormat
             raw: response
         };
     } catch (err) {
-        throw new AppError(`LLM call failed (${model}): ${err.message}`, 502);
+        throw new AppError(
+            `LLM call failed (groq/${model}): ${err.message}`,
+            502
+        );
     }
 }
 
-/**
- * Resets the cached LLM client (used in unit tests).
- */
 function resetModelClients() {
-    llmClient = null;
-    activeModel = '';
-    activeProvider = '';
+    clients.fast = null;
+    clients.strong = null;
 }
 
 module.exports = {
     chatCompletion,
     getClient,
     getActiveModelInfo,
-    resetModelClients
+    resetModelClients,
+    validateModelConfiguration,
+    isArabicText
 };

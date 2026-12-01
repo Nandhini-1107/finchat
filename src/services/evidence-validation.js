@@ -171,7 +171,7 @@ function findRelevantStructuredFacts(question, facts = [], intent = null) {
     // -----------------------------------------------------------------------
     const relevant = [];
 
-    // Transaction ID search (e.g. TXN-10004)
+    // 1. Transaction ID search (e.g. TXN-10004)
     const txnMatch = q.match(/txn-\d+/i);
     if (txnMatch) {
         const targetTxn = txnMatch[0].toUpperCase();
