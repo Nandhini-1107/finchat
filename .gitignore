@@ -1,11 +1,53 @@
-node_modules
-.azurite
+# Dependencies
+node_modules/
+
+# Local Azure development
+.azurite/
 .env
 local.settings.json
+
+# Logs
 *.log
+*.test.log
 
+# Test execution outputs
+coverage/
+.nyc_output/
+test-results/
+junit.xml
+tests/local/
+tests/scratch/
+tests/temp/
 
+# Financial and office documents
+*.pdf
+*.xlsx
+*.xlsm
+*.xls
+*.docx
+*.csv
 
-#test
+# Markdown documentation
+*.md
+
+# Temporary and backup files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.old
+*.backup
+~$*
+
+# Temporary directories
+temp/
+tmp/
+scratch/
+.cache/
+.models/
+*.onnx
+*.onnx.data
+
+# Legacy test scripts
 test-acceptance-suite.js
 test-sharepoint-queue.js

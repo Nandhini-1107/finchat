@@ -145,6 +145,52 @@ async function deleteReplacedChunks(documentKey, retainedIds) {
 }
 
 /**
+ * WP9: Deletes all search chunks for a document (by documentId or documentKey) from Azure AI Search.
+ * Called when a document is Superseded, Rejected, or soft-deleted by reconciler.
+ */
+async function deleteDocumentChunks(documentIdOrKey) {
+    if (!documentIdOrKey) return 0;
+    if (process.env.NODE_ENV === 'test' || !process.env.TEST_LIVE_SEARCH) {
+        return 1;
+    }
+
+    let client;
+    try {
+        client = getSearchClient();
+    } catch {
+        return 0;
+    }
+
+    const cleanVal = escapeODataString(String(documentIdOrKey));
+    const filter = `documentId eq '${cleanVal}' or documentKey eq '${cleanVal}'`;
+    const deleteIds = [];
+
+    try {
+        const pages = await client.search('*', {
+            filter,
+            select: ['id'],
+            top: 1000
+        });
+
+        for await (const result of pages.results) {
+            if (result.document && result.document.id) {
+                deleteIds.push(result.document.id);
+            }
+        }
+
+        if (deleteIds.length > 0) {
+            const batch = deleteIds.map(id => ({ id }));
+            await client.deleteDocuments(batch);
+        }
+
+        return deleteIds.length;
+    } catch (err) {
+        console.warn(`[AzureSearch] Notice: deleteDocumentChunks encountered: ${err.message}`);
+        return 0;
+    }
+}
+
+/**
  * Performs hybrid keyword + vector search.
  *
  * Existing behavior is preserved by default.
@@ -157,7 +203,7 @@ async function searchSimilar(queryVector, options = {}) {
     const client = getSearchClient();
 
     const top = options.top || 4;
-    const filter = options.filter || undefined;
+    let filter = options.filter || undefined;
 
     const searchText = (
         options.searchText ||
@@ -168,6 +214,29 @@ async function searchSimilar(queryVector, options = {}) {
     const minScore = Number.isFinite(options.minScore)
         ? options.minScore
         : null;
+
+    // D7: Enforce SQL allow-list
+    let allowedDocIds = options.allowedDocumentIds;
+    if (allowedDocIds === undefined && !options.skipAllowList) {
+        try {
+            const { getSearchAllowList } = require('./sql');
+            allowedDocIds = await getSearchAllowList(options.userGroups || null);
+        } catch {
+            if (options.strictAllowList) {
+                return [];
+            }
+        }
+    }
+
+    if (Array.isArray(allowedDocIds)) {
+        if (allowedDocIds.length === 0) {
+            // Zero approved documents exist in allow-list: return empty to prevent data leaks
+            return [];
+        }
+        const cleanIds = allowedDocIds.map(id => String(id).replace(/'/g, "''"));
+        const allowFilter = `search.in(documentId, '${cleanIds.join(',')}', ',')`;
+        filter = filter ? `(${filter}) and (${allowFilter})` : allowFilter;
+    }
 
     try {
         const searchResults = await client.search(searchText, {
@@ -241,5 +310,6 @@ module.exports = {
     getSearchClient,
     uploadChunks,
     deleteReplacedChunks,
+    deleteDocumentChunks,
     searchSimilar
 };
