@@ -130,7 +130,7 @@ function detectFinancialFactConflicts(incomingFacts = [], existingApprovedFacts 
         const mappingStatus = f.MappingStatus || f.mappingStatus || 'Approved';
         const docStatus = f.IngestionStatus || f.ingestionStatus || 'Succeeded';
         return (mappingStatus === 'Approved' || mappingStatus === 'Pending' || mappingStatus === 'NeedsReview') &&
-               (docStatus === 'Succeeded' || docStatus === 'Completed' || docStatus === 'PendingApproval' || docStatus === 'Processing' || docStatus === 'PartiallyApproved' || docStatus === null || docStatus === undefined);
+            (docStatus === 'Succeeded' || docStatus === 'Completed' || docStatus === 'PendingApproval' || docStatus === 'Processing' || docStatus === 'PartiallyApproved' || docStatus === null || docStatus === undefined);
     });
 
     incomingFacts.forEach((incoming, idx) => {

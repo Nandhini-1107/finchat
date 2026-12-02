@@ -49,8 +49,7 @@ function getMaxHoldDays() {
 function resolveAndValidateRecipient(candidateEmail) {
     const raw = (
         candidateEmail ||
-        process.env.FINCHAT_ADMIN_EMAIL ||
-        'finance-governance@contoso.com'
+        process.env.FINCHAT_ADMIN_EMAIL
     ).trim();
 
     const allowedDomainsStr = process.env.ALLOWED_UPLOADER_EMAIL_DOMAINS;
@@ -58,7 +57,7 @@ function resolveAndValidateRecipient(candidateEmail) {
         const allowedDomains = allowedDomainsStr.split(',').map(d => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
         const domain = (raw.split('@')[1] || '').toLowerCase();
         if (allowedDomains.length > 0 && !allowedDomains.includes(domain)) {
-            const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com').trim();
+            const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL).trim();
             console.warn(`[ConflictNotifier] Recipient "${raw}" domain "${domain}" not in ALLOWED_UPLOADER_EMAIL_DOMAINS. Falling back to admin "${adminEmail}".`);
             return adminEmail;
         }
@@ -302,8 +301,7 @@ async function sendConflictNotification({
         conflict.ModifiedByEmail ||
         conflict.CreatedByUserEmail ||
         conflict.CreatedByEmail ||
-        process.env.FINCHAT_ADMIN_EMAIL ||
-        'finance-governance@contoso.com'
+        process.env.FINCHAT_ADMIN_EMAIL
     );
     const recipient = resolveAndValidateRecipient(candidateRecipient);
     const sender = (process.env.CONFLICT_MAILBOX_SENDER || process.env.SMTP_USER || 'finchat-notifications@contoso.com').trim();
@@ -405,7 +403,7 @@ async function reissueDecisionToken({ conflictId, baseUrl = null }) {
 
     if (currentReissueCount >= maxReissues) {
         // Escalate to governance administrator
-        const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com').trim();
+        const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL).trim();
         const adminToken = generateDecisionToken({
             conflictId,
             recipientEmail: adminEmail,
@@ -441,7 +439,7 @@ async function reissueDecisionToken({ conflictId, baseUrl = null }) {
 
     // Reissue new cryptographic single-use token to uploader
     const newCount = currentReissueCount + 1;
-    const recipient = conflict.NotificationRecipient || process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com';
+    const recipient = conflict.NotificationRecipient || process.env.FINCHAT_ADMIN_EMAIL;
     const newToken = generateDecisionToken({
         conflictId,
         recipientEmail: recipient,
@@ -503,7 +501,7 @@ async function processConflictReminders({ baseUrl = null, mailClient = null } = 
             try {
                 const token = generateDecisionToken({
                     conflictId: c.ConflictId,
-                    recipientEmail: c.NotificationRecipient || 'finance-governance@contoso.com',
+                    recipientEmail: c.NotificationRecipient,
                     ttlHours: 24
                 });
                 await sendConflictNotification({
@@ -525,7 +523,7 @@ async function processConflictReminders({ baseUrl = null, mailClient = null } = 
             try {
                 const token = generateDecisionToken({
                     conflictId: c.ConflictId,
-                    recipientEmail: c.NotificationRecipient || 'finance-governance@contoso.com',
+                    recipientEmail: c.NotificationRecipient,
                     ttlHours: 48
                 });
                 await sendConflictNotification({
@@ -572,7 +570,7 @@ async function checkMaxHoldAlerts({ mailClient = null } = {}) {
     const alerts = [];
 
     for (const c of overdueConflicts) {
-        const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com').trim();
+        const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL).trim();
         const alertMsg = `GOVERNANCE ALERT: Conflict #${c.ConflictId} has been held for >= ${maxHoldDays} days without resolution.`;
         console.warn(`[ConflictNotifier] ${alertMsg}`);
 
@@ -634,7 +632,7 @@ async function processNotificationOutbox({ mailClient = null, maxRetries = 5 } =
         // Attempt notification dispatch
         const token = generateDecisionToken({
             conflictId: c.ConflictId,
-            recipientEmail: c.NotificationRecipient || 'finance-governance@contoso.com',
+            recipientEmail: c.NotificationRecipient,
             ttlHours: 72
         });
 

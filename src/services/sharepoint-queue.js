@@ -669,6 +669,23 @@ async function getPendingQueueItems(
         );
     }
 
+    console.log(
+        `[QueueDiag] list="${listName}" (${listId}), rawItems=${items.length}`
+    );
+
+    console.log(
+        '[QueueDiag] status fields:',
+        JSON.stringify(
+            items.slice(0, 20).map(item => ({
+                id: item.id,
+                fields: Object.fromEntries(
+                    Object.entries(item.fields || {})
+                        .filter(([key]) => /status/i.test(key))
+                )
+            }))
+        )
+    )
+
     const mappedItems = items
         .map(item => {
             const fields = item.fields || {};

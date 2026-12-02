@@ -6,7 +6,7 @@ require('../utils/config');
 
 // 1. Monthly Timer Trigger (first day of every month at midnight)
 app.timer('sharepointMonthlyScan', {
-    schedule: process.env.SHAREPOINT_SCAN_CRON || '0 0 0 1 * *',
+    schedule: process.env.SHAREPOINT_SCAN_CRON || '0 */1 * * * *',
     handler: async (myTimer, context) => {
         context.log(`[SharePointScanner] Monthly library scan triggered at: ${new Date().toISOString()}`);
         try {
@@ -50,6 +50,6 @@ app.http('triggerSharepointScan', {
 });
 
 module.exports = {
-    scanSchedule: process.env.SHAREPOINT_SCAN_CRON || '0 0 0 1 * *'
+    scanSchedule: process.env.SHAREPOINT_SCAN_CRON || '0 */1 * * * *'
 };
 

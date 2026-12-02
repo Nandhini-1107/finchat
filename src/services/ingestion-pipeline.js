@@ -179,7 +179,7 @@ async function processDocumentIngestion({
                 sourceType,
                 authorityRank,
                 allowedUserGroups,
-                logicalDocumentId: documentKey || `DOC-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+                logicalDocumentId: `DOC-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
                 fileType,
                 documentType: authoritySource || (authorityRank === 1 ? 'Audited Financials' : (authorityRank === 2 ? 'Board Pack' : 'Financial Statement')),
                 sharePointFileId: sharePointFileId || null,

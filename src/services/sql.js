@@ -336,15 +336,6 @@ async function ensureDatabaseSchema(p) {
                 ALTER TABLE dbo.FinancialFacts ADD FactIdentityHash CHAR(64) NULL;
             IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.FinancialFacts') AND name = 'SourceLocationHash')
                 ALTER TABLE dbo.FinancialFacts ADD SourceLocationHash CHAR(64) NULL;
-            IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.FinancialFacts') AND name = 'ValidationPolicyVersion')
-                ALTER TABLE dbo.FinancialFacts ADD ValidationPolicyVersion NVARCHAR(50) NULL;
-            IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.FinancialFacts') AND name = 'ValidationChecksJson')
-                ALTER TABLE dbo.FinancialFacts ADD ValidationChecksJson NVARCHAR(MAX) NULL;
-            IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.FinancialFacts') AND name = 'ReviewReasonsJson')
-                ALTER TABLE dbo.FinancialFacts ADD ReviewReasonsJson NVARCHAR(MAX) NULL;
-            IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.FinancialFacts') AND name = 'ValidatedAt')
-                ALTER TABLE dbo.FinancialFacts ADD ValidatedAt DATETIME2 NULL;
-
             IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_FinancialFacts_IdentityHash' AND object_id = OBJECT_ID('dbo.FinancialFacts'))
                 CREATE INDEX IX_FinancialFacts_IdentityHash ON dbo.FinancialFacts(FactIdentityHash);
             IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_FinancialFacts_Doc_Identity_Location' AND object_id = OBJECT_ID('dbo.FinancialFacts'))
@@ -601,6 +592,39 @@ function resetPool() {
     schemaInitialized = false;
 }
 
+/**
+ * Caps bounded NVARCHAR parameter values so tedious never sends a TDS 0xE7 payload
+ * longer than the declared parameter metadata length.
+ */
+function boundString(value, maxLen) {
+    if (value === undefined || value === null) return null;
+    const str = String(value);
+    return maxLen && str.length > maxLen ? str.slice(0, maxLen) : str;
+}
+
+/**
+ * Preserves deterministic uniqueness when a composite identifier (such as SharePoint
+ * driveId|driveItemId at 101+ chars) exceeds a bounded NVARCHAR column limit.
+ */
+function fitBoundedIdentifier(value, maxLen = 100) {
+    if (value === undefined || value === null) return null;
+    const str = String(value).trim();
+    if (!str) return null;
+    if (str.length <= maxLen) return str;
+    const hash = crypto.createHash('sha256').update(str, 'utf8').digest('hex').slice(0, 16);
+    const prefixLen = Math.max(0, maxLen - hash.length - 1);
+    return prefixLen > 0 ? `${str.slice(0, prefixLen)}_${hash}` : hash.slice(0, maxLen);
+}
+
+/**
+ * Converts a date input into a valid Date for tedious/mssql or null if unparseable.
+ */
+function safeSqlDate(value) {
+    if (value === undefined || value === null || value === '') return null;
+    const parsed = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 // ----------------------------------------------------------------------------
 // Dynamic Entity, Metric, Period Helpers
 // ----------------------------------------------------------------------------
@@ -611,13 +635,13 @@ function resetPool() {
  */
 async function findOrCreateEntity(entityName, entityType = 'Company', parentEntityId = null) {
     if (!entityName || typeof entityName !== 'string') return null;
-    const cleanName = entityName.trim();
+    const cleanName = boundString(entityName.trim(), 200);
     if (!cleanName) return null;
 
     const p = await getPool();
     const result = await p.request()
         .input('EntityName', sql.NVarChar(200), cleanName)
-        .input('EntityType', sql.NVarChar(50), entityType || 'Company')
+        .input('EntityType', sql.NVarChar(50), boundString(entityType || 'Company', 50))
         .input('ParentEntityId', sql.BigInt, parentEntityId || null)
         .query(`
             MERGE INTO dbo.Entities WITH (HOLDLOCK) AS target
@@ -640,15 +664,15 @@ async function findOrCreateEntity(entityName, entityType = 'Company', parentEnti
  */
 async function findOrCreateMetric(canonicalMetric, metricCategory = null, measurementType = 'Amount', defaultUnit = null) {
     if (!canonicalMetric || typeof canonicalMetric !== 'string') return null;
-    const cleanMetric = canonicalMetric.trim();
+    const cleanMetric = boundString(canonicalMetric.trim(), 200);
     if (!cleanMetric) return null;
 
     const p = await getPool();
     const result = await p.request()
         .input('CanonicalMetric', sql.NVarChar(200), cleanMetric)
-        .input('MetricCategory', sql.NVarChar(100), metricCategory || null)
-        .input('MeasurementType', sql.NVarChar(50), measurementType || 'Amount')
-        .input('DefaultUnit', sql.NVarChar(50), defaultUnit || null)
+        .input('MetricCategory', sql.NVarChar(100), boundString(metricCategory || null, 100))
+        .input('MeasurementType', sql.NVarChar(50), boundString(measurementType || 'Amount', 50))
+        .input('DefaultUnit', sql.NVarChar(50), boundString(defaultUnit || null, 50))
         .query(`
             MERGE INTO dbo.Metrics WITH (HOLDLOCK) AS target
             USING (SELECT @CanonicalMetric AS CanonicalMetric) AS source
@@ -670,16 +694,16 @@ async function findOrCreateMetric(canonicalMetric, metricCategory = null, measur
  */
 async function findOrCreatePeriod(periodName, periodStart = null, periodEnd = null, periodType = 'CustomRange', financialYear = null) {
     if (!periodName || typeof periodName !== 'string') return null;
-    const cleanName = periodName.trim();
+    const cleanName = boundString(periodName.trim(), 100);
     if (!cleanName) return null;
 
     const p = await getPool();
     const result = await p.request()
         .input('PeriodName', sql.NVarChar(100), cleanName)
-        .input('PeriodType', sql.NVarChar(50), periodType || 'CustomRange')
-        .input('PeriodStart', sql.Date, periodStart ? new Date(periodStart) : null)
-        .input('PeriodEnd', sql.Date, periodEnd ? new Date(periodEnd) : null)
-        .input('FinancialYear', sql.NVarChar(20), financialYear || null)
+        .input('PeriodType', sql.NVarChar(50), boundString(periodType || 'CustomRange', 50))
+        .input('PeriodStart', sql.Date, safeSqlDate(periodStart))
+        .input('PeriodEnd', sql.Date, safeSqlDate(periodEnd))
+        .input('FinancialYear', sql.NVarChar(20), boundString(financialYear || null, 20))
         .query(`
             DECLARE @FoundId BIGINT;
             SELECT TOP 1 @FoundId = PeriodId 
@@ -709,7 +733,7 @@ async function findOrCreatePeriod(periodName, periodStart = null, periodEnd = nu
  */
 async function resolveEntityAlias(entityText, langCode = null) {
     if (!entityText || typeof entityText !== 'string') return null;
-    const cleanText = entityText.trim();
+    const cleanText = boundString(entityText.trim(), 200);
     if (!cleanText) return null;
 
     const p = await getPool();
@@ -721,7 +745,7 @@ async function resolveEntityAlias(entityText, langCode = null) {
         WHERE LOWER(a.AliasText) = LOWER(@AliasText)
     `;
     if (langCode) {
-        req.input('LanguageCode', sql.NVarChar(10), langCode);
+        req.input('LanguageCode', sql.NVarChar(10), boundString(langCode, 10));
         query += ` AND a.LanguageCode = @LanguageCode`;
     }
     query += ` ORDER BY a.IsApproved DESC, a.AliasId ASC`;
@@ -756,7 +780,7 @@ async function resolveEntityAlias(entityText, langCode = null) {
  */
 async function resolveMetricAlias(metricText, langCode = null) {
     if (!metricText || typeof metricText !== 'string') return null;
-    const cleanText = metricText.trim();
+    const cleanText = boundString(metricText.trim(), 200);
     if (!cleanText) return null;
 
     const p = await getPool();
@@ -768,7 +792,7 @@ async function resolveMetricAlias(metricText, langCode = null) {
         WHERE LOWER(a.AliasText) = LOWER(@AliasText)
     `;
     if (langCode) {
-        req.input('LanguageCode', sql.NVarChar(10), langCode);
+        req.input('LanguageCode', sql.NVarChar(10), boundString(langCode, 10));
         query += ` AND a.LanguageCode = @LanguageCode`;
     }
     query += ` ORDER BY a.IsApproved DESC, a.AliasId ASC`;
@@ -909,8 +933,8 @@ async function ensureDefaultAuthorityRank(rank = 4, sourceType = 'ManualUpload',
     const p = await getPool();
     await p.request()
         .input('Rank', sql.Int, rank)
-        .input('SourceType', sql.NVarChar(100), sourceType)
-        .input('Description', sql.NVarChar(500), description)
+        .input('SourceType', sql.NVarChar(100), boundString(sourceType, 100))
+        .input('Description', sql.NVarChar(500), boundString(description, 500))
         .query(`
             IF NOT EXISTS (SELECT 1 FROM dbo.SourceAuthorityRanks WHERE AuthorityRank = @Rank)
             BEGIN
@@ -924,8 +948,8 @@ async function startIngestionRun(filesDiscovered = 1, triggeredBy = 'Timer', cor
     const p = await getPool();
     const result = await p.request()
         .input('FilesDiscovered', sql.Int, filesDiscovered)
-        .input('TriggeredBy', sql.NVarChar(50), triggeredBy)
-        .input('CorrelationId', sql.NVarChar(100), correlationId)
+        .input('TriggeredBy', sql.NVarChar(50), boundString(triggeredBy, 50))
+        .input('CorrelationId', sql.NVarChar(100), boundString(correlationId, 100))
         .query(`
             INSERT INTO dbo.IngestionRuns 
                 (StartedAt, FilesDiscovered, FilesSucceeded, FilesFailed, RunStatus, TriggeredBy, CorrelationId)
@@ -942,7 +966,7 @@ async function completeIngestionRun(runId, filesSucceeded, filesFailed, runStatu
         .input('RunId', sql.BigInt, runId)
         .input('FilesSucceeded', sql.Int, filesSucceeded)
         .input('FilesFailed', sql.Int, filesFailed)
-        .input('RunStatus', sql.NVarChar(30), runStatus)
+        .input('RunStatus', sql.NVarChar(30), boundString(runStatus, 30))
         .input('ErrorSummary', sql.NVarChar(sql.MAX), errorSummary)
         .query(`
             UPDATE dbo.IngestionRuns
@@ -1003,46 +1027,46 @@ async function createDocument(docDataOrFileName, sourceType = 'ManualUpload', au
 
     const p = await getPool();
     const result = await p.request()
-        .input('FileName', sql.NVarChar(260), opts.fileName)
-        .input('SourceType', sql.NVarChar(50), sType)
+        .input('FileName', sql.NVarChar(260), boundString(opts.fileName, 260))
+        .input('SourceType', sql.NVarChar(50), boundString(sType, 50))
         .input('AuthorityRank', sql.Int, rank)
-        .input('AllowedUserGroups', sql.NVarChar(1000), opts.allowedUserGroups || null)
-        .input('LogicalDocumentId', sql.NVarChar(100), opts.logicalDocumentId || null)
-        .input('FileType', sql.NVarChar(20), opts.fileType || null)
-        .input('DocumentType', sql.NVarChar(100), opts.documentType || null)
-        .input('DocumentIssuer', sql.NVarChar(200), opts.documentIssuer || null)
-        .input('SharePointFileId', sql.NVarChar(300), opts.sharePointFileId || null)
-        .input('SourceUrl', sql.NVarChar(1000), opts.sourceUrl || null)
-        .input('FileVersion', sql.NVarChar(100), opts.fileVersion || null)
+        .input('AllowedUserGroups', sql.NVarChar(1000), boundString(opts.allowedUserGroups || null, 1000))
+        .input('LogicalDocumentId', sql.NVarChar(100), fitBoundedIdentifier(opts.logicalDocumentId, 100))
+        .input('FileType', sql.NVarChar(20), boundString(opts.fileType || null, 20))
+        .input('DocumentType', sql.NVarChar(100), boundString(opts.documentType || null, 100))
+        .input('DocumentIssuer', sql.NVarChar(200), boundString(opts.documentIssuer || null, 200))
+        .input('SharePointFileId', sql.NVarChar(300), fitBoundedIdentifier(opts.sharePointFileId, 300))
+        .input('SourceUrl', sql.NVarChar(1000), boundString(opts.sourceUrl || null, 1000))
+        .input('FileVersion', sql.NVarChar(100), boundString(opts.fileVersion || null, 100))
         .input('VersionNumber', sql.Int, opts.versionNumber || 1)
         .input('SupersedesDocumentId', sql.BigInt, opts.supersedesDocumentId || null)
-        .input('DocumentStatus', sql.NVarChar(50), opts.documentStatus || 'Draft')
-        .input('ReportingBasis', sql.NVarChar(50), opts.reportingBasis || 'Actual')
-        .input('ReportingScope', sql.NVarChar(50), opts.reportingScope || 'Consolidated')
-        .input('PreparedDate', sql.Date, opts.preparedDate ? new Date(opts.preparedDate) : null)
-        .input('ApprovalDate', sql.Date, opts.approvalDate ? new Date(opts.approvalDate) : null)
-        .input('AsOfDate', sql.Date, opts.asOfDate ? new Date(opts.asOfDate) : null)
-        .input('PeriodStart', sql.Date, opts.periodStart ? new Date(opts.periodStart) : null)
-        .input('PeriodEnd', sql.Date, opts.periodEnd ? new Date(opts.periodEnd) : null)
-        .input('Currency', sql.NVarChar(10), opts.currency || null)
+        .input('DocumentStatus', sql.NVarChar(50), boundString(opts.documentStatus || 'Draft', 50))
+        .input('ReportingBasis', sql.NVarChar(50), boundString(opts.reportingBasis || 'Actual', 50))
+        .input('ReportingScope', sql.NVarChar(50), boundString(opts.reportingScope || 'Consolidated', 50))
+        .input('PreparedDate', sql.Date, safeSqlDate(opts.preparedDate))
+        .input('ApprovalDate', sql.Date, safeSqlDate(opts.approvalDate))
+        .input('AsOfDate', sql.Date, safeSqlDate(opts.asOfDate))
+        .input('PeriodStart', sql.Date, safeSqlDate(opts.periodStart))
+        .input('PeriodEnd', sql.Date, safeSqlDate(opts.periodEnd))
+        .input('Currency', sql.NVarChar(10), boundString(opts.currency || null, 10))
         .input('MetadataJson', sql.NVarChar(sql.MAX), opts.metadataJson ? JSON.stringify(opts.metadataJson) : null)
-        .input('FileHash', sql.NVarChar(128), opts.fileHash || opts.contentHash || null)
-        .input('ContentHash', sql.NVarChar(64), opts.contentHash || null)
-        .input('IndexingStatus', sql.NVarChar(30), opts.indexingStatus || 'NotIndexed')
-        .input('UploaderEmail', sql.NVarChar(255), opts.uploaderEmail || modifiedEmail || createdEmail)
-        .input('CreatedByUserId', sql.NVarChar(255), opts.createdByUserId || null)
-        .input('CreatedByName', sql.NVarChar(150), createdName)
-        .input('CreatedByUserName', sql.NVarChar(150), createdName)
-        .input('CreatedByEmail', sql.NVarChar(255), createdEmail)
-        .input('CreatedByUserEmail', sql.NVarChar(255), createdEmail)
-        .input('CreatedByDepartment', sql.NVarChar(100), opts.createdByDepartment || opts.department || null)
-        .input('ModifiedByUserId', sql.NVarChar(255), opts.modifiedByUserId || null)
-        .input('ModifiedByName', sql.NVarChar(150), modifiedName)
-        .input('ModifiedByUserName', sql.NVarChar(150), modifiedName)
-        .input('ModifiedByEmail', sql.NVarChar(255), modifiedEmail)
-        .input('ModifiedByUserEmail', sql.NVarChar(255), modifiedEmail)
-        .input('ModifiedAt', sql.DateTime2, opts.modifiedAt ? new Date(opts.modifiedAt) : (opts.modifiedDate ? new Date(opts.modifiedDate) : null))
-        .input('BlobUri', sql.NVarChar(1000), opts.blobUri || null)
+        .input('FileHash', sql.NVarChar(128), boundString(opts.fileHash || opts.contentHash || null, 128))
+        .input('ContentHash', sql.NVarChar(64), boundString(opts.contentHash || null, 64))
+        .input('IndexingStatus', sql.NVarChar(30), boundString(opts.indexingStatus || 'NotIndexed', 30))
+        .input('UploaderEmail', sql.NVarChar(255), boundString(opts.uploaderEmail || modifiedEmail || createdEmail, 255))
+        .input('CreatedByUserId', sql.NVarChar(255), boundString(opts.createdByUserId || null, 255))
+        .input('CreatedByName', sql.NVarChar(150), boundString(createdName, 150))
+        .input('CreatedByUserName', sql.NVarChar(150), boundString(createdName, 150))
+        .input('CreatedByEmail', sql.NVarChar(255), boundString(createdEmail, 255))
+        .input('CreatedByUserEmail', sql.NVarChar(255), boundString(createdEmail, 255))
+        .input('CreatedByDepartment', sql.NVarChar(100), boundString(opts.createdByDepartment || opts.department || null, 100))
+        .input('ModifiedByUserId', sql.NVarChar(255), boundString(opts.modifiedByUserId || null, 255))
+        .input('ModifiedByName', sql.NVarChar(150), boundString(modifiedName, 150))
+        .input('ModifiedByUserName', sql.NVarChar(150), boundString(modifiedName, 150))
+        .input('ModifiedByEmail', sql.NVarChar(255), boundString(modifiedEmail, 255))
+        .input('ModifiedByUserEmail', sql.NVarChar(255), boundString(modifiedEmail, 255))
+        .input('ModifiedAt', sql.DateTime2, safeSqlDate(opts.modifiedAt ?? opts.modifiedDate))
+        .input('BlobUri', sql.NVarChar(1000), boundString(opts.blobUri || null, 1000))
         .input('ConflictHold', sql.Bit, opts.conflictHold ? 1 : 0)
         .input('OpenConflictId', sql.BigInt, opts.openConflictId || null)
         .query(`
@@ -1118,9 +1142,13 @@ async function updateDocumentMetadata(documentId, fields = {}) {
             if (key === 'MetadataJson' && typeof val === 'object') {
                 val = JSON.stringify(val);
             } else if (['AsOfDate', 'PeriodStart', 'PeriodEnd', 'PreparedDate', 'ApprovalDate'].includes(key) && typeof val === 'string') {
-                val = new Date(val);
+                val = safeSqlDate(val);
             } else if (key === 'ModifiedAt' && typeof val === 'string') {
-                val = new Date(val);
+                val = safeSqlDate(val);
+            } else if (key === 'LogicalDocumentId') {
+                val = fitBoundedIdentifier(val, 100);
+            } else if (typeof val === 'string' && sqlType && typeof sqlType.length === 'number' && sqlType.length > 0) {
+                val = boundString(val, sqlType.length);
             }
             req.input(key, sqlType, val);
             sets.push(`${key} = @${key}`);
@@ -1286,38 +1314,38 @@ async function insertFinancialFacts(documentId, facts, defaultRank = 4, sourceFi
             .input('EntityId', sql.BigInt, entityId)
             .input('MetricId', sql.BigInt, metricId)
             .input('PeriodId', sql.BigInt, periodId)
-            .input('ReportingBasis', sql.NVarChar(50), fact.reportingBasis || 'Actual')
-            .input('ReportingScope', sql.NVarChar(50), fact.reportingScope || null)
-            .input('FactCategory', sql.NVarChar(100), fact.factCategory || null)
-            .input('OriginalLabel', sql.NVarChar(300), fact.originalLabel || fact.metric || null)
+            .input('ReportingBasis', sql.NVarChar(50), boundString(fact.reportingBasis || 'Actual', 50))
+            .input('ReportingScope', sql.NVarChar(50), boundString(fact.reportingScope || null, 50))
+            .input('FactCategory', sql.NVarChar(100), boundString(fact.factCategory || null, 100))
+            .input('OriginalLabel', sql.NVarChar(300), boundString(fact.originalLabel || fact.metric || null, 300))
             .input('OriginalValue', sql.Decimal(28, 8), origVal !== undefined ? origVal : null)
-            .input('OriginalTextValue', sql.NVarChar(2000), fact.originalTextValue || fact.textValue || null)
-            .input('OriginalUnit', sql.NVarChar(50), fact.originalUnit || fact.unit || null)
+            .input('OriginalTextValue', sql.NVarChar(2000), boundString(fact.originalTextValue || fact.textValue || null, 2000))
+            .input('OriginalUnit', sql.NVarChar(50), boundString(fact.originalUnit || fact.unit || null, 50))
             .input('NormalizedValue', sql.Decimal(28, 8), normVal !== undefined ? normVal : null)
-            .input('NormalizedUnit', sql.NVarChar(50), fact.normalizedUnit || fact.unit || null)
-            .input('Currency', sql.NVarChar(10), fact.currency || null)
+            .input('NormalizedUnit', sql.NVarChar(50), boundString(fact.normalizedUnit || fact.unit || null, 50))
+            .input('Currency', sql.NVarChar(10), boundString(fact.currency || null, 10))
             .input('SourceLocationJson', sql.NVarChar(sql.MAX), sourceLocJson)
-            .input('SourceLocationText', sql.NVarChar(500), fact.sourceLocationText || fact.sourceLocation || null)
-            .input('ExtractionMethod', sql.NVarChar(50), fact.extractionMethod || 'LocalExtractor')
+            .input('SourceLocationText', sql.NVarChar(500), boundString(fact.sourceLocationText || fact.sourceLocation || null, 500))
+            .input('ExtractionMethod', sql.NVarChar(50), boundString(fact.extractionMethod || 'LocalExtractor', 50))
             .input('ExtractionConfidence', sql.Decimal(5, 4), fact.extractionConfidence !== undefined ? fact.extractionConfidence : null)
-            .input('ValidationStatus', sql.NVarChar(30), safeValidationStatus)
-            .input('ValidationPolicyVersion', sql.NVarChar(50), validationPolicyVersion)
+            .input('ValidationStatus', sql.NVarChar(30), boundString(safeValidationStatus, 30))
+            .input('ValidationPolicyVersion', sql.NVarChar(50), boundString(validationPolicyVersion, 50))
             .input('ValidationChecksJson', sql.NVarChar(sql.MAX), validationChecksJson)
             .input('ReviewReasonsJson', sql.NVarChar(sql.MAX), reviewReasonsJson)
-            .input('MappingStatus', sql.NVarChar(30), mappingStatus)
+            .input('MappingStatus', sql.NVarChar(30), boundString(mappingStatus, 30))
             .input('FactIdentityHash', sql.Char(64), factIdentityHash)
             .input('SourceLocationHash', sql.Char(64), sourceLocationHash)
             // Legacy columns
-            .input('Metric', sql.NVarChar(200), fact.metric || fact.originalLabel)
-            .input('Entity', sql.NVarChar(200), fact.entity || null)
-            .input('PeriodLabel', sql.NVarChar(100), fact.periodLabel || 'Not specified')
+            .input('Metric', sql.NVarChar(200), boundString(fact.metric || fact.originalLabel, 200))
+            .input('Entity', sql.NVarChar(200), boundString(fact.entity || null, 200))
+            .input('PeriodLabel', sql.NVarChar(100), boundString(fact.periodLabel || 'Not specified', 100))
             .input('FactDate', sql.Date, safeFactDate)
             .input('AsOfDate', sql.Date, safeAsOfDate)
             .input('NumericValue', sql.Decimal(19, 4), legacyNumericVal)
-            .input('TextValue', sql.NVarChar(2000), fact.textValue || null)
-            .input('Unit', sql.NVarChar(50), fact.unit || fact.normalizedUnit || null)
-            .input('SourceLocation', sql.NVarChar(300), fact.sourceLocation || fact.sourceLocationText || null)
-            .input('SourceFileName', sql.NVarChar(260), factFileName)
+            .input('TextValue', sql.NVarChar(2000), boundString(fact.textValue || null, 2000))
+            .input('Unit', sql.NVarChar(50), boundString(fact.unit || fact.normalizedUnit || null, 50))
+            .input('SourceLocation', sql.NVarChar(300), boundString(fact.sourceLocation || fact.sourceLocationText || null, 300))
+            .input('SourceFileName', sql.NVarChar(260), boundString(factFileName, 260))
             .input('AuthorityRank', sql.Int, fact.authorityRank || defaultRank);
 
         const result = await req.query(`
@@ -1699,24 +1727,24 @@ async function createFactConflict({
         .input('EntityId', sql.BigInt, entityId)
         .input('MetricId', sql.BigInt, metricId)
         .input('PeriodId', sql.BigInt, periodId)
-        .input('ReportingBasis', sql.NVarChar(50), reportingBasis)
-        .input('ReportingScope', sql.NVarChar(50), reportingScope)
-        .input('ConflictType', sql.NVarChar(100), conflictType)
-        .input('ConflictStatus', sql.NVarChar(50), conflictStatus)
-        .input('ConflictDescription', sql.NVarChar(1000), conflictDescription)
+        .input('ReportingBasis', sql.NVarChar(50), boundString(reportingBasis, 50))
+        .input('ReportingScope', sql.NVarChar(50), boundString(reportingScope, 50))
+        .input('ConflictType', sql.NVarChar(100), boundString(conflictType, 100))
+        .input('ConflictStatus', sql.NVarChar(50), boundString(conflictStatus, 50))
+        .input('ConflictDescription', sql.NVarChar(1000), boundString(conflictDescription, 1000))
         .input('DifferenceValue', sql.Decimal(28, 8), differenceValue)
         .input('DifferencePercentage', sql.Decimal(9, 4), differencePercentage)
         .input('ToleranceApplied', sql.Decimal(9, 4), toleranceApplied)
         .input('SelectedFactId', sql.BigInt, selectedFactId)
-        .input('ResolutionReason', sql.NVarChar(2000), resolutionReason)
+        .input('ResolutionReason', sql.NVarChar(2000), boundString(resolutionReason, 2000))
         .input('FactId1', sql.BigInt, f1)
         .input('FactId2', sql.BigInt, f2)
         .input('ExistingFactId', sql.BigInt, eFactId)
         .input('IncomingFactId', sql.BigInt, iFactId)
-        .input('DecisionTokenHash', sql.NVarChar(128), decisionTokenHash)
-        .input('TokenExpiresAt', sql.DateTime2, tokenExpiresAt ? new Date(tokenExpiresAt) : null)
-        .input('NotificationStatus', sql.NVarChar(50), notificationStatus || 'Pending')
-        .input('NotificationRecipient', sql.NVarChar(255), notificationRecipient)
+        .input('DecisionTokenHash', sql.NVarChar(128), boundString(decisionTokenHash, 128))
+        .input('TokenExpiresAt', sql.DateTime2, safeSqlDate(tokenExpiresAt))
+        .input('NotificationStatus', sql.NVarChar(50), boundString(notificationStatus || 'Pending', 50))
+        .input('NotificationRecipient', sql.NVarChar(255), boundString(notificationRecipient, 255))
         .input('NotificationError', sql.NVarChar(sql.MAX), notificationError)
         .query(`
             INSERT INTO dbo.FactConflicts 
@@ -2468,5 +2496,8 @@ module.exports = {
     getApprovedDimensionCatalog,
     savePendingFactsAndConflicts,
     resolveConflictDecisionTransaction,
-    applyConflictDecision
+    applyConflictDecision,
+    boundString,
+    fitBoundedIdentifier,
+    safeSqlDate
 };

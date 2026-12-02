@@ -7,14 +7,14 @@ const { logFactAudit } = require('./sql');
 const { enqueueIngestionJob } = require('./durable-queue');
 require('../utils/config');
 
-const DEFAULT_SENDER = process.env.CONFLICT_MAILBOX_SENDER || 'finchat-notifications@contoso.com';
-const ADMIN_EMAIL = process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com';
+const DEFAULT_SENDER = process.env.CONFLICT_MAILBOX_SENDER;
+const ADMIN_EMAIL = process.env.FINCHAT_ADMIN_EMAIL;
 
 /**
  * Validates recipient against ALLOWED_UPLOADER_EMAIL_DOMAINS; falls back to FINCHAT_ADMIN_EMAIL.
  */
 function resolveUploaderRecipient(email) {
-    const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com').trim();
+    const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL).trim();
     const raw = (email || adminEmail).trim();
     const allowedStr = process.env.ALLOWED_UPLOADER_EMAIL_DOMAINS;
     if (allowedStr) {
@@ -173,7 +173,7 @@ async function scanAndProcessSharePointFiles(files = [], options = {}) {
                 newValue: 'Rejected: ' + valError,
                 actionReason: valError,
                 actionBy: 'SharePointScanner'
-            }).catch(() => {});
+            }).catch(() => { });
 
             rejected.push({
                 fileName,
@@ -190,7 +190,7 @@ async function scanAndProcessSharePointFiles(files = [], options = {}) {
                     fileBuffer: buffer,
                     modifiedUserEmail: uploader,
                     sourceType: 'SharePoint'
-                }).catch(() => {});
+                }).catch(() => { });
             }
 
             accepted.push({
@@ -233,7 +233,7 @@ async function scanSharePointLibrary(options = {}) {
                     await p.request()
                         .input('DocId', require('mssql').BigInt, dbDoc.DocumentId)
                         .query("UPDATE dbo.Documents SET DocumentStatus = 'SourceRemoved', IndexingStatus = 'PendingDelete', UpdatedAt = SYSUTCDATETIME() WHERE DocumentId = @DocId");
-                } catch {}
+                } catch { }
                 removed.push(dbDoc.DocumentId);
             }
         }
