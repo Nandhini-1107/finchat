@@ -19,13 +19,16 @@ const {
     updateDocumentMetadata,
     insertFinancialFacts,
     deleteDocumentFacts,
-    getCompleteFinancialFacts,
+    getConflictComparisonFacts,
     savePendingFactsAndConflicts
 } = require('./sql');
 const { detectFinancialFactConflicts, detectAndResolveConflicts } = require('./conflict-resolver');
 let sendConflictNotification = null;
+let sendBatchConflictNotification = null;
 try {
-    sendConflictNotification = require('./conflict-notifier').sendConflictNotification;
+    const notifier = require('./conflict-notifier');
+    sendConflictNotification = notifier.sendConflictNotification;
+    sendBatchConflictNotification = notifier.sendBatchConflictNotification;
 } catch {
     // conflict-notifier is optional on branches where conflict notification is not yet merged
 }
@@ -349,10 +352,10 @@ async function processDocumentIngestion({
         const effectiveModifiedEmail = uploaderEmail || modifiedUserEmail || modifiedByEmail || createdByEmail || null;
 
         if (extractedFacts.length > 0) {
-            // 1. Fetch existing approved master facts from database for dynamic conflict comparison
+            // 1. Fetch existing active/held baseline facts from database for dynamic conflict comparison
             let existingApprovedFacts = [];
             try {
-                existingApprovedFacts = await getCompleteFinancialFacts({ includeAllStatuses: true });
+                existingApprovedFacts = await getConflictComparisonFacts();
             } catch (err) {
                 log(`Step 6 Warning: Could not retrieve existing facts for conflict comparison: ${err.message}`);
             }
@@ -385,20 +388,16 @@ async function processDocumentIngestion({
                 insertedFactIds = staged.insertedFactIds;
                 conflicts = staged.conflicts;
 
-                // 4. Send email notifications with secure decision links to document owner
-                for (const conflict of conflicts) {
-                    log(`  - Discrepancy on "${conflict.metric}": Held for review (Existing [${conflict.existingFileName}]: ${conflict.existingValue} vs Incoming: ${conflict.incomingValue})`);
-                    if (conflict.token) {
-                        try {
-                            const notifResult = await sendConflictNotification({
-                                conflict,
-                                token: conflict.token,
-                                recipientEmail: effectiveModifiedEmail
-                            });
-                            log(`  - Dispatched notification to ${notifResult.recipient}: Success=${notifResult.success}`);
-                        } catch (notifErr) {
-                            log(`  - Notification warning: ${notifErr.message}`);
-                        }
+                const notifiable = conflicts.filter(c => c.token).map(c => ({ ...c, blobUri: c.blobUri || blobUri || null, sourceUrl: c.sourceUrl || fileLink || null }));
+                for (const c of conflicts) log(`  - Discrepancy on "${c.metric}": Held for review (Existing [${c.existingFileName}]: ${c.existingValue} vs Incoming: ${c.incomingValue})`);
+                if (notifiable.length > 0) {
+                    try {
+                        const res = sendBatchConflictNotification
+                            ? await sendBatchConflictNotification({ conflicts: notifiable, fileName, recipientEmail: notifiable[0].recipientEmail || effectiveModifiedEmail, baseUrl })
+                            : await sendConflictNotification({ conflict: notifiable[0], token: notifiable[0].token, recipientEmail: notifiable[0].recipientEmail || effectiveModifiedEmail });
+                        log(`  - Dispatched consolidated conflict notification (${notifiable.length} item(s)) to ${res.recipient}: Success=${res.success}`);
+                    } catch (notifErr) {
+                        log(`  - Notification warning: ${notifErr.message}`);
                     }
                 }
             } else {

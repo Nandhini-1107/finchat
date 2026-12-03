@@ -19,6 +19,20 @@ function normalizeToken(val) {
 }
 
 /**
+ * Normalizes equivalent period notations (e.g. "2026 Q1", "FY 2026 Q1", "Q1 2026" -> "q1 2026").
+ */
+function normalizePeriodForIdentity(rawPeriod) {
+    const t = normalizeToken(rawPeriod);
+    if (t === 'unknown') return t;
+    const partFirst = t.match(/^([qh][1-4])\s*(?:of\s*|[-/]\s*)?(?:fy\s*)?(20\d{2}|19\d{2})$/i);
+    if (partFirst && !/^h[34]/i.test(partFirst[1])) return `${partFirst[1]} ${partFirst[2]}`;
+    const yearFirst = t.match(/^(?:fy\s*)?(20\d{2}|19\d{2})\s*[-/]?\s*([qh][1-4])$/i);
+    if (yearFirst && !/^h[34]/i.test(yearFirst[2])) return `${yearFirst[2]} ${yearFirst[1]}`;
+    const fy = t.match(/^fy\s*(20\d{2}|19\d{2})$/i);
+    return fy ? `fy ${fy[1]}` : t;
+}
+
+/**
  * Builds a deterministic canonical business identity string for a fact.
  * Identity fields: Metric, Entity, Period, ReportingBasis, ReportingScope, NormalizedUnit, Currency, Dimensions.
  */
@@ -48,7 +62,7 @@ function buildFactIdentityKey(fact) {
     const parts = [
         `metric=${normalizeToken(metric)}`,
         `entity=${normalizeToken(entity)}`,
-        `period=${normalizeToken(period)}`,
+        `period=${normalizePeriodForIdentity(period)}`,
         `basis=${normalizeToken(basis)}`,
         `scope=${normalizeToken(scope)}`,
         `unit=${normalizeToken(unit)}`
@@ -126,12 +140,21 @@ function detectFinancialFactConflicts(incomingFacts = [], existingApprovedFacts 
     if (!Array.isArray(existingApprovedFacts) || existingApprovedFacts.length === 0) return conflicts;
 
     // Filter existing facts to only active, approved, pending, or needs-review facts
-    const activeExisting = existingApprovedFacts.filter(f => {
-        const mappingStatus = f.MappingStatus || f.mappingStatus || 'Approved';
-        const docStatus = f.IngestionStatus || f.ingestionStatus || 'Succeeded';
-        return (mappingStatus === 'Approved' || mappingStatus === 'Pending' || mappingStatus === 'NeedsReview') &&
-               (docStatus === 'Succeeded' || docStatus === 'Completed' || docStatus === 'PendingApproval' || docStatus === 'Processing' || docStatus === 'PartiallyApproved' || docStatus === null || docStatus === undefined);
-    });
+    // Prioritize Approved facts and newest DocumentId first so duplicate document copies resolve consistently
+    const statusOrder = { Approved: 0, NeedsReview: 1, Pending: 2 };
+    const activeExisting = existingApprovedFacts
+        .filter(f => {
+            const mappingStatus = f.MappingStatus || f.mappingStatus || 'Approved';
+            const docStatus = f.IngestionStatus || f.ingestionStatus || 'Succeeded';
+            return (mappingStatus === 'Approved' || mappingStatus === 'Pending' || mappingStatus === 'NeedsReview') &&
+                   (docStatus === 'Succeeded' || docStatus === 'Completed' || docStatus === 'NeedsReview' || docStatus === 'PendingApproval' || docStatus === 'Processing' || docStatus === 'PartiallyApproved' || docStatus === null || docStatus === undefined);
+        })
+        .sort((a, b) => {
+            const sa = statusOrder[a.MappingStatus || a.mappingStatus || 'Approved'] ?? 3;
+            const sb = statusOrder[b.MappingStatus || b.mappingStatus || 'Approved'] ?? 3;
+            if (sa !== sb) return sa - sb;
+            return (Number(b.DocumentId ?? b.documentId) || 0) - (Number(a.DocumentId ?? a.documentId) || 0);
+        });
 
     incomingFacts.forEach((incoming, idx) => {
         const incomingIdentity = buildFactIdentityKey(incoming);
@@ -141,6 +164,9 @@ function detectFinancialFactConflicts(incomingFacts = [], existingApprovedFacts 
         const incomingVal = (rawIncomingVal !== undefined && rawIncomingVal !== null) ? Number(rawIncomingVal) : null;
 
         if (incomingVal === null || isNaN(incomingVal)) return;
+
+        // Deduplicate identical master copies (e.g. same file ContentHash or FileName uploaded multiple times)
+        const seenConflictSignatures = new Set();
 
         // Find matching existing facts with identical business identity
         for (const existing of activeExisting) {
@@ -162,6 +188,13 @@ function detectFinancialFactConflicts(incomingFacts = [], existingApprovedFacts 
 
             if (existingVal === null || isNaN(existingVal)) continue;
 
+            const existingFileName = existing.SourceFileName || existing.FileName || existing.fileName || 'Existing Master';
+            const contentHashKey = existing.ContentHash || existing.contentHash || existingFileName.toLowerCase();
+            const dupSignature = `${contentHashKey}|${existingVal}`;
+            if (seenConflictSignatures.has(dupSignature)) {
+                continue;
+            }
+
             // Check numeric tolerance
             const diff = Number((incomingVal - existingVal).toFixed(4));
             const absDiff = Math.abs(diff);
@@ -181,12 +214,13 @@ function detectFinancialFactConflicts(incomingFacts = [], existingApprovedFacts 
                 }
             }
 
+            seenConflictSignatures.add(dupSignature);
+
             // GENUINE CONFLICT DETECTED
             const diffPct = existingVal !== 0
                 ? Number((Math.abs(diff / existingVal) * 100).toFixed(2))
                 : null;
 
-            const existingFileName = existing.SourceFileName || existing.FileName || existing.fileName || 'Existing Master';
             const incomingFileName = options.fileName || incoming.sourceFileName || 'Incoming Document';
 
             const existingAuthCategory = existing.AuthorityCategory || existing.AuthorityType || 'Master Authority';
@@ -556,6 +590,7 @@ async function getFactsWithConflictContext(documentId = null, userGroups = null,
 module.exports = {
     detectFinancialFactConflicts,
     buildFactIdentityKey,
+    normalizePeriodForIdentity,
     areFactsIdenticalIdentity,
     detectAndResolveConflicts,
     getFactsWithConflictContext,

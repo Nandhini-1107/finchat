@@ -154,10 +154,7 @@ function formatConflictEmailNotification({ conflict, token, baseUrl = null }) {
     conflict.existingAuthorityRank ?? conflict.ExistingAuthorityRank ?? "N/A";
 
   const conflictId = conflict.conflictId || conflict.ConflictId || "N/A";
-  const { keepExistingUrl, acceptIncomingUrl } = getDecisionUrls(
-    token,
-    baseUrl,
-  );
+  const { previewUrl } = getDecisionUrls(token, baseUrl);
 
   /* WP7 Dual Links (temporarily disabled in emails until real SharePoint/Blob URLs are wired):
     const sharePointWebUrl = conflict.sharePointWebUrl || conflict.sharepointUrl || conflict.existingWebUrl || conflict.sourceUrl || 'https://contoso.sharepoint.com/finance/reports';
@@ -200,24 +197,10 @@ Document:    ${incomingFile}
 Value:       ${incomingValue}
 Authority:   ${incomingAuthority} (Priority Rank: ${incomingRank})
 
-FIGURES LOST DISCLOSURE:
+ACTION REQUIRED:
 --------------------------------------------------
-* Option A (Retain Existing Fact):
-  Incoming candidate figure [${incomingFile}: ${incomingValue}] will be rejected.
-* Option B (Accept Incoming Fact):
-  Existing approved master figure [${existingFile}: ${existingValue}] will be superseded in financial reporting.
-
-DECISION REQUIRED:
---------------------------------------------------
-Please review both figures and select one of the following options:
-
-[Option A: Retain Existing Fact]
-Reject the incoming candidate figure and preserve the current approved fact:
-${keepExistingUrl}
-
-[Option B: Accept Incoming Fact]
-Promote the incoming figure to approved and supersede the current fact in history:
-${acceptIncomingUrl}
+Please review both figures and resolve this conflict:
+${previewUrl}
 
 Note: Decision links are cryptographically signed, expire in 72 hours, and are single-use.
 Authority ranks are provided for guidance only and do NOT automatically determine the approved value.
@@ -281,20 +264,12 @@ Authority ranks are provided for guidance only and do NOT automatically determin
       </tr>
     </table>
 
-    <div style="margin: 16px 0; padding: 12px; background: #fce8e6; border: 1px solid #fad2cf; border-radius: 4px; font-size: 12px; color: #c5221f;">
-      <strong>Figures Lost Disclosure:</strong>
-      <div style="margin-top: 4px;">&bull; <em>Option A (Retain Existing):</em> Incoming candidate figure [${incomingFile}: ${incomingValue}] will be rejected.</div>
-      <div style="margin-top: 4px;">&bull; <em>Option B (Accept Incoming):</em> Existing master figure [${existingFile}: ${existingValue}] will be superseded in financial reporting.</div>
-    </div>
-
     <div class="actions">
-      <div style="margin-bottom: 12px; font-weight: 600; font-size: 15px;">Please choose an authorized action:</div>
-      <a href="${keepExistingUrl}" class="btn btn-keep">Option A: Retain Existing Fact</a>
-      <a href="${acceptIncomingUrl}" class="btn btn-accept">Option B: Accept Incoming Fact</a>
+      <a href="${previewUrl}" class="btn btn-accept">Review &amp; Resolve Conflict</a>
     </div>
   </div>
   <div class="footer">
-    This notification was delivered to the designated document owner. Source authority is displayed for governance reference and does NOT override human authority. Decision links are single-use and expire after 72 hours.
+    This notification was delivered to the designated document owner. Source authority is displayed for governance reference and does NOT override human authority. Decision link is single-use and expires after 72 hours.
   </div>
 </div>
 </body>
@@ -304,127 +279,138 @@ Authority ranks are provided for guidance only and do NOT automatically determin
   return { subject, textBody, htmlBody };
 }
 
+function pickRecipientEmail(src = {}, override = null) {
+  return resolveAndValidateRecipient(
+    override || src.recipientEmail || src.modifiedUserEmail || src.ModifiedByUserEmail ||
+    src.ModifiedByEmail || src.CreatedByUserEmail || src.CreatedByEmail || src.UploaderEmail ||
+    process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com'
+  );
+}
+
 /**
- * Dispatches conflict notification and records delivery status in SQL.
- * Supports custom mail transport or built-in delivery tracker.
- *
- * @param {Object} options
- * @param {Object} options.conflict
- * @param {string} options.token
- * @param {string} options.recipientEmail
- * @param {Object} [options.mailClient] Optional mail sender with sendMail({ to, subject, text, html })
- * @param {string} [options.baseUrl]
- * @returns {Promise<{ success: boolean, recipient: string, sentAt: string, error?: string }>}
+ * Formats one consolidated notification email listing all conflicts for an uploaded document.
+ * Each row links directly to the interactive resolution page (previewUrl) with a Resolve button.
  */
-async function sendConflictNotification({
-  conflict,
-  token,
-  recipientEmail,
-  mailClient = null,
-  baseUrl = null,
-}) {
-  const candidateRecipient =
-    recipientEmail ||
-    conflict.modifiedUserEmail ||
-    conflict.ModifiedByUserEmail ||
-    conflict.ModifiedByEmail ||
-    conflict.CreatedByUserEmail ||
-    conflict.CreatedByEmail ||
-    process.env.FINCHAT_ADMIN_EMAIL ||
-    "finance-governance@contoso.com";
-  const recipient = resolveAndValidateRecipient(candidateRecipient);
-  const sender = (
-    process.env.CONFLICT_MAILBOX_SENDER ||
-    process.env.SMTP_USER ||
-    "finchat-notifications@contoso.com"
-  ).trim();
+function formatBatchConflictEmailNotification({ conflicts = [], fileName = 'Incoming Document', baseUrl = null }) {
+  const first = conflicts[0] || {};
+  const incomingFile = fileName || first.incomingFileName || first.IncomingFileName || 'Incoming Document';
+  const entity = first.entity || first.Entity || first.IncomingEntity || first.ExistingEntity || 'Organization';
+  const incomingRank = first.incomingAuthorityRank ?? first.IncomingAuthorityRank ?? 'N/A';
+  const incomingAuthority = first.incomingAuthority || first.IncomingAuthority || (incomingRank !== 'N/A' ? `Priority Rank ${incomingRank}` : 'Preliminary / Uploaded');
+  const subject = `Action Required: ${conflicts.length} Financial Fact Conflicts Detected – ${incomingFile} (${entity})`;
 
-  const formatted = formatConflictEmailNotification({
-    conflict,
-    token,
-    baseUrl,
-  });
-  const conflictId = conflict.conflictId || conflict.ConflictId;
+  const textRows = [];
+  const htmlRows = [];
+  for (const c of conflicts) {
+    const cid = c.conflictId || c.ConflictId || 'N/A';
+    const metric = c.metric || c.Metric || c.IncomingMetric || c.ExistingMetric || 'Financial Metric';
+    const period = c.periodLabel || c.PeriodLabel || c.IncomingPeriodLabel || c.ExistingPeriodLabel || 'Current Period';
+    const existingFile = c.existingFileName || c.ExistingFileName || 'Existing Master';
+    const cur = c.currency || c.Currency || c.IncomingCurrency || c.ExistingCurrency || '';
+    const unit = c.unit || c.Unit || c.IncomingUnit || c.ExistingUnit || '';
+    const existingVal = formatValue(c.existingValue ?? c.ExistingValue ?? c.ExistingNormalizedValue, c.ExistingCurrency || cur, c.ExistingUnit || unit);
+    const incomingVal = formatValue(c.incomingValue ?? c.IncomingValue ?? c.IncomingNormalizedValue, cur, unit);
+    const pct = (c.differencePercentage !== null && c.differencePercentage !== undefined) ? `${c.differencePercentage}%` : 'N/A';
+    const resolveUrl = c.token ? getDecisionUrls(c.token, baseUrl).previewUrl : '#';
 
+    textRows.push(`- Conflict #${cid} | ${metric} (${period}) | Existing [${existingFile}]: ${existingVal} vs Incoming: ${incomingVal} (${pct})\n    Review & Resolve: ${resolveUrl}`);
+    htmlRows.push(`
+      <tr>
+        <td style="padding:10px 8px;border-bottom:1px solid #e8eaed;font-size:12px;">#${cid}</td>
+        <td style="padding:10px 8px;border-bottom:1px solid #e8eaed;font-size:12px;"><strong>${metric}</strong><br><span style="color:#5f6368;">${period}</span></td>
+        <td style="padding:10px 8px;border-bottom:1px solid #e8eaed;font-size:12px;"><strong>${existingVal}</strong><br><span style="color:#5f6368;">${existingFile}</span></td>
+        <td style="padding:10px 8px;border-bottom:1px solid #e8eaed;font-size:12px;color:#c5221f;"><strong>${incomingVal}</strong><br><span style="color:#5f6368;">Var: ${pct}</span></td>
+        <td style="padding:10px 8px;border-bottom:1px solid #e8eaed;font-size:12px;white-space:nowrap;">
+          <a href="${resolveUrl}" style="display:inline-block;padding:6px 12px;background:#1a73e8;color:#fff;text-decoration:none;border-radius:4px;font-weight:600;">Resolve</a>
+        </td>
+      </tr>`);
+  }
+
+  const textBody = `FINANCIAL FACT CONFLICT SUMMARY (${conflicts.length} Discrepancies)\nDocument: ${incomingFile} | Entity: ${entity} | Authority: ${incomingAuthority} (Rank ${incomingRank})\n\n${textRows.join('\n')}\n\nNote: Each link opens the secure conflict review page (single-use, 72h expiry).`;
+  const htmlBody = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#202124;background:#f8f9fa;margin:0;padding:24px;">
+<div style="max-width:820px;margin:0 auto;background:#fff;border-radius:8px;border:1px solid #dadce0;overflow:hidden;">
+  <div style="background:#1a73e8;color:#fff;padding:20px 24px;">
+    <h2 style="margin:0 0 6px 0;font-size:20px;">Financial Fact Conflict Summary (${conflicts.length} Discrepancies)</h2>
+    <p style="margin:0;opacity:0.9;font-size:14px;">${incomingFile} &bull; ${entity} &bull; ${incomingAuthority} (Rank ${incomingRank})</p>
+  </div>
+  <div style="padding:24px;">
+    <p style="font-size:14px;margin-top:0;"><strong>${incomingFile}</strong> is held in <strong>PendingApproval</strong> with <strong>${conflicts.length}</strong> conflict(s). Click <strong>Resolve</strong> next to each item to review details and submit your decision.</p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #dadce0;">
+      <thead><tr style="background:#f1f3f4;text-align:left;font-size:11px;text-transform:uppercase;color:#5f6368;">
+        <th style="padding:10px 8px;">ID</th><th style="padding:10px 8px;">Metric / Period</th><th style="padding:10px 8px;">Existing Master</th><th style="padding:10px 8px;">Incoming Candidate</th><th style="padding:10px 8px;">Action</th>
+      </tr></thead>
+      <tbody>${htmlRows.join('')}</tbody>
+    </table>
+  </div>
+  <div style="background:#f1f3f4;padding:14px 24px;font-size:11px;color:#5f6368;">Single-use review links expire after 72 hours.</div>
+</div></body></html>`;
+
+  return { subject, textBody, htmlBody };
+}
+
+async function dispatchEmailPayload({ recipient, subject, textBody, htmlBody, logLabel, mailClient = null }) {
+  const sender = (process.env.CONFLICT_MAILBOX_SENDER || process.env.SMTP_USER || 'finchat-notifications@contoso.com').trim();
   let success = false;
   let errorMessage = null;
-  const sentAt = new Date().toISOString();
-
   try {
     const activeMailClient = mailClient || getDefaultMailClient();
-    if (activeMailClient && typeof activeMailClient.sendMail === "function") {
-      await activeMailClient.sendMail({
-        from: sender,
-        to: recipient,
-        subject: formatted.subject,
-        text: formatted.textBody,
-        html: formatted.htmlBody,
-      });
+    if (activeMailClient && typeof activeMailClient.sendMail === 'function') {
+      await activeMailClient.sendMail({ from: sender, to: recipient, subject, text: textBody, html: htmlBody });
       success = true;
-      console.log(
-        `[ConflictNotifier] Dispatched notification for conflict #${conflictId} to ${recipient} via SMTP`,
-      );
+      console.log(`[ConflictNotifier] Dispatched notification for ${logLabel} to ${recipient} via SMTP`);
     } else if (process.env.SENDGRID_API_KEY) {
-      // Placeholder for production SendGrid integration
-      console.log(
-        `[ConflictNotifier] Dispatched notification for conflict #${conflictId} to ${recipient} via SendGrid`,
-      );
+      console.log(`[ConflictNotifier] Dispatched notification for ${logLabel} to ${recipient} via SendGrid`);
       success = true;
-    } else if (
-      process.env.SMTP_HOST &&
-      process.env.SMTP_USER &&
-      process.env.SMTP_PASS
-    ) {
-      // SMTP is explicitly configured in environment, so missing nodemailer is a real failure
-      throw new Error(
-        'SMTP is configured (SMTP_HOST/SMTP_USER/SMTP_PASS) but nodemailer package is not installed. Run "npm install nodemailer".',
-      );
+    } else if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+      throw new Error('SMTP is configured (SMTP_HOST/SMTP_USER/SMTP_PASS) but nodemailer package is not installed. Run "npm install nodemailer".');
     } else {
-      // Default delivery simulator ONLY when no mail transport / SMTP is configured (tests/dev)
-      console.log(
-        `[ConflictNotifier] Logged notification dispatch for conflict #${conflictId} to ${recipient} (no SMTP configured)`,
-      );
+      console.log(`[ConflictNotifier] Logged notification dispatch for ${logLabel} to ${recipient} (no SMTP configured)`);
       success = true;
     }
   } catch (err) {
     success = false;
     errorMessage = err.message;
-    console.error(
-      `[ConflictNotifier] Failed to send notification to ${recipient}: ${err.message}`,
-    );
+    console.error(`[ConflictNotifier] Failed to send notification to ${recipient}: ${err.message}`);
   }
+  return { success, errorMessage };
+}
 
-  // Update dbo.FactConflicts notification audit state
-  if (conflictId) {
-    try {
-      const p = await getPool();
-      await p
-        .request()
-        .input("ConflictId", sql.BigInt, Number(conflictId))
-        .input("Status", sql.NVarChar(50), success ? "Sent" : "PendingRetry")
-        .input("Recipient", sql.NVarChar(255), recipient)
-        .input("Error", sql.NVarChar(sql.MAX), errorMessage).query(`
-                    UPDATE dbo.FactConflicts
-                    SET NotificationStatus = @Status,
-                        NotificationSentAt = CASE WHEN @Status = 'Sent' THEN SYSUTCDATETIME() ELSE NotificationSentAt END,
-                        NotificationRecipient = @Recipient,
-                        NotificationError = @Error,
-                        UpdatedAt = SYSUTCDATETIME()
-                    WHERE ConflictId = @ConflictId
-                `);
-    } catch (dbErr) {
-      console.warn(
-        `[ConflictNotifier] Failed to update FactConflicts notification status: ${dbErr.message}`,
-      );
-    }
+async function updateConflictNotificationAudit(conflictIds = [], { success, recipient, errorMessage }) {
+  const ids = [...new Set(conflictIds.map(Number).filter(id => Number.isFinite(id) && id > 0))];
+  if (ids.length === 0) return;
+  try {
+    const p = await getPool();
+    const req = p.request().input('Status', sql.NVarChar(50), success ? 'Sent' : 'PendingRetry')
+      .input('Recipient', sql.NVarChar(255), recipient).input('Error', sql.NVarChar(sql.MAX), errorMessage || null);
+    const placeholders = ids.map((id, idx) => { req.input(`ConflictId${idx}`, sql.BigInt, id); return `@ConflictId${idx}`; });
+    await req.query(`UPDATE dbo.FactConflicts SET NotificationStatus = @Status, NotificationSentAt = CASE WHEN @Status = 'Sent' THEN SYSUTCDATETIME() ELSE NotificationSentAt END, NotificationRecipient = @Recipient, NotificationError = @Error, UpdatedAt = SYSUTCDATETIME() WHERE ConflictId IN (${placeholders.join(', ')})`);
+  } catch (dbErr) {
+    console.warn(`[ConflictNotifier] Failed to update FactConflicts notification status: ${dbErr.message}`);
   }
+}
 
-  return {
-    success,
-    recipient,
-    sentAt,
-    error: errorMessage,
-  };
+async function sendConflictNotification({ conflict, token, recipientEmail, mailClient = null, baseUrl = null }) {
+  const recipient = pickRecipientEmail(conflict, recipientEmail);
+  const formatted = formatConflictEmailNotification({ conflict, token, baseUrl });
+  const conflictId = conflict.conflictId || conflict.ConflictId;
+  const { success, errorMessage } = await dispatchEmailPayload({ recipient, ...formatted, logLabel: `conflict #${conflictId}`, mailClient });
+  await updateConflictNotificationAudit([conflictId], { success, recipient, errorMessage });
+  return { success, recipient, sentAt: new Date().toISOString(), error: errorMessage };
+}
+
+async function sendBatchConflictNotification({ conflicts = [], fileName = 'Incoming Document', recipientEmail = null, mailClient = null, baseUrl = null }) {
+  const withTokens = conflicts.filter(c => c && c.token);
+  if (withTokens.length === 0) return { success: true, recipient: null, sentAt: new Date().toISOString(), count: 0, error: null };
+  if (withTokens.length === 1) {
+    const res = await sendConflictNotification({ conflict: withTokens[0], token: withTokens[0].token, recipientEmail: withTokens[0].recipientEmail || recipientEmail, mailClient, baseUrl });
+    return { ...res, count: 1 };
+  }
+  const recipient = pickRecipientEmail(withTokens[0], recipientEmail);
+  const formatted = formatBatchConflictEmailNotification({ conflicts: withTokens, fileName, baseUrl });
+  const conflictIds = withTokens.map(c => c.conflictId || c.ConflictId).filter(Boolean);
+  const { success, errorMessage } = await dispatchEmailPayload({ recipient, ...formatted, logLabel: `${withTokens.length} conflicts (${fileName})`, mailClient });
+  await updateConflictNotificationAudit(conflictIds, { success, recipient, errorMessage });
+  return { success, recipient, sentAt: new Date().toISOString(), count: withTokens.length, error: errorMessage };
 }
 
 /**
@@ -779,7 +765,9 @@ async function processNotificationOutbox({
 
 module.exports = {
   formatConflictEmailNotification,
+  formatBatchConflictEmailNotification,
   sendConflictNotification,
+  sendBatchConflictNotification,
   resolveAndValidateRecipient,
   formatValue,
   getMaxTokenReissues,
