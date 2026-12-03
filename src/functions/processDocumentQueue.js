@@ -1,195 +1,173 @@
-require('../utils/config');
+const { resolveTimerSchedule } = require('../utils/config');
 const { app } = require('@azure/functions');
-const {
-    readPendingQueueItems,
-    downloadDriveItemBuffer,
-    updateQueueItemStatus
-} = require('../services/sharepoint-queue');
 const { processDocumentIngestion } = require('../services/ingestion-pipeline');
-const { resolveDocumentKey, resolveQueueKey, blankToNull } = require('../services/search-document');
+const { ValidationError, toErrorResponse } = require('../utils/errors');
 const {
-    startIngestionRun,
-    updateIngestionRunProgress,
-    completeIngestionRun
-} = require('../services/sql');
+    runSharePointQueueCycle,
+    isQueueCycleRunning,
+    createBackgroundLogger
+} = require('../services/sharepoint-queue-runner');
 
-/**
- * Normalizes cron expression: converts standard 5-field Unix cron to 6-field NCRONTAB required by Azure Functions.
- */
-function resolveTimerSchedule(rawSchedule) {
-    if (!rawSchedule) return '0 */5 * * * *';
-    const trimmed = rawSchedule.trim();
-    if (trimmed.startsWith('%') && trimmed.endsWith('%')) {
-        return trimmed;
+const timerSchedule = resolveTimerSchedule('DOCUMENT_QUEUE_CRON');
+
+function getRequestParam(request, jsonBody, key) {
+    if (request?.query) {
+        if (typeof request.query.get === 'function') {
+            const qVal = request.query.get(key);
+            if (qVal !== null && qVal !== undefined && qVal !== '') return qVal;
+        } else if (request.query[key] !== undefined && request.query[key] !== null && request.query[key] !== '') {
+            return request.query[key];
+        }
     }
-    const parts = trimmed.split(/\s+/);
-    if (parts.length === 5) {
-        // Prepend second '0' so 5-field cron (e.g. '*/1 * * * *') becomes valid 6-field NCRONTAB ('0 */1 * * * *')
-        return `0 ${trimmed}`;
+    if (jsonBody && jsonBody[key] !== undefined && jsonBody[key] !== null && jsonBody[key] !== '') {
+        return jsonBody[key];
     }
-    return trimmed;
+    return null;
 }
 
-const timerSchedule = resolveTimerSchedule(process.env.DOCUMENT_QUEUE_CRON || '%DOCUMENT_QUEUE_CRON%');
-const CONCURRENCY_LIMIT = 3;
+function parseBoolFlag(val) {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'number') return val === 1;
+    if (typeof val === 'string') {
+        const norm = val.trim().toLowerCase();
+        return norm === 'true' || norm === '1';
+    }
+    return false;
+}
 
+async function triggerSharepointQueueHandler(request, context, testOptions = {}) {
+    const correlationId = `sp-api-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const runner = testOptions.runSharePointQueueCycle || runSharePointQueueCycle;
+    const checkRunning = testOptions.isQueueCycleRunning || isQueueCycleRunning;
+
+    context?.log?.(`[QueueAPI] [${correlationId}] Manual SharePoint queue ingestion triggered via HTTP POST.`);
+
+    try {
+        const jsonBody = (request && typeof request.json === 'function')
+            ? (await request.json().catch(() => ({})) || {})
+            : {};
+
+        const rawMaxItems = getRequestParam(request, jsonBody, 'maxItems');
+        let maxItems = null;
+        if (rawMaxItems !== null) {
+            const parsed = Number(rawMaxItems);
+            if (!Number.isInteger(parsed) || parsed <= 0) {
+                throw new ValidationError('Parameter "maxItems" must be a positive integer.');
+            }
+            maxItems = parsed;
+        }
+
+        const itemId = getRequestParam(request, jsonBody, 'itemId');
+        const dryRun = parseBoolFlag(getRequestParam(request, jsonBody, 'dryRun'));
+        const isAsync = parseBoolFlag(getRequestParam(request, jsonBody, 'async'));
+
+        if (isAsync && !dryRun) {
+            if (checkRunning()) {
+                return {
+                    status: 409,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        status: 'AlreadyRunning',
+                        message: 'A SharePoint queue ingestion cycle is already running on this instance.',
+                        correlationId
+                    })
+                };
+            }
+
+            const bgLogger = createBackgroundLogger(correlationId);
+            runner(bgLogger, {
+                correlationId,
+                triggerSource: 'HTTP-Async',
+                maxItems,
+                itemId,
+                dryRun: false,
+                throwOnFatal: false,
+                deps: testOptions.deps
+            }).catch(err => {
+                bgLogger.error(`[QueueAPI] Background SharePoint queue ingestion failed: ${err.message}`);
+            });
+
+            return {
+                status: 202,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: 'Accepted',
+                    message: 'SharePoint queue ingestion cycle started asynchronously.',
+                    maxItems,
+                    itemId,
+                    correlationId
+                })
+            };
+        }
+
+        const summary = await runner(context, {
+            correlationId,
+            triggerSource: dryRun ? 'HTTP-DryRun' : 'HTTP',
+            maxItems,
+            itemId,
+            dryRun,
+            throwOnFatal: true,
+            deps: testOptions.deps
+        });
+
+        return {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(summary)
+        };
+    } catch (err) {
+        if (err?.statusCode === 409 || err?.code === 'QueueCycleAlreadyRunning') {
+            return {
+                status: 409,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: 'AlreadyRunning',
+                    message: err.message,
+                    correlationId
+                })
+            };
+        }
+        return toErrorResponse(err, correlationId);
+    }
+}
+
+// 1. Scheduled Timer Trigger: Polls SharePoint queue list on DOCUMENT_QUEUE_CRON
 app.timer('processDocumentQueue', {
     schedule: timerSchedule,
     handler: async (myTimer, context) => {
         const timeStamp = new Date().toISOString();
-        context.log(`[QueueProcessor] Monthly/Scheduled Timer triggered at: ${timeStamp}`);
+        context.log(`[QueueProcessor] Scheduled Timer triggered at: ${timeStamp}`);
 
-        if (myTimer.isPastDue) {
+        if (myTimer?.isPastDue) {
             context.log('[QueueProcessor] Notice: Timer schedule is running past due.');
         }
 
-        let processedCount = 0;
-        let failedCount = 0;
-        let batchRunId = null;
-        const errors = [];
-
-        try {
-            // 1. Fetch pending document records from SharePoint queue list
-            const queueData = await readPendingQueueItems(context);
-            const { graphClient, siteId, listId, items } = queueData;
-            const pendingItems = items || [];
-
-            context.log(`[QueueProcessor] Found ${pendingItems.length} pending record(s) in SharePoint queue list.`);
-
-            if (pendingItems.length === 0) {
-                context.log('[QueueProcessor] No pending documents to ingest.');
-                return;
-            }
-
-            // 2. Start consolidated Ingestion Run in Azure SQL outside the loop
-            try {
-                batchRunId = await startIngestionRun(pendingItems.length);
-                context.log(`[QueueProcessor] Initialized batch IngestionRun ID=${batchRunId} for ${pendingItems.length} file(s).`);
-            } catch (runErr) {
-                context.warn?.(`[QueueProcessor] Failed to register IngestionRun in SQL: ${runErr.message}`);
-            }
-
-            // 3. Worker task for individual document processing
-            async function processRecord(record, index) {
-                const itemCorrelationId = `sp-ingest-${Date.now()}-${record.id}`;
-                context.log(
-                    `[QueueProcessor] [Item ${index + 1}/${pendingItems.length}] ` +
-                    `FileName: "${record.FileName}", ` +
-                    `DriveId: "${record.DriveId}", ` +
-                    `ItemId: "${record.DriveItemId}", ` +
-                    `Rank: ${record.AuthorityRank || 4}`
-                );
-
-                try {
-                    // Step 0: Immediate Concurrency Lock -> 'Processing'
-                    // Prevents duplicate processing by concurrent timer invocations or scale-out instances
-                    await updateQueueItemStatus(graphClient, siteId, listId, record.id, 'Processing');
-                    context.log(`[QueueProcessor] Item ${record.id} locked as "Processing".`);
-
-                    // Step 0B: Validate required metadata
-                    if (!record.DriveId || !record.DriveItemId) {
-                        throw new Error('Queue item is missing required DriveId or DriveItemId from SharePoint.');
-                    }
-                    if (!record.FileName || !record.FileName.trim()) {
-                        throw new Error('Queue item has an empty or missing FileName.');
-                    }
-
-                    // Validate & sanitize Authority Rank (1 to 4)
-                    let authorityRank = Number(record.AuthorityRank);
-                    if (isNaN(authorityRank) || authorityRank < 1 || authorityRank > 4) {
-                        authorityRank = 4;
-                    }
-
-                    // Step A: Download binary file content from SharePoint Drive
-                    context.log(`[QueueProcessor] Downloading binary buffer from SharePoint DriveItem ${record.DriveItemId}...`);
-                    const fileBuffer = await downloadDriveItemBuffer(graphClient, record.DriveId, record.DriveItemId);
-                    context.log(`[QueueProcessor] Downloaded ${(fileBuffer.length / 1024).toFixed(1)} KB for "${record.FileName}".`);
-
-                    // Step B: Run 10-step enterprise ingestion pipeline (linked to batchRunId)
-                    const ingestionResult = await processDocumentIngestion({
-                        fileBuffer,
-                        fileName: record.FileName,
-                        sourceType: 'SharePoint',
-                        authorityRank,
-                        allowedUserGroups: record.AllowedUserGroups || null,
-                        correlationId: itemCorrelationId,
-                        context,
-                        existingRunId: batchRunId,
-                        documentKey: resolveDocumentKey(record),
-                        queueKey: resolveQueueKey(record),
-                        fileLink: blankToNull(record.FileLink),
-                        department: blankToNull(record.CreatedByDepartment),
-                        jobTitle: blankToNull(record.CreatedByJobTitle),
-                        modifiedDate: blankToNull(record.ModifiedDate)
-                    });
-
-                    // Step C: Update SharePoint Queue List Item status to 'Processed'
-                    await updateQueueItemStatus(graphClient, siteId, listId, record.id, 'Processed', '');
-                    context.log(`[QueueProcessor] SharePoint List Item ${record.id} marked as "Processed" (DocumentId=${ingestionResult.documentId}).`);
-                    processedCount++;
-
-                    // Step D: Dynamically update IngestionRun progress in Azure SQL
-                    if (batchRunId) {
-                        await updateIngestionRunProgress(batchRunId, true).catch(e => {
-                            context.warn?.(`[QueueProcessor] Failed to update IngestionRun progress (success): ${e.message}`);
-                        });
-                    }
-
-                } catch (itemErr) {
-                    context.error(`[QueueProcessor] Failed processing SharePoint file "${record.FileName}" (Item ${record.id}): ${itemErr.message}`);
-                    if (itemErr.stack) {
-                        context.error(`[QueueProcessor] Item error stack trace: ${itemErr.stack}`);
-                    }
-
-                    // Update SharePoint List Item status to 'Failed' with truncated error summary
-                    await updateQueueItemStatus(graphClient, siteId, listId, record.id, 'Failed', itemErr.message).catch(e => {
-                        context.error(`[QueueProcessor] Failed to update item status in SharePoint: ${e.message}`);
-                    });
-
-                    failedCount++;
-                    errors.push(`${record.FileName}: ${itemErr.message}`);
-
-                    // Step D: Dynamically update IngestionRun progress in Azure SQL
-                    if (batchRunId) {
-                        await updateIngestionRunProgress(batchRunId, false, `${record.FileName}: ${itemErr.message}`).catch(e => {
-                            context.warn?.(`[QueueProcessor] Failed to update IngestionRun progress (failure): ${e.message}`);
-                        });
-                    }
-                }
-            }
-
-            // 4. Launch concurrent async worker pool (concurrency = 3)
-            let cursor = 0;
-            const poolSize = Math.min(CONCURRENCY_LIMIT, pendingItems.length);
-            context.log(`[QueueProcessor] Spawning worker pool: ${poolSize} concurrent worker(s) for ${pendingItems.length} file(s)...`);
-
-            const workers = Array.from({ length: poolSize }, async () => {
-                while (cursor < pendingItems.length) {
-                    const currentIndex = cursor++;
-                    await processRecord(pendingItems[currentIndex], currentIndex);
-                }
-            });
-
-            await Promise.all(workers);
-
-            // 5. Finalize batch IngestionRun status in Azure SQL
-            if (batchRunId) {
-                const overallStatus = failedCount === 0 ? 'Succeeded' : (processedCount === 0 ? 'Failed' : 'CompletedWithErrors');
-                const summary = errors.length > 0 ? errors.slice(0, 5).join(' | ') : null;
-                await completeIngestionRun(batchRunId, processedCount, failedCount, overallStatus, summary).catch(e => {
-                    context.warn?.(`[QueueProcessor] Failed to complete IngestionRun in SQL: ${e.message}`);
-                });
-            }
-
-        } catch (error) {
-            context.error(`[QueueProcessorError] Queue processing cycle failed: ${error.message}`);
-            if (batchRunId) {
-                await completeIngestionRun(batchRunId, processedCount, failedCount, 'Failed', error.message).catch(() => null);
-            }
+        if (isQueueCycleRunning()) {
+            context.log('[QueueProcessor] Skipping timer tick because a SharePoint queue cycle is already running.');
+            return;
         }
 
-        context.log(`[QueueProcessor] Queue cycle finished. Succeeded=${processedCount}, Failed=${failedCount}.`);
+        try {
+            await runSharePointQueueCycle(context, {
+                triggerSource: 'Timer',
+                throwOnFatal: false
+            });
+        } catch (err) {
+            if (err?.code === 'QueueCycleAlreadyRunning') {
+                context.log(`[QueueProcessor] Skipping overlapping timer tick: ${err.message}`);
+                return;
+            }
+            context.error(`[QueueProcessorError] Timer invocation error: ${err.message}`);
+        }
     }
+});
+
+// 2. On-Demand HTTP Trigger: Downloads and ingests all pending files from SharePoint queue
+app.http('triggerSharepointQueueIngest', {
+    methods: ['POST'],
+    authLevel: 'function',
+    route: 'sharepoint/ingest-queue',
+    handler: triggerSharepointQueueHandler
 });
 
 /**
@@ -235,3 +213,8 @@ app.storageQueue('processIngestionQueue', {
         }
     }
 });
+
+module.exports = {
+    documentQueueSchedule: timerSchedule,
+    triggerSharepointQueueHandler
+};

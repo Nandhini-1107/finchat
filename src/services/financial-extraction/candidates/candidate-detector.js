@@ -45,8 +45,11 @@ function classifyParagraphSpan(raw, sentence, startIdx) {
     if (/^\d{1,2}$/.test(normRaw) && /^\s*(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/i.test(suffix)) {
         return { candidateType: 'DateMetadata', isFinancial: false, resolved: true };
     }
-    // Section number or footnote cue (e.g. "Section 4", "Note 2", "Page 12")
+    // Section number or footnote cue (e.g. "Section 4", "Note 2", "Page 12", or "1. Financial summary...")
     if (/^\d+$/.test(normRaw) && /\b(?:section|page|note|item|footnote)\s*$/i.test(prefix)) {
+        return { candidateType: 'NonFinancial', subType: 'SectionOrPageNumber', isFinancial: false, resolved: true };
+    }
+    if (/^\d{1,2}$/.test(normRaw) && /^\s*$/.test(prefix) && /^[.)](?:\s+[A-Za-z\u0600-\u06FF]|\s*$)/.test(suffix)) {
         return { candidateType: 'NonFinancial', subType: 'SectionOrPageNumber', isFinancial: false, resolved: true };
     }
 

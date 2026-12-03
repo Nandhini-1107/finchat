@@ -33,7 +33,8 @@ app.http('adminConflicts', {
                     d.ConflictHold,
                     d.DocumentStatus
                 FROM dbo.FactConflicts c
-                LEFT JOIN dbo.Documents d ON c.IncomingDocumentId = d.DocumentId
+                LEFT JOIN dbo.FinancialFacts fInc ON c.IncomingFactId = fInc.FactId
+                LEFT JOIN dbo.Documents d ON fInc.DocumentId = d.DocumentId
                 ORDER BY c.DetectedAt DESC
             `);
 

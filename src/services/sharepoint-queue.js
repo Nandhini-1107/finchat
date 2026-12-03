@@ -640,6 +640,35 @@ function getField(fields, name) {
 }
 
 /**
+ * Populate missing creator/modifier user metadata on a queue record from a Graph DriveItem.
+ */
+function applyDriveItemUserFallback(record, driveItem) {
+    if (!record || !driveItem) return;
+    const createdUser = driveItem.createdBy?.user || null;
+    const modifiedUser = driveItem.lastModifiedBy?.user || null;
+    const hasTrustedModifiedUser = Boolean(modifiedUser && (modifiedUser.id || modifiedUser.email));
+
+    if (!record.CreatedByName && createdUser?.displayName) {
+        record.CreatedByName = createdUser.displayName;
+    }
+    if (!record.CreatedByEmail && createdUser?.email) {
+        record.CreatedByEmail = createdUser.email;
+    }
+    if (!record.CreatedByUserId && createdUser?.id) {
+        record.CreatedByUserId = createdUser.id;
+    }
+    if (!record.ModifiedByName && hasTrustedModifiedUser && modifiedUser.displayName) {
+        record.ModifiedByName = modifiedUser.displayName;
+    }
+    if (!record.ModifiedByEmail && modifiedUser?.email) {
+        record.ModifiedByEmail = modifiedUser.email;
+    }
+    if (!record.ModifiedByUserId && hasTrustedModifiedUser && modifiedUser.id) {
+        record.ModifiedByUserId = modifiedUser.id;
+    }
+}
+
+/**
  * Retrieve Pending queue items.
  */
 async function getPendingQueueItems(
@@ -672,6 +701,10 @@ async function getPendingQueueItems(
     const mappedItems = items
         .map(item => {
             const fields = item.fields || {};
+            const createdUser = item.createdBy?.user || null;
+            const lastModifiedUser = item.lastModifiedBy?.user || null;
+            const hasTrustedModifiedUser = Boolean(lastModifiedUser && (lastModifiedUser.id || lastModifiedUser.email));
+            const resolvedDriveItemId = getField(fields, 'DriveItemId');
 
             return {
                 id: item.id,
@@ -691,7 +724,11 @@ async function getPendingQueueItems(
 
                 DriveId: getField(fields, 'DriveId') || listDriveId || '',
 
-                DriveItemId: getField(fields, 'DriveItemId'),
+                DriveItemId: resolvedDriveItemId,
+
+                SharePointFileId: getField(fields, 'SharepointFileId') ||
+                    getField(fields, 'SharePointFileId') ||
+                    resolvedDriveItemId || '',
 
                 FilePath: getField(fields, 'FilePath') || getField(fields, 'FileRef') || '',
 
@@ -705,11 +742,45 @@ async function getPendingQueueItems(
 
                 FileLink: getField(fields, 'FileLinkText') || getField(fields, 'FileLink'),
 
-                ModifiedDate: getField(fields, 'ModifiedDate'),
+                CreatedDate: getField(fields, 'CreatedDate') || item.createdDateTime || '',
 
-                CreatedByDepartment: getField(fields, 'CreatedByDepartment'),
+                ModifiedDate: getField(fields, 'ModifiedDate') || item.lastModifiedDateTime || '',
 
-                CreatedByJobTitle: getField(fields, 'CreatedByJobTitle'),
+                CreatedByUserId: getField(fields, 'CreatedByUserId') ||
+                    createdUser?.id || '',
+
+                CreatedByName: getField(fields, 'CreatedByName') ||
+                    getField(fields, 'CreatedByUserName') ||
+                    getField(fields, 'AuthorName') ||
+                    createdUser?.displayName || '',
+
+                CreatedByEmail: getField(fields, 'CreatedByEmail') ||
+                    getField(fields, 'CreatedByUserEmail') ||
+                    getField(fields, 'AuthorEmail') ||
+                    createdUser?.email || '',
+
+                ModifiedByUserId: getField(fields, 'ModifiedByUserId') ||
+                    (hasTrustedModifiedUser ? lastModifiedUser.id : '') ||
+                    createdUser?.id || '',
+
+                ModifiedByName: getField(fields, 'ModifiedByName') ||
+                    getField(fields, 'ModifiedByUserName') ||
+                    getField(fields, 'EditorName') ||
+                    (hasTrustedModifiedUser ? lastModifiedUser.displayName : '') ||
+                    createdUser?.displayName || '',
+
+                ModifiedByEmail: getField(fields, 'ModifiedByEmail') ||
+                    getField(fields, 'ModifiedByUserEmail') ||
+                    getField(fields, 'UploaderEmail') ||
+                    getField(fields, 'EditorEmail') ||
+                    (hasTrustedModifiedUser ? lastModifiedUser.email : '') ||
+                    createdUser?.email || '',
+
+                CreatedByDepartment: getField(fields, 'CreatedByDepartment') ||
+                    getField(fields, 'ModifiedByDepartment'),
+
+                CreatedByJobTitle: getField(fields, 'CreatedByJobTitle') ||
+                    getField(fields, 'ModifiedByJobTitle'),
 
                 ProcessingStatus: getField(
                     fields,
@@ -736,24 +807,41 @@ async function getPendingQueueItems(
         );
 
     // If list is a Document Library and DriveItemId was not provided as a custom column,
-    // resolve driveItem.id from Graph API for each pending item.
+    // resolve driveItem metadata from Graph API for each pending item.
     if (listDriveId && mappedItems.some(i => !i.DriveItemId)) {
         for (const record of mappedItems) {
             if (!record.DriveItemId) {
                 try {
                     const di = await graphClient
                         .api(`/sites/${siteId}/lists/${listId}/items/${record.id}/driveItem`)
-                        .select('id,name')
+                        .select('id,name,createdBy,lastModifiedBy')
                         .get();
                     if (di?.id) {
                         record.DriveItemId = di.id;
+                        if (!record.SharePointFileId) record.SharePointFileId = di.id;
                         if (!record.FileName && di.name) {
                             record.FileName = di.name;
                         }
+                        applyDriveItemUserFallback(record, di);
                     }
                 } catch (_) {
                     // Item driveItem resolution failed; processDocumentQueue will report missing DriveItemId
                 }
+            }
+        }
+    }
+
+    // Fallback: if creator name/email are still missing on a pending item, look up the underlying DriveItem user metadata.
+    for (const record of mappedItems) {
+        if ((!record.CreatedByEmail || !record.CreatedByName) && record.DriveId && record.DriveItemId) {
+            try {
+                const di = await graphClient
+                    .api(`/drives/${encodeURIComponent(record.DriveId)}/items/${encodeURIComponent(record.DriveItemId)}`)
+                    .select('id,createdBy,lastModifiedBy')
+                    .get();
+                applyDriveItemUserFallback(record, di);
+            } catch (_) {
+                // Non-fatal: continue with whatever metadata was available on the queue item
             }
         }
     }

@@ -180,7 +180,19 @@ async function ensureDatabaseSchema(p) {
 
             -- Documents safe column evolution
             IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Documents') AND name = 'LogicalDocumentId')
-                ALTER TABLE dbo.Documents ADD LogicalDocumentId NVARCHAR(100) NULL;
+                ALTER TABLE dbo.Documents ADD LogicalDocumentId NVARCHAR(300) NULL;
+            ELSE IF EXISTS (
+                SELECT 1 FROM sys.columns
+                WHERE object_id = OBJECT_ID('dbo.Documents')
+                  AND name = 'LogicalDocumentId'
+                  AND max_length > 0
+                  AND max_length < 600
+            )
+            BEGIN
+                IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Documents_LogicalId' AND object_id = OBJECT_ID('dbo.Documents'))
+                    DROP INDEX IX_Documents_LogicalId ON dbo.Documents;
+                ALTER TABLE dbo.Documents ALTER COLUMN LogicalDocumentId NVARCHAR(300) NULL;
+            END;
             IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Documents') AND name = 'FileType')
                 ALTER TABLE dbo.Documents ADD FileType NVARCHAR(20) NULL;
             IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Documents') AND name = 'DocumentType')
@@ -375,12 +387,6 @@ async function ensureDatabaseSchema(p) {
                     ReviewedAt DATETIME2 NULL,
                     CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
                     UpdatedAt DATETIME2 NULL,
-                    -- Backward compatibility columns
-                    FactId1 BIGINT NULL,
-                    FactId2 BIGINT NULL,
-                    ConflictReason NVARCHAR(1000) NULL,
-                    ResolutionStatus NVARCHAR(30) NULL,
-                    ResolutionNotes NVARCHAR(2000) NULL,
                     ExistingFactId BIGINT NULL FOREIGN KEY REFERENCES dbo.FinancialFacts(FactId),
                     IncomingFactId BIGINT NULL FOREIGN KEY REFERENCES dbo.FinancialFacts(FactId),
                     DecisionTokenHash NVARCHAR(128) NULL,
@@ -390,7 +396,9 @@ async function ensureDatabaseSchema(p) {
                     NotificationRetryCount INT NOT NULL DEFAULT 0,
                     NotificationSentAt DATETIME2 NULL,
                     NotificationRecipient NVARCHAR(255) NULL,
-                    NotificationError NVARCHAR(MAX) NULL
+                    NotificationError NVARCHAR(MAX) NULL,
+                    Reminder24SentAt DATETIME2 NULL,
+                    Reminder48SentAt DATETIME2 NULL
                 );
             END;
 
@@ -1007,7 +1015,7 @@ async function createDocument(docDataOrFileName, sourceType = 'ManualUpload', au
         .input('SourceType', sql.NVarChar(50), sType)
         .input('AuthorityRank', sql.Int, rank)
         .input('AllowedUserGroups', sql.NVarChar(1000), opts.allowedUserGroups || null)
-        .input('LogicalDocumentId', sql.NVarChar(100), opts.logicalDocumentId || null)
+        .input('LogicalDocumentId', sql.NVarChar(300), opts.logicalDocumentId || null)
         .input('FileType', sql.NVarChar(20), opts.fileType || null)
         .input('DocumentType', sql.NVarChar(100), opts.documentType || null)
         .input('DocumentIssuer', sql.NVarChar(200), opts.documentIssuer || null)
@@ -1107,7 +1115,7 @@ async function updateDocumentMetadata(documentId, fields = {}) {
         CreatedByUserEmail: sql.NVarChar(255),
         CreatedByDepartment: sql.NVarChar(100),
         FileType: sql.NVarChar(20),
-        LogicalDocumentId: sql.NVarChar(100),
+        LogicalDocumentId: sql.NVarChar(300),
         FileVersion: sql.NVarChar(100),
         SourceUrl: sql.NVarChar(1000)
     };
@@ -1690,10 +1698,8 @@ async function createFactConflict({
 }) {
     const p = await getPool();
 
-    const f1 = factIds[0] || existingFactId || null;
-    const f2 = factIds[1] || incomingFactId || null;
-    const eFactId = existingFactId || f1;
-    const iFactId = incomingFactId || f2;
+    const eFactId = existingFactId || factIds[0] || null;
+    const iFactId = incomingFactId || factIds[1] || null;
 
     const insertRes = await p.request()
         .input('EntityId', sql.BigInt, entityId)
@@ -1709,8 +1715,6 @@ async function createFactConflict({
         .input('ToleranceApplied', sql.Decimal(9, 4), toleranceApplied)
         .input('SelectedFactId', sql.BigInt, selectedFactId)
         .input('ResolutionReason', sql.NVarChar(2000), resolutionReason)
-        .input('FactId1', sql.BigInt, f1)
-        .input('FactId2', sql.BigInt, f2)
         .input('ExistingFactId', sql.BigInt, eFactId)
         .input('IncomingFactId', sql.BigInt, iFactId)
         .input('DecisionTokenHash', sql.NVarChar(128), decisionTokenHash)
@@ -1723,7 +1727,6 @@ async function createFactConflict({
                 (EntityId, MetricId, PeriodId, ReportingBasis, ReportingScope, ConflictType,
                  ConflictStatus, ConflictDescription, DifferenceValue, DifferencePercentage,
                  ToleranceApplied, SelectedFactId, ResolutionReason, DetectedAt, CreatedAt,
-                 FactId1, FactId2, ConflictReason, ResolutionStatus, ResolutionNotes,
                  ExistingFactId, IncomingFactId, DecisionTokenHash, TokenExpiresAt,
                  NotificationStatus, NotificationRecipient, NotificationError)
             OUTPUT INSERTED.ConflictId
@@ -1731,7 +1734,6 @@ async function createFactConflict({
                 (@EntityId, @MetricId, @PeriodId, @ReportingBasis, @ReportingScope, @ConflictType,
                  @ConflictStatus, @ConflictDescription, @DifferenceValue, @DifferencePercentage,
                  @ToleranceApplied, @SelectedFactId, @ResolutionReason, SYSUTCDATETIME(), SYSUTCDATETIME(),
-                 @FactId1, @FactId2, @ConflictDescription, @ConflictStatus, @ResolutionReason,
                  @ExistingFactId, @IncomingFactId, @DecisionTokenHash, @TokenExpiresAt,
                  @NotificationStatus, @NotificationRecipient, @NotificationError);
         `);
@@ -1739,7 +1741,7 @@ async function createFactConflict({
     const conflictId = insertRes.recordset[0].ConflictId;
 
     // Link each participating fact in FactConflictRecords
-    const allIds = Array.from(new Set([f1, f2, eFactId, iFactId, ...factIds].filter(Boolean)));
+    const allIds = Array.from(new Set([eFactId, iFactId, ...factIds].filter(Boolean)));
     for (const fId of allIds) {
         let role = 'Alternative';
         if (fId === selectedFactId) role = 'Selected';
@@ -1793,8 +1795,6 @@ async function resolveFactConflict(conflictId, {
             SET SelectedFactId = @SelectedFactId,
                 ConflictStatus = @Status,
                 ResolutionReason = @Reason,
-                ResolutionStatus = @Status,
-                ResolutionNotes = @Reason,
                 ReviewedBy = @ReviewedBy,
                 ReviewedAt = SYSUTCDATETIME(),
                 UpdatedAt = SYSUTCDATETIME()
@@ -2078,7 +2078,6 @@ async function resolveConflictDecisionTransaction({
                     .query(`
                         UPDATE dbo.FactConflicts
                         SET ConflictStatus = 'Moot',
-                            ResolutionStatus = 'Moot',
                             ResolutionReason = 'Moot: incoming candidate rejected in favor of existing master file',
                             UpdatedAt = SYSUTCDATETIME()
                         WHERE ConflictId != @CurrentConflictId
@@ -2120,9 +2119,7 @@ async function resolveConflictDecisionTransaction({
                 UPDATE dbo.FactConflicts
                 SET SelectedFactId = @SelectedFactId,
                     ConflictStatus = @Status,
-                    ResolutionStatus = @Status,
                     ResolutionReason = @Reason,
-                    ResolutionNotes = @Reason,
                     ReviewedBy = @ReviewedBy,
                     ReviewedAt = SYSUTCDATETIME(),
                     UpdatedAt = SYSUTCDATETIME()
@@ -2346,8 +2343,8 @@ async function deleteDocumentFacts(documentId) {
             WHERE DocumentId = @DocumentId;
 
             DELETE FROM dbo.FactConflicts 
-            WHERE FactId1 IN (SELECT FactId FROM dbo.FinancialFacts WHERE DocumentId = @DocumentId)
-               OR FactId2 IN (SELECT FactId FROM dbo.FinancialFacts WHERE DocumentId = @DocumentId)
+            WHERE ExistingFactId IN (SELECT FactId FROM dbo.FinancialFacts WHERE DocumentId = @DocumentId)
+               OR IncomingFactId IN (SELECT FactId FROM dbo.FinancialFacts WHERE DocumentId = @DocumentId)
                OR SelectedFactId IN (SELECT FactId FROM dbo.FinancialFacts WHERE DocumentId = @DocumentId);
 
             DELETE FROM dbo.FinancialFacts WHERE DocumentId = @DocumentId;

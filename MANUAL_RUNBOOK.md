@@ -33,6 +33,12 @@ Finora AI is a sovereign financial fact extraction, conflict resolution, and con
 | `FINCHAT_MAX_TOKEN_REISSUES` | No | Max token reissue count before admin escalation (Default: `3`) |
 | `CONFLICT_MAX_HOLD_DAYS` | No | Max conflict hold duration before daily governance alert (Default: `14`) |
 | `ALLOWED_UPLOADER_EMAIL_DOMAINS` | No | Comma-separated list of permitted uploader email domains |
+| `DOCUMENT_QUEUE_CRON` | Yes | SharePoint queue processor timer schedule (6-field NCRONTAB or 5-field cron, e.g. `0 */30 * * * *`) |
+| `RECONCILER_CRON` | Yes | Fact & document reconciler timer schedule (e.g. `0 */15 * * * *`) |
+| `SHAREPOINT_SCAN_CRON` | Yes | SharePoint library scanner timer schedule (e.g. `0 0 0 1 * *`) |
+| `CONFLICT_REMINDERS_CRON` | Yes | Conflict 24h/48h reminder timer schedule (e.g. `0 0 9 * * *`) |
+| `CONFLICT_HOLD_ALERT_CRON` | Yes | Conflict max-hold alert timer schedule (e.g. `0 0 8 * * *`) |
+| `NOTIFICATION_OUTBOX_CRON` | Yes | Notification outbox retry timer schedule (e.g. `0 */5 * * * *`) |
 
 ---
 
@@ -65,6 +71,16 @@ If an ingestion job encounters persistent errors:
 2. Upon 5th dequeue (`dequeueCount >= 5`), the message is quarantined to the poison queue.
 3. `dbo.Documents.IngestionStatus` is set to `'Failed'`.
 4. Runbook action: Inspect error in `dbo.FactAudit`, remediate malformed document or network dependency, and re-enqueue via `durableQueue.enqueueIngestionJob({ documentId, ... })`.
+
+### Workflow 4: On-Demand SharePoint Queue Ingestion API
+To download and ingest all `Pending` items from the SharePoint queue (`DocumentIngestQueue_new`) immediately without waiting for the 30-minute `processDocumentQueue` timer:
+- Trigger `POST /api/sharepoint/ingest-queue` (requires function key `?code=<key>` or `x-functions-key` header in Azure):
+  - `POST /api/sharepoint/ingest-queue` — downloads and ingests all pending items synchronously (`200 OK` with per-item summary).
+  - `POST /api/sharepoint/ingest-queue?dryRun=true` — previews pending SharePoint items without locking or ingesting them.
+  - `POST /api/sharepoint/ingest-queue?maxItems=5` — caps the batch size to stay well under Azure's 230-second HTTP timeout.
+  - `POST /api/sharepoint/ingest-queue?itemId=<id>` — ingests a single queued SharePoint list item.
+  - `POST /api/sharepoint/ingest-queue?async=true` — starts the queue cycle in the background and returns `202 Accepted`.
+- Returns `409 Conflict` (`AlreadyRunning`) if the timer or another HTTP call is already executing a queue cycle on the instance.
 
 ---
 
