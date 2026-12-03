@@ -1,3 +1,4 @@
+const { resolveTimerSchedule } = require('../utils/config');
 const { app } = require('@azure/functions');
 const {
     processConflictReminders,
@@ -5,9 +6,13 @@ const {
     processNotificationOutbox
 } = require('../services/conflict-notifier');
 
-// 1. Conflict Reminders Timer (Hourly: sends 24h & 48h reminders for open conflicts)
+const conflictRemindersSchedule = resolveTimerSchedule('CONFLICT_REMINDERS_CRON');
+const conflictHoldAlertSchedule = resolveTimerSchedule('CONFLICT_HOLD_ALERT_CRON');
+const notificationOutboxSchedule = resolveTimerSchedule('NOTIFICATION_OUTBOX_CRON');
+
+// 1. Conflict Reminders Timer (Scheduled via CONFLICT_REMINDERS_CRON: sends 24h & 48h reminders for open conflicts)
 app.timer('conflictRemindersTimer', {
-    schedule: '0 0 */1 * * *',
+    schedule: conflictRemindersSchedule,
     handler: async (myTimer, context) => {
         context.log('[Timer] Starting Conflict Reminders Scan...');
         try {
@@ -23,7 +28,7 @@ app.timer('conflictRemindersTimer', {
 
 // 2. Conflict Max Hold Alert Timer (Daily at 8 AM: alerts admin if any conflict held >= 14 days)
 app.timer('conflictHoldAlertTimer', {
-    schedule: '0 0 8 * * *',
+    schedule: conflictHoldAlertSchedule,
     handler: async (myTimer, context) => {
         context.log('[Timer] Starting Conflict Hold Age Scan...');
         try {
@@ -39,7 +44,7 @@ app.timer('conflictHoldAlertTimer', {
 
 // 3. Notification Outbox Retry Timer (Every 5 minutes: retries failed notification emails up to 5 times)
 app.timer('notificationOutboxTimer', {
-    schedule: '0 */5 * * * *',
+    schedule: notificationOutboxSchedule,
     handler: async (myTimer, context) => {
         context.log('[Timer] Starting Notification Outbox dispatch...');
         try {
@@ -54,6 +59,8 @@ app.timer('notificationOutboxTimer', {
 });
 
 module.exports = {
-    // Exported for registration tests
+    conflictRemindersSchedule,
+    conflictHoldAlertSchedule,
+    notificationOutboxSchedule
 };
 

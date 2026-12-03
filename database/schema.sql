@@ -126,7 +126,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Documents')
 BEGIN
     CREATE TABLE dbo.Documents (
         DocumentId BIGINT IDENTITY(1,1) PRIMARY KEY,
-        LogicalDocumentId NVARCHAR(100) NULL,
+        LogicalDocumentId NVARCHAR(300) NULL,
         FileName NVARCHAR(260) NOT NULL,
         FileType NVARCHAR(20) NULL,
         DocumentType NVARCHAR(100) NULL,
@@ -141,9 +141,6 @@ BEGIN
         ReportingBasis NVARCHAR(50) NULL,
         ReportingScope NVARCHAR(50) NULL,
         AuthorityRank INT NULL FOREIGN KEY REFERENCES dbo.SourceAuthorityRanks(AuthorityRank),
-        AuthorityCategory NVARCHAR(100) NULL,
-        IsCurrent BIT NOT NULL DEFAULT 1,
-        SourceJson NVARCHAR(MAX) NULL,
         PreparedDate DATE NULL,
         ApprovalDate DATE NULL,
         AsOfDate DATE NULL,
@@ -213,9 +210,12 @@ BEGIN
         ExtractionConfidence DECIMAL(5,4) NULL,
         ValidationStatus NVARCHAR(30) NOT NULL DEFAULT 'Validated',
         MappingStatus NVARCHAR(30) NOT NULL DEFAULT 'Approved',
-        FactAsOfDate DATE NULL,
         FactIdentityHash CHAR(64) NULL,
         SourceLocationHash CHAR(64) NULL,
+        ValidationPolicyVersion NVARCHAR(50) NULL,
+        ValidationChecksJson NVARCHAR(MAX) NULL,
+        ReviewReasonsJson NVARCHAR(MAX) NULL,
+        ValidatedAt DATETIME2 NULL,
         CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         UpdatedAt DATETIME2 NULL,
         -- Backward-compatibility columns
@@ -251,7 +251,6 @@ BEGIN
         ReportingScope NVARCHAR(50) NULL,
         ConflictType NVARCHAR(100) NOT NULL DEFAULT 'ValueMismatch',
         ConflictStatus NVARCHAR(50) NOT NULL DEFAULT 'Potential',
-        RecordIdsJson NVARCHAR(MAX) NULL,
         ConflictDescription NVARCHAR(1000) NULL,
         DifferenceValue DECIMAL(28,8) NULL,
         DifferencePercentage DECIMAL(9,4) NULL,
@@ -263,12 +262,6 @@ BEGIN
         ReviewedAt DATETIME2 NULL,
         CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         UpdatedAt DATETIME2 NULL,
-        -- Backward-compatibility columns
-        FactId1 BIGINT NULL,
-        FactId2 BIGINT NULL,
-        ConflictReason NVARCHAR(1000) NULL,
-        ResolutionStatus NVARCHAR(30) NULL,
-        ResolutionNotes NVARCHAR(2000) NULL,
         -- Phase 4.4 Decision Token & Notification columns
         ExistingFactId BIGINT NULL FOREIGN KEY REFERENCES dbo.FinancialFacts(FactId),
         IncomingFactId BIGINT NULL FOREIGN KEY REFERENCES dbo.FinancialFacts(FactId),
@@ -279,7 +272,9 @@ BEGIN
         NotificationRetryCount INT NOT NULL DEFAULT 0,
         NotificationSentAt DATETIME2 NULL,
         NotificationRecipient NVARCHAR(255) NULL,
-        NotificationError NVARCHAR(MAX) NULL
+        NotificationError NVARCHAR(MAX) NULL,
+        Reminder24SentAt DATETIME2 NULL,
+        Reminder48SentAt DATETIME2 NULL
         -- ConflictStatus domain values: 'PendingApproval', 'PendingReview', 'Detected',
         -- 'Potential', 'Resolved', 'Rejected', 'Escalated', 'Moot'
     );

@@ -1,12 +1,14 @@
 // src/functions/sharepointScanner.js
 // Azure Functions Timer trigger (monthly) and HTTP manual trigger for SharePoint library scan (WP11).
+const { resolveTimerSchedule } = require('../utils/config');
 const { app } = require('@azure/functions');
 const { scanSharePointLibrary } = require('../services/sharepoint-scanner');
-require('../utils/config');
+
+const scanSchedule = resolveTimerSchedule('SHAREPOINT_SCAN_CRON');
 
 // 1. Monthly Timer Trigger (first day of every month at midnight)
 app.timer('sharepointMonthlyScan', {
-    schedule: process.env.SHAREPOINT_SCAN_CRON || '0 0 0 1 * *',
+    schedule: scanSchedule,
     handler: async (myTimer, context) => {
         context.log(`[SharePointScanner] Monthly library scan triggered at: ${new Date().toISOString()}`);
         try {
@@ -50,6 +52,6 @@ app.http('triggerSharepointScan', {
 });
 
 module.exports = {
-    scanSchedule: process.env.SHAREPOINT_SCAN_CRON || '0 0 0 1 * *'
+    scanSchedule
 };
 

@@ -1,85 +1,100 @@
 // conflict-notifier.js
 // Generates and dispatches conflict resolution email notifications with secure decision links.
 
-require('../utils/config');
-const { getDecisionUrls, generateDecisionToken, hashToken } = require('./conflict-token');
-const { generateBlobSasUrl } = require('./blob-storage');
-const { getPool } = require('./sql');
-const sql = require('mssql');
+require("../utils/config");
+const {
+  getDecisionUrls,
+  generateDecisionToken,
+  hashToken,
+} = require("./conflict-token");
+// File access URLs temporarily disabled in emails until Blob/SharePoint links are wired
+// const { generateBlobSasUrl } = require('./blob-storage');
+const { getPool } = require("./sql");
+const sql = require("mssql");
 
 let nodemailer = null;
 try {
-    nodemailer = require('nodemailer');
+  nodemailer = require("nodemailer");
 } catch {
-    nodemailer = null;
+  nodemailer = null;
 }
 
 function getDefaultMailClient() {
-    if (!nodemailer) return null;
-    const host = process.env.SMTP_HOST;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS ? process.env.SMTP_PASS.replace(/\s+/g, '') : null;
-    if (!host || !user || !pass) return null;
+  if (!nodemailer) return null;
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS
+    ? process.env.SMTP_PASS.replace(/\s+/g, "")
+    : null;
+  if (!host || !user || !pass) return null;
 
-    const port = parseInt(process.env.SMTP_PORT || '465', 10);
-    const secure = port === 465;
+  const port = parseInt(process.env.SMTP_PORT || "465", 10);
+  const secure = port === 465;
 
-    return nodemailer.createTransport({
-        host,
-        port,
-        secure,
-        auth: {
-            user,
-            pass
-        }
-    });
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: {
+      user,
+      pass,
+    },
+  });
 }
 
 function getMaxTokenReissues() {
-    return parseInt(process.env.FINCHAT_MAX_TOKEN_REISSUES || '3', 10);
+  return parseInt(process.env.FINCHAT_MAX_TOKEN_REISSUES || "3", 10);
 }
 
 function getMaxHoldDays() {
-    return parseInt(process.env.CONFLICT_MAX_HOLD_DAYS || '14', 10);
+  return parseInt(process.env.CONFLICT_MAX_HOLD_DAYS || "14", 10);
 }
 
 /**
  * Validates recipient against ALLOWED_UPLOADER_EMAIL_DOMAINS; falls back to FINCHAT_ADMIN_EMAIL.
  */
 function resolveAndValidateRecipient(candidateEmail) {
-    const raw = (
-        candidateEmail ||
-        process.env.FINCHAT_ADMIN_EMAIL ||
-        'finance-governance@contoso.com'
-    ).trim();
+  const raw = (
+    candidateEmail ||
+    process.env.FINCHAT_ADMIN_EMAIL ||
+    "finance-governance@contoso.com"
+  ).trim();
 
-    const allowedDomainsStr = process.env.ALLOWED_UPLOADER_EMAIL_DOMAINS;
-    if (allowedDomainsStr) {
-        const allowedDomains = allowedDomainsStr.split(',').map(d => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
-        const domain = (raw.split('@')[1] || '').toLowerCase();
-        if (allowedDomains.length > 0 && !allowedDomains.includes(domain)) {
-            const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com').trim();
-            console.warn(`[ConflictNotifier] Recipient "${raw}" domain "${domain}" not in ALLOWED_UPLOADER_EMAIL_DOMAINS. Falling back to admin "${adminEmail}".`);
-            return adminEmail;
-        }
+  const allowedDomainsStr = process.env.ALLOWED_UPLOADER_EMAIL_DOMAINS;
+  if (allowedDomainsStr) {
+    const allowedDomains = allowedDomainsStr
+      .split(",")
+      .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+      .filter(Boolean);
+    const domain = (raw.split("@")[1] || "").toLowerCase();
+    if (allowedDomains.length > 0 && !allowedDomains.includes(domain)) {
+      const adminEmail = (
+        process.env.FINCHAT_ADMIN_EMAIL || "finance-governance@contoso.com"
+      ).trim();
+      console.warn(
+        `[ConflictNotifier] Recipient "${raw}" domain "${domain}" not in ALLOWED_UPLOADER_EMAIL_DOMAINS. Falling back to admin "${adminEmail}".`,
+      );
+      return adminEmail;
     }
-    return raw;
+  }
+  return raw;
 }
 
 /**
  * Formats numeric values with proper comma grouping and currency.
  */
-function formatValue(value, currency = '', unit = '') {
-    if (value === null || value === undefined) return 'N/A';
-    const num = Number(value);
-    if (isNaN(num)) return String(value);
+function formatValue(value, currency = "", unit = "") {
+  if (value === null || value === undefined) return "N/A";
+  const num = Number(value);
+  if (isNaN(num)) return String(value);
 
-    const formattedNum = num.toLocaleString('en-US', {
-        maximumFractionDigits: 4
-    });
-    const currStr = currency ? ` ${currency}` : '';
-    const unitStr = unit && unit !== 'monetary' && unit !== currency ? ` (${unit})` : '';
-    return `${formattedNum}${currStr}${unitStr}`;
+  const formattedNum = num.toLocaleString("en-US", {
+    maximumFractionDigits: 4,
+  });
+  const currStr = currency ? ` ${currency}` : "";
+  const unitStr =
+    unit && unit !== "monetary" && unit !== currency ? ` (${unit})` : "";
+  return `${formattedNum}${currStr}${unitStr}`;
 }
 
 /**
@@ -92,34 +107,59 @@ function formatValue(value, currency = '', unit = '') {
  * @returns {{ subject: string, textBody: string, htmlBody: string }}
  */
 function formatConflictEmailNotification({ conflict, token, baseUrl = null }) {
-    const metric = conflict.metric || conflict.Metric || 'Financial Metric';
-    const entity = conflict.entity || conflict.Entity || 'Organization';
-    const period = conflict.periodLabel || conflict.PeriodLabel || conflict.Period || 'Current Period';
-    const basis = conflict.reportingBasis || conflict.ReportingBasis || 'Actual';
+  const metric = conflict.metric || conflict.Metric || "Financial Metric";
+  const entity = conflict.entity || conflict.Entity || "Organization";
+  const period =
+    conflict.periodLabel ||
+    conflict.PeriodLabel ||
+    conflict.Period ||
+    "Current Period";
+  const basis = conflict.reportingBasis || conflict.ReportingBasis || "Actual";
 
-    const incomingFile = conflict.incomingFileName || conflict.IncomingFileName || conflict.sourceFileName || 'Incoming Document';
-    const existingFile = conflict.existingFileName || conflict.ExistingFileName || 'Existing Master Document';
+  const incomingFile =
+    conflict.incomingFileName ||
+    conflict.IncomingFileName ||
+    conflict.sourceFileName ||
+    "Incoming Document";
+  const existingFile =
+    conflict.existingFileName ||
+    conflict.ExistingFileName ||
+    "Existing Master Document";
 
-    const incomingValue = formatValue(
-        conflict.incomingValue ?? conflict.IncomingValue ?? conflict.numericValue ?? conflict.diffValue,
-        conflict.currency || conflict.Currency,
-        conflict.unit || conflict.Unit
-    );
-    const existingValue = formatValue(
-        conflict.existingValue ?? conflict.ExistingValue,
-        conflict.currency || conflict.Currency,
-        conflict.unit || conflict.Unit
-    );
+  const incomingValue = formatValue(
+    conflict.incomingValue ??
+      conflict.IncomingValue ??
+      conflict.numericValue ??
+      conflict.diffValue,
+    conflict.currency || conflict.Currency,
+    conflict.unit || conflict.Unit,
+  );
+  const existingValue = formatValue(
+    conflict.existingValue ?? conflict.ExistingValue,
+    conflict.currency || conflict.Currency,
+    conflict.unit || conflict.Unit,
+  );
 
-    const incomingAuthority = conflict.incomingAuthority || conflict.IncomingAuthority || 'Preliminary / Uploaded';
-    const existingAuthority = conflict.existingAuthority || conflict.ExistingAuthority || 'Approved Master';
-    const incomingRank = conflict.incomingAuthorityRank ?? conflict.IncomingAuthorityRank ?? 'N/A';
-    const existingRank = conflict.existingAuthorityRank ?? conflict.ExistingAuthorityRank ?? 'N/A';
+  const incomingAuthority =
+    conflict.incomingAuthority ||
+    conflict.IncomingAuthority ||
+    "Preliminary / Uploaded";
+  const existingAuthority =
+    conflict.existingAuthority ||
+    conflict.ExistingAuthority ||
+    "Approved Master";
+  const incomingRank =
+    conflict.incomingAuthorityRank ?? conflict.IncomingAuthorityRank ?? "N/A";
+  const existingRank =
+    conflict.existingAuthorityRank ?? conflict.ExistingAuthorityRank ?? "N/A";
 
-    const conflictId = conflict.conflictId || conflict.ConflictId || 'N/A';
-    const { keepExistingUrl, acceptIncomingUrl } = getDecisionUrls(token, baseUrl);
+  const conflictId = conflict.conflictId || conflict.ConflictId || "N/A";
+  const { keepExistingUrl, acceptIncomingUrl } = getDecisionUrls(
+    token,
+    baseUrl,
+  );
 
-    // WP7 Dual Links: SharePoint Web URL + Read-Only Blob SAS URL
+  /* WP7 Dual Links (temporarily disabled in emails until real SharePoint/Blob URLs are wired):
     const sharePointWebUrl = conflict.sharePointWebUrl || conflict.sharepointUrl || conflict.existingWebUrl || conflict.sourceUrl || 'https://contoso.sharepoint.com/finance/reports';
     let blobSasUrl = conflict.blobSasUrl || null;
     if (!blobSasUrl) {
@@ -132,10 +172,11 @@ function formatConflictEmailNotification({ conflict, token, baseUrl = null }) {
             blobSasUrl = 'https://finchatstorage.blob.core.windows.net/finchat-documents/preview';
         }
     }
+    */
 
-    const subject = `Action Required: Financial Fact Conflict – ${metric} – ${period} (${entity})`;
+  const subject = `Action Required: Financial Fact Conflict – ${metric} – ${period} (${entity})`;
 
-    const textBody = `
+  const textBody = `
 FINANCIAL FACT CONFLICT NOTIFICATION
 ==================================================
 Conflict ID: ${conflictId}
@@ -158,13 +199,6 @@ INCOMING CANDIDATE FACT:
 Document:    ${incomingFile}
 Value:       ${incomingValue}
 Authority:   ${incomingAuthority} (Priority Rank: ${incomingRank})
-
-DOCUMENT SOURCE ACCESS (DUAL LINKS):
---------------------------------------------------
-* SharePoint Web Portal:
-  ${sharePointWebUrl}
-* Secure Blob Storage Read-Only View (72h Expiry):
-  ${blobSasUrl}
 
 FIGURES LOST DISCLOSURE:
 --------------------------------------------------
@@ -190,7 +224,7 @@ Authority ranks are provided for guidance only and do NOT automatically determin
 ==================================================
 `;
 
-    const htmlBody = `
+  const htmlBody = `
 <!DOCTYPE html>
 <html>
 <head>
@@ -247,12 +281,6 @@ Authority ranks are provided for guidance only and do NOT automatically determin
       </tr>
     </table>
 
-    <div style="margin: 16px 0; padding: 12px; background: #e8f0fe; border-radius: 4px; font-size: 12px;">
-      <strong>Document Access:</strong>
-      <div style="margin-top: 4px;">&bull; <a href="${sharePointWebUrl}" target="_blank">View on SharePoint Web</a></div>
-      <div style="margin-top: 4px;">&bull; <a href="${blobSasUrl}" target="_blank">View Read-Only Blob (72h Access)</a></div>
-    </div>
-
     <div style="margin: 16px 0; padding: 12px; background: #fce8e6; border: 1px solid #fad2cf; border-radius: 4px; font-size: 12px; color: #c5221f;">
       <strong>Figures Lost Disclosure:</strong>
       <div style="margin-top: 4px;">&bull; <em>Option A (Retain Existing):</em> Incoming candidate figure [${incomingFile}: ${incomingValue}] will be rejected.</div>
@@ -273,7 +301,7 @@ Authority ranks are provided for guidance only and do NOT automatically determin
 </html>
 `;
 
-    return { subject, textBody, htmlBody };
+  return { subject, textBody, htmlBody };
 }
 
 /**
@@ -289,72 +317,93 @@ Authority ranks are provided for guidance only and do NOT automatically determin
  * @returns {Promise<{ success: boolean, recipient: string, sentAt: string, error?: string }>}
  */
 async function sendConflictNotification({
+  conflict,
+  token,
+  recipientEmail,
+  mailClient = null,
+  baseUrl = null,
+}) {
+  const candidateRecipient =
+    recipientEmail ||
+    conflict.modifiedUserEmail ||
+    conflict.ModifiedByUserEmail ||
+    conflict.ModifiedByEmail ||
+    conflict.CreatedByUserEmail ||
+    conflict.CreatedByEmail ||
+    process.env.FINCHAT_ADMIN_EMAIL ||
+    "finance-governance@contoso.com";
+  const recipient = resolveAndValidateRecipient(candidateRecipient);
+  const sender = (
+    process.env.CONFLICT_MAILBOX_SENDER ||
+    process.env.SMTP_USER ||
+    "finchat-notifications@contoso.com"
+  ).trim();
+
+  const formatted = formatConflictEmailNotification({
     conflict,
     token,
-    recipientEmail,
-    mailClient = null,
-    baseUrl = null
-}) {
-    const candidateRecipient = (
-        recipientEmail ||
-        conflict.modifiedUserEmail ||
-        conflict.ModifiedByUserEmail ||
-        conflict.ModifiedByEmail ||
-        conflict.CreatedByUserEmail ||
-        conflict.CreatedByEmail ||
-        process.env.FINCHAT_ADMIN_EMAIL ||
-        'finance-governance@contoso.com'
-    );
-    const recipient = resolveAndValidateRecipient(candidateRecipient);
-    const sender = (process.env.CONFLICT_MAILBOX_SENDER || process.env.SMTP_USER || 'finchat-notifications@contoso.com').trim();
+    baseUrl,
+  });
+  const conflictId = conflict.conflictId || conflict.ConflictId;
 
-    const formatted = formatConflictEmailNotification({ conflict, token, baseUrl });
-    const conflictId = conflict.conflictId || conflict.ConflictId;
+  let success = false;
+  let errorMessage = null;
+  const sentAt = new Date().toISOString();
 
-    let success = false;
-    let errorMessage = null;
-    const sentAt = new Date().toISOString();
-
-    try {
-        const activeMailClient = mailClient || getDefaultMailClient();
-        if (activeMailClient && typeof activeMailClient.sendMail === 'function') {
-            await activeMailClient.sendMail({
-                from: sender,
-                to: recipient,
-                subject: formatted.subject,
-                text: formatted.textBody,
-                html: formatted.htmlBody
-            });
-            success = true;
-            console.log(`[ConflictNotifier] Dispatched notification for conflict #${conflictId} to ${recipient} via SMTP`);
-        } else if (process.env.SENDGRID_API_KEY) {
-            // Placeholder for production SendGrid integration
-            console.log(`[ConflictNotifier] Dispatched notification for conflict #${conflictId} to ${recipient} via SendGrid`);
-            success = true;
-        } else if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-            // SMTP is explicitly configured in environment, so missing nodemailer is a real failure
-            throw new Error('SMTP is configured (SMTP_HOST/SMTP_USER/SMTP_PASS) but nodemailer package is not installed. Run "npm install nodemailer".');
-        } else {
-            // Default delivery simulator ONLY when no mail transport / SMTP is configured (tests/dev)
-            console.log(`[ConflictNotifier] Logged notification dispatch for conflict #${conflictId} to ${recipient} (no SMTP configured)`);
-            success = true;
-        }
-    } catch (err) {
-        success = false;
-        errorMessage = err.message;
-        console.error(`[ConflictNotifier] Failed to send notification to ${recipient}: ${err.message}`);
+  try {
+    const activeMailClient = mailClient || getDefaultMailClient();
+    if (activeMailClient && typeof activeMailClient.sendMail === "function") {
+      await activeMailClient.sendMail({
+        from: sender,
+        to: recipient,
+        subject: formatted.subject,
+        text: formatted.textBody,
+        html: formatted.htmlBody,
+      });
+      success = true;
+      console.log(
+        `[ConflictNotifier] Dispatched notification for conflict #${conflictId} to ${recipient} via SMTP`,
+      );
+    } else if (process.env.SENDGRID_API_KEY) {
+      // Placeholder for production SendGrid integration
+      console.log(
+        `[ConflictNotifier] Dispatched notification for conflict #${conflictId} to ${recipient} via SendGrid`,
+      );
+      success = true;
+    } else if (
+      process.env.SMTP_HOST &&
+      process.env.SMTP_USER &&
+      process.env.SMTP_PASS
+    ) {
+      // SMTP is explicitly configured in environment, so missing nodemailer is a real failure
+      throw new Error(
+        'SMTP is configured (SMTP_HOST/SMTP_USER/SMTP_PASS) but nodemailer package is not installed. Run "npm install nodemailer".',
+      );
+    } else {
+      // Default delivery simulator ONLY when no mail transport / SMTP is configured (tests/dev)
+      console.log(
+        `[ConflictNotifier] Logged notification dispatch for conflict #${conflictId} to ${recipient} (no SMTP configured)`,
+      );
+      success = true;
     }
+  } catch (err) {
+    success = false;
+    errorMessage = err.message;
+    console.error(
+      `[ConflictNotifier] Failed to send notification to ${recipient}: ${err.message}`,
+    );
+  }
 
-    // Update dbo.FactConflicts notification audit state
-    if (conflictId) {
-        try {
-            const p = await getPool();
-            await p.request()
-                .input('ConflictId', sql.BigInt, Number(conflictId))
-                .input('Status', sql.NVarChar(50), success ? 'Sent' : 'PendingRetry')
-                .input('Recipient', sql.NVarChar(255), recipient)
-                .input('Error', sql.NVarChar(sql.MAX), errorMessage)
-                .query(`
+  // Update dbo.FactConflicts notification audit state
+  if (conflictId) {
+    try {
+      const p = await getPool();
+      await p
+        .request()
+        .input("ConflictId", sql.BigInt, Number(conflictId))
+        .input("Status", sql.NVarChar(50), success ? "Sent" : "PendingRetry")
+        .input("Recipient", sql.NVarChar(255), recipient)
+        .input("Error", sql.NVarChar(sql.MAX), errorMessage).query(`
                     UPDATE dbo.FactConflicts
                     SET NotificationStatus = @Status,
                         NotificationSentAt = CASE WHEN @Status = 'Sent' THEN SYSUTCDATETIME() ELSE NotificationSentAt END,
@@ -363,17 +412,19 @@ async function sendConflictNotification({
                         UpdatedAt = SYSUTCDATETIME()
                     WHERE ConflictId = @ConflictId
                 `);
-        } catch (dbErr) {
-            console.warn(`[ConflictNotifier] Failed to update FactConflicts notification status: ${dbErr.message}`);
-        }
+    } catch (dbErr) {
+      console.warn(
+        `[ConflictNotifier] Failed to update FactConflicts notification status: ${dbErr.message}`,
+      );
     }
+  }
 
-    return {
-        success,
-        recipient,
-        sentAt,
-        error: errorMessage
-    };
+  return {
+    success,
+    recipient,
+    sentAt,
+    error: errorMessage,
+  };
 }
 
 /**
@@ -382,44 +433,53 @@ async function sendConflictNotification({
  * INVARIANT: ConflictHold is NEVER released by token reissue.
  */
 async function reissueDecisionToken({ conflictId, baseUrl = null }) {
-    if (!conflictId) {
-        throw new Error('conflictId is required to reissue decision token');
-    }
+  if (!conflictId) {
+    throw new Error("conflictId is required to reissue decision token");
+  }
 
-    const p = await getPool();
-    const res = await p.request()
-        .input('ConflictId', sql.BigInt, Number(conflictId))
-        .query('SELECT * FROM dbo.FactConflicts WHERE ConflictId = @ConflictId');
+  const p = await getPool();
+  const res = await p
+    .request()
+    .input("ConflictId", sql.BigInt, Number(conflictId))
+    .query("SELECT * FROM dbo.FactConflicts WHERE ConflictId = @ConflictId");
 
-    const conflict = res.recordset && res.recordset[0];
-    if (!conflict) {
-        throw new Error(`Conflict #${conflictId} not found.`);
-    }
+  const conflict = res.recordset && res.recordset[0];
+  if (!conflict) {
+    throw new Error(`Conflict #${conflictId} not found.`);
+  }
 
-    if (['Resolved', 'Moot'].includes(conflict.ConflictStatus)) {
-        throw new Error(`Conflict #${conflictId} is already ${conflict.ConflictStatus}; tokens cannot be reissued.`);
-    }
+  if (["Resolved", "Moot"].includes(conflict.ConflictStatus)) {
+    throw new Error(
+      `Conflict #${conflictId} is already ${conflict.ConflictStatus}; tokens cannot be reissued.`,
+    );
+  }
 
-    const maxReissues = getMaxTokenReissues();
-    const currentReissueCount = conflict.ReissueCount || 0;
+  const maxReissues = getMaxTokenReissues();
+  const currentReissueCount = conflict.ReissueCount || 0;
 
-    if (currentReissueCount >= maxReissues) {
-        // Escalate to governance administrator
-        const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com').trim();
-        const adminToken = generateDecisionToken({
-            conflictId,
-            recipientEmail: adminEmail,
-            ttlHours: 72
-        });
-        const adminTokenHash = hashToken(adminToken);
-        const adminUrls = getDecisionUrls(adminToken, baseUrl);
+  if (currentReissueCount >= maxReissues) {
+    // Escalate to governance administrator
+    const adminEmail = (
+      process.env.FINCHAT_ADMIN_EMAIL || "finance-governance@contoso.com"
+    ).trim();
+    const adminToken = generateDecisionToken({
+      conflictId,
+      recipientEmail: adminEmail,
+      ttlHours: 72,
+    });
+    const adminTokenHash = hashToken(adminToken);
+    const adminUrls = getDecisionUrls(adminToken, baseUrl);
 
-        await p.request()
-            .input('ConflictId', sql.BigInt, Number(conflictId))
-            .input('TokenHash', sql.NVarChar(128), adminTokenHash)
-            .input('ExpiresAt', sql.DateTime2, new Date(Date.now() + 72 * 3600 * 1000))
-            .input('AdminEmail', sql.NVarChar(255), adminEmail)
-            .query(`
+    await p
+      .request()
+      .input("ConflictId", sql.BigInt, Number(conflictId))
+      .input("TokenHash", sql.NVarChar(128), adminTokenHash)
+      .input(
+        "ExpiresAt",
+        sql.DateTime2,
+        new Date(Date.now() + 72 * 3600 * 1000),
+      )
+      .input("AdminEmail", sql.NVarChar(255), adminEmail).query(`
                 UPDATE dbo.FactConflicts
                 SET ConflictStatus = 'Escalated',
                     DecisionTokenHash = @TokenHash,
@@ -429,33 +489,36 @@ async function reissueDecisionToken({ conflictId, baseUrl = null }) {
                 WHERE ConflictId = @ConflictId
             `);
 
-        return {
-            status: 'Escalated',
-            reissued: false,
-            reissueCount: currentReissueCount,
-            adminRecipient: adminEmail,
-            adminDecisionUrls: adminUrls,
-            message: `Conflict #${conflictId} has reached maximum reissues (${maxReissues}) and was escalated to admin (${adminEmail}).`
-        };
-    }
+    return {
+      status: "Escalated",
+      reissued: false,
+      reissueCount: currentReissueCount,
+      adminRecipient: adminEmail,
+      adminDecisionUrls: adminUrls,
+      message: `Conflict #${conflictId} has reached maximum reissues (${maxReissues}) and was escalated to admin (${adminEmail}).`,
+    };
+  }
 
-    // Reissue new cryptographic single-use token to uploader
-    const newCount = currentReissueCount + 1;
-    const recipient = conflict.NotificationRecipient || process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com';
-    const newToken = generateDecisionToken({
-        conflictId,
-        recipientEmail: recipient,
-        ttlHours: 72
-    });
-    const newTokenHash = hashToken(newToken);
-    const expiresAt = new Date(Date.now() + 72 * 3600 * 1000);
+  // Reissue new cryptographic single-use token to uploader
+  const newCount = currentReissueCount + 1;
+  const recipient =
+    conflict.NotificationRecipient ||
+    process.env.FINCHAT_ADMIN_EMAIL ||
+    "finance-governance@contoso.com";
+  const newToken = generateDecisionToken({
+    conflictId,
+    recipientEmail: recipient,
+    ttlHours: 72,
+  });
+  const newTokenHash = hashToken(newToken);
+  const expiresAt = new Date(Date.now() + 72 * 3600 * 1000);
 
-    await p.request()
-        .input('ConflictId', sql.BigInt, Number(conflictId))
-        .input('TokenHash', sql.NVarChar(128), newTokenHash)
-        .input('ExpiresAt', sql.DateTime2, expiresAt)
-        .input('NewCount', sql.Int, newCount)
-        .query(`
+  await p
+    .request()
+    .input("ConflictId", sql.BigInt, Number(conflictId))
+    .input("TokenHash", sql.NVarChar(128), newTokenHash)
+    .input("ExpiresAt", sql.DateTime2, expiresAt)
+    .input("NewCount", sql.Int, newCount).query(`
             UPDATE dbo.FactConflicts
             SET DecisionTokenHash = @TokenHash,
                 TokenExpiresAt = @ExpiresAt,
@@ -465,91 +528,106 @@ async function reissueDecisionToken({ conflictId, baseUrl = null }) {
             WHERE ConflictId = @ConflictId
         `);
 
-    return {
-        status: 'Reissued',
-        reissued: true,
-        reissueCount: newCount,
-        maxReissues,
-        token: newToken,
-        expiresAt: expiresAt.toISOString(),
-        decisionUrls: getDecisionUrls(newToken, baseUrl)
-    };
+  return {
+    status: "Reissued",
+    reissued: true,
+    reissueCount: newCount,
+    maxReissues,
+    token: newToken,
+    expiresAt: expiresAt.toISOString(),
+    decisionUrls: getDecisionUrls(newToken, baseUrl),
+  };
 }
 
 /**
  * Evaluates active conflicts and dispatches 24h and 48h reminder emails.
  * INVARIANT: ConflictHold is NEVER released by reminder dispatches.
  */
-async function processConflictReminders({ baseUrl = null, mailClient = null } = {}) {
-    const p = await getPool();
-    const res = await p.request().query(`
+async function processConflictReminders({
+  baseUrl = null,
+  mailClient = null,
+} = {}) {
+  const p = await getPool();
+  const res = await p.request().query(`
         SELECT * FROM dbo.FactConflicts
         WHERE ConflictStatus IN ('Potential', 'Detected', 'PendingApproval', 'PendingReview')
     `);
 
-    const activeConflicts = res.recordset || [];
-    let reminders24Sent = 0;
-    let reminders48Sent = 0;
-    const now = Date.now();
+  const activeConflicts = res.recordset || [];
+  let reminders24Sent = 0;
+  let reminders48Sent = 0;
+  const now = Date.now();
 
-    for (const c of activeConflicts) {
-        const detectedTime = new Date(c.DetectedAt || c.CreatedAt).getTime();
-        if (isNaN(detectedTime)) continue;
+  for (const c of activeConflicts) {
+    const detectedTime = new Date(c.DetectedAt || c.CreatedAt).getTime();
+    if (isNaN(detectedTime)) continue;
 
-        const ageHours = (now - detectedTime) / (3600 * 1000);
+    const ageHours = (now - detectedTime) / (3600 * 1000);
 
-        if (ageHours >= 48 && !c.Reminder48SentAt) {
-            // Dispatch 48h Final Reminder
-            try {
-                const token = generateDecisionToken({
-                    conflictId: c.ConflictId,
-                    recipientEmail: c.NotificationRecipient || 'finance-governance@contoso.com',
-                    ttlHours: 24
-                });
-                await sendConflictNotification({
-                    conflict: { ...c, reminderType: '48h_final' },
-                    token,
-                    recipientEmail: c.NotificationRecipient,
-                    mailClient,
-                    baseUrl
-                });
-                await p.request()
-                    .input('ConflictId', sql.BigInt, c.ConflictId)
-                    .query(`UPDATE dbo.FactConflicts SET Reminder48SentAt = SYSUTCDATETIME() WHERE ConflictId = @ConflictId`);
-                reminders48Sent++;
-            } catch (err) {
-                console.error(`[ConflictNotifier] Failed 48h reminder for conflict #${c.ConflictId}: ${err.message}`);
-            }
-        } else if (ageHours >= 24 && ageHours < 48 && !c.Reminder24SentAt) {
-            // Dispatch 24h Reminder
-            try {
-                const token = generateDecisionToken({
-                    conflictId: c.ConflictId,
-                    recipientEmail: c.NotificationRecipient || 'finance-governance@contoso.com',
-                    ttlHours: 48
-                });
-                await sendConflictNotification({
-                    conflict: { ...c, reminderType: '24h' },
-                    token,
-                    recipientEmail: c.NotificationRecipient,
-                    mailClient,
-                    baseUrl
-                });
-                await p.request()
-                    .input('ConflictId', sql.BigInt, c.ConflictId)
-                    .query(`UPDATE dbo.FactConflicts SET Reminder24SentAt = SYSUTCDATETIME() WHERE ConflictId = @ConflictId`);
-                reminders24Sent++;
-            } catch (err) {
-                console.error(`[ConflictNotifier] Failed 24h reminder for conflict #${c.ConflictId}: ${err.message}`);
-            }
-        }
+    if (ageHours >= 48 && !c.Reminder48SentAt) {
+      // Dispatch 48h Final Reminder
+      try {
+        const token = generateDecisionToken({
+          conflictId: c.ConflictId,
+          recipientEmail:
+            c.NotificationRecipient || "finance-governance@contoso.com",
+          ttlHours: 24,
+        });
+        await sendConflictNotification({
+          conflict: { ...c, reminderType: "48h_final" },
+          token,
+          recipientEmail: c.NotificationRecipient,
+          mailClient,
+          baseUrl,
+        });
+        await p
+          .request()
+          .input("ConflictId", sql.BigInt, c.ConflictId)
+          .query(
+            `UPDATE dbo.FactConflicts SET Reminder48SentAt = SYSUTCDATETIME() WHERE ConflictId = @ConflictId`,
+          );
+        reminders48Sent++;
+      } catch (err) {
+        console.error(
+          `[ConflictNotifier] Failed 48h reminder for conflict #${c.ConflictId}: ${err.message}`,
+        );
+      }
+    } else if (ageHours >= 24 && ageHours < 48 && !c.Reminder24SentAt) {
+      // Dispatch 24h Reminder
+      try {
+        const token = generateDecisionToken({
+          conflictId: c.ConflictId,
+          recipientEmail:
+            c.NotificationRecipient || "finance-governance@contoso.com",
+          ttlHours: 48,
+        });
+        await sendConflictNotification({
+          conflict: { ...c, reminderType: "24h" },
+          token,
+          recipientEmail: c.NotificationRecipient,
+          mailClient,
+          baseUrl,
+        });
+        await p
+          .request()
+          .input("ConflictId", sql.BigInt, c.ConflictId)
+          .query(
+            `UPDATE dbo.FactConflicts SET Reminder24SentAt = SYSUTCDATETIME() WHERE ConflictId = @ConflictId`,
+          );
+        reminders24Sent++;
+      } catch (err) {
+        console.error(
+          `[ConflictNotifier] Failed 24h reminder for conflict #${c.ConflictId}: ${err.message}`,
+        );
+      }
     }
+  }
 
-    return {
-        totalEvaluated: activeConflicts.length,
-        reminders24Sent,
-        reminders48Sent
-    };
+  return {
+    totalEvaluated: activeConflicts.length,
+    reminders24Sent,
+    reminders48Sent,
+  };
 }
 
 /**
@@ -557,106 +635,124 @@ async function processConflictReminders({ baseUrl = null, mailClient = null } = 
  * INVARIANT: ConflictHold is NEVER released by max hold alerts.
  */
 async function checkMaxHoldAlerts({ mailClient = null } = {}) {
-    const p = await getPool();
-    const maxHoldDays = getMaxHoldDays();
+  const p = await getPool();
+  const maxHoldDays = getMaxHoldDays();
 
-    const res = await p.request()
-        .input('MaxHoldDays', sql.Int, maxHoldDays)
-        .query(`
+  const res = await p.request().input("MaxHoldDays", sql.Int, maxHoldDays)
+    .query(`
             SELECT * FROM dbo.FactConflicts
             WHERE ConflictStatus NOT IN ('Resolved', 'Moot')
               AND DATEDIFF(day, DetectedAt, SYSUTCDATETIME()) >= @MaxHoldDays
         `);
 
-    const overdueConflicts = res.recordset || [];
-    const alerts = [];
+  const overdueConflicts = res.recordset || [];
+  const alerts = [];
 
-    for (const c of overdueConflicts) {
-        const adminEmail = (process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com').trim();
-        const alertMsg = `GOVERNANCE ALERT: Conflict #${c.ConflictId} has been held for >= ${maxHoldDays} days without resolution.`;
-        console.warn(`[ConflictNotifier] ${alertMsg}`);
+  for (const c of overdueConflicts) {
+    const adminEmail = (
+      process.env.FINCHAT_ADMIN_EMAIL || "finance-governance@contoso.com"
+    ).trim();
+    const alertMsg = `GOVERNANCE ALERT: Conflict #${c.ConflictId} has been held for >= ${maxHoldDays} days without resolution.`;
+    console.warn(`[ConflictNotifier] ${alertMsg}`);
 
-        const activeMailClient = mailClient || getDefaultMailClient();
-        if (activeMailClient && typeof activeMailClient.sendMail === 'function') {
-            await activeMailClient.sendMail({
-                from: process.env.CONFLICT_MAILBOX_SENDER || 'finchat-notifications@contoso.com',
-                to: adminEmail,
-                subject: `GOVERNANCE ALERT: Conflict #${c.ConflictId} Hold Exceeded ${maxHoldDays} Days`,
-                text: alertMsg
-            }).catch(() => null);
-        }
-
-        alerts.push({
-            conflictId: c.ConflictId,
-            status: c.ConflictStatus,
-            alertMsg
-        });
+    const activeMailClient = mailClient || getDefaultMailClient();
+    if (activeMailClient && typeof activeMailClient.sendMail === "function") {
+      await activeMailClient
+        .sendMail({
+          from:
+            process.env.CONFLICT_MAILBOX_SENDER ||
+            "finchat-notifications@contoso.com",
+          to: adminEmail,
+          subject: `GOVERNANCE ALERT: Conflict #${c.ConflictId} Hold Exceeded ${maxHoldDays} Days`,
+          text: alertMsg,
+        })
+        .catch(() => null);
     }
 
-    return alerts;
+    alerts.push({
+      conflictId: c.ConflictId,
+      status: c.ConflictStatus,
+      alertMsg,
+    });
+  }
+
+  return alerts;
 }
 
 /**
  * Processes email notification outbox with PendingRetry status and exponential backoff capped at 5.
  * INVARIANT: ConflictHold is NEVER released by outbox processing.
  */
-async function processNotificationOutbox({ mailClient = null, maxRetries = 5 } = {}) {
-    const p = await getPool();
-    const res = await p.request().query(`
+async function processNotificationOutbox({
+  mailClient = null,
+  maxRetries = 5,
+} = {}) {
+  const p = await getPool();
+  const res = await p.request().query(`
         SELECT * FROM dbo.FactConflicts
         WHERE NotificationStatus IN ('Pending', 'PendingRetry')
     `);
 
-    const queue = res.recordset || [];
-    let succeeded = 0;
-    let retried = 0;
-    let permanentlyFailed = 0;
+  const queue = res.recordset || [];
+  let succeeded = 0;
+  let retried = 0;
+  let permanentlyFailed = 0;
 
-    for (const c of queue) {
-        const retryCount = c.NotificationRetryCount || 0;
+  for (const c of queue) {
+    const retryCount = c.NotificationRetryCount || 0;
 
-        if (retryCount >= maxRetries) {
-            // Cap at 5 retries -> mark as FailedPermanent
-            await p.request()
-                .input('ConflictId', sql.BigInt, c.ConflictId)
-                .input('Error', sql.NVarChar(sql.MAX), `Maximum notification retries (${maxRetries}) exceeded. Manual intervention required.`)
-                .query(`
+    if (retryCount >= maxRetries) {
+      // Cap at 5 retries -> mark as FailedPermanent
+      await p
+        .request()
+        .input("ConflictId", sql.BigInt, c.ConflictId)
+        .input(
+          "Error",
+          sql.NVarChar(sql.MAX),
+          `Maximum notification retries (${maxRetries}) exceeded. Manual intervention required.`,
+        ).query(`
                     UPDATE dbo.FactConflicts
                     SET NotificationStatus = 'FailedPermanent',
                         NotificationError = @Error,
                         UpdatedAt = SYSUTCDATETIME()
                     WHERE ConflictId = @ConflictId
                 `);
-            permanentlyFailed++;
-            continue;
-        }
+      permanentlyFailed++;
+      continue;
+    }
 
-        // Attempt notification dispatch
-        const token = generateDecisionToken({
-            conflictId: c.ConflictId,
-            recipientEmail: c.NotificationRecipient || 'finance-governance@contoso.com',
-            ttlHours: 72
-        });
+    // Attempt notification dispatch
+    const token = generateDecisionToken({
+      conflictId: c.ConflictId,
+      recipientEmail:
+        c.NotificationRecipient || "finance-governance@contoso.com",
+      ttlHours: 72,
+    });
 
-        const sendResult = await sendConflictNotification({
-            conflict: c,
-            token,
-            recipientEmail: c.NotificationRecipient,
-            mailClient
-        });
+    const sendResult = await sendConflictNotification({
+      conflict: c,
+      token,
+      recipientEmail: c.NotificationRecipient,
+      mailClient,
+    });
 
-        if (sendResult.success) {
-            succeeded++;
-        } else {
-            // Notification failed: increment retry count and set PendingRetry
-            const nextRetryCount = retryCount + 1;
-            const newStatus = nextRetryCount >= maxRetries ? 'FailedPermanent' : 'PendingRetry';
-            await p.request()
-                .input('ConflictId', sql.BigInt, c.ConflictId)
-                .input('NewStatus', sql.NVarChar(50), newStatus)
-                .input('NewCount', sql.Int, nextRetryCount)
-                .input('Error', sql.NVarChar(sql.MAX), sendResult.error || 'Dispatch failure')
-                .query(`
+    if (sendResult.success) {
+      succeeded++;
+    } else {
+      // Notification failed: increment retry count and set PendingRetry
+      const nextRetryCount = retryCount + 1;
+      const newStatus =
+        nextRetryCount >= maxRetries ? "FailedPermanent" : "PendingRetry";
+      await p
+        .request()
+        .input("ConflictId", sql.BigInt, c.ConflictId)
+        .input("NewStatus", sql.NVarChar(50), newStatus)
+        .input("NewCount", sql.Int, nextRetryCount)
+        .input(
+          "Error",
+          sql.NVarChar(sql.MAX),
+          sendResult.error || "Dispatch failure",
+        ).query(`
                     UPDATE dbo.FactConflicts
                     SET NotificationStatus = @NewStatus,
                         NotificationRetryCount = @NewCount,
@@ -665,32 +761,31 @@ async function processNotificationOutbox({ mailClient = null, maxRetries = 5 } =
                     WHERE ConflictId = @ConflictId
                 `);
 
-            if (newStatus === 'FailedPermanent') {
-                permanentlyFailed++;
-            } else {
-                retried++;
-            }
-        }
+      if (newStatus === "FailedPermanent") {
+        permanentlyFailed++;
+      } else {
+        retried++;
+      }
     }
+  }
 
-    return {
-        processed: queue.length,
-        succeeded,
-        retried,
-        permanentlyFailed
-    };
+  return {
+    processed: queue.length,
+    succeeded,
+    retried,
+    permanentlyFailed,
+  };
 }
 
 module.exports = {
-    formatConflictEmailNotification,
-    sendConflictNotification,
-    resolveAndValidateRecipient,
-    formatValue,
-    getMaxTokenReissues,
-    getMaxHoldDays,
-    reissueDecisionToken,
-    processConflictReminders,
-    checkMaxHoldAlerts,
-    processNotificationOutbox
+  formatConflictEmailNotification,
+  sendConflictNotification,
+  resolveAndValidateRecipient,
+  formatValue,
+  getMaxTokenReissues,
+  getMaxHoldDays,
+  reissueDecisionToken,
+  processConflictReminders,
+  checkMaxHoldAlerts,
+  processNotificationOutbox,
 };
-
