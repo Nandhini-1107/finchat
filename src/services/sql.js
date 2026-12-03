@@ -1535,6 +1535,39 @@ async function getCompleteFinancialFacts({
 }
 
 /**
+ * Fetches active, NeedsReview, and held baseline facts for Step 6 conflict detection
+ * without altering dbo.vw_FinancialFacts_Complete (chat/reporting leak guard).
+ */
+async function getConflictComparisonFacts() {
+    const p = await getPool();
+    const result = await p.request().query(`
+        SELECT f.FactId, f.DocumentId, d.FileName, d.FileName AS SourceFileName, d.ContentHash,
+               d.IngestionStatus, d.DocumentStatus, d.ConflictHold,
+               r.SourceType AS AuthorityCategory,
+               ISNULL(r.Priority, ISNULL(d.AuthorityRank, 4)) AS AuthorityPriority,
+               ISNULL(f.AuthorityRank, d.AuthorityRank) AS AuthorityRank,
+               f.EntityId, ISNULL(e.EntityName, f.Entity) AS EntityName,
+               f.MetricId, ISNULL(m.CanonicalMetric, f.Metric) AS CanonicalMetric, f.OriginalLabel,
+               f.PeriodId, ISNULL(p.PeriodName, f.PeriodLabel) AS PeriodName,
+               ISNULL(f.ReportingBasis, 'Actual') AS ReportingBasis,
+               ISNULL(f.ReportingScope, 'Consolidated') AS ReportingScope,
+               ISNULL(f.NormalizedValue, f.NumericValue) AS NormalizedValue,
+               ISNULL(f.NormalizedUnit, f.Unit) AS NormalizedUnit, f.Currency, f.MappingStatus
+        FROM dbo.FinancialFacts f
+        JOIN dbo.Documents d ON f.DocumentId = d.DocumentId
+        LEFT JOIN dbo.Entities e ON f.EntityId = e.EntityId
+        LEFT JOIN dbo.Metrics m ON f.MetricId = m.MetricId
+        LEFT JOIN dbo.Periods p ON f.PeriodId = p.PeriodId
+        LEFT JOIN dbo.SourceAuthorityRanks r ON d.AuthorityRank = r.AuthorityRank
+        WHERE f.MappingStatus IN ('Approved', 'Pending', 'NeedsReview')
+          AND (d.IngestionStatus IN ('Succeeded', 'NeedsReview', 'PartiallyApproved', 'PendingApproval', 'Completed') OR d.IngestionStatus IS NULL)
+          AND (d.DocumentStatus IS NULL OR d.DocumentStatus NOT IN ('Superseded', 'Rejected', 'Archived', 'SourceRemoved'))
+        ORDER BY f.FactId ASC
+    `);
+    return result.recordset || [];
+}
+
+/**
  * D7 SQL Allow-list for Azure AI Search:
  * Retrieves IDs of documents that are fully Approved, Indexed, and not on ConflictHold, Superseded, Rejected, or PartiallyApproved.
  * Excludes held, pending, superseded, rejected, and PartiallyApproved documents so their narrative chunks are strictly non-searchable.
@@ -1904,35 +1937,37 @@ async function savePendingFactsAndConflicts({
     const pendingFacts = incomingFacts.map(f => ({ ...f, mappingStatus: 'Pending' }));
     const insertedFactIds = await insertFinancialFacts(documentId, pendingFacts, authorityRank, fileName, { mappingStatus: 'Pending' });
 
+    let docFactRows = null;
+    if (insertedFactIds.length !== pendingFacts.length) {
+        const res = await p.request().input('DocumentId', sql.BigInt, documentId)
+            .query('SELECT FactId, Metric, OriginalLabel, PeriodLabel FROM dbo.FinancialFacts WHERE DocumentId = @DocumentId ORDER BY FactId ASC')
+            .catch(() => ({ recordset: [] }));
+        docFactRows = res.recordset || [];
+    }
+
     // 2. Update incoming document IngestionStatus to 'PendingApproval' and set ConflictHold
     await updateDocumentStatus(documentId, 'PendingApproval');
     await updateDocumentHold(documentId, true);
 
-    // Set ConflictHold on all existing documents involved in conflicts
-    const existingDocIds = new Set();
-    for (const conflict of conflicts) {
-        const eDocId = conflict.existingDocumentId || conflict.existingFact?.DocumentId || conflict.existingFact?.documentId;
-        if (eDocId) existingDocIds.add(eDocId);
-    }
-    for (const eDocId of existingDocIds) {
-        await updateDocumentHold(eDocId, true);
-    }
+    const existingDocFirstConflict = new Map();
+    const existingDocIds = new Set(conflicts.map(c => c.existingDocumentId || c.existingFact?.DocumentId || c.existingFact?.documentId).filter(Boolean));
+    for (const eDocId of existingDocIds) await updateDocumentHold(eDocId, true);
 
     // 3. Register conflict records and generate tokens
     const createdConflicts = [];
     const { generateDecisionToken, hashToken } = require('./conflict-token');
+    const { resolveAndValidateRecipient } = require('./conflict-notifier');
 
     for (const conflict of conflicts) {
-        const incomingFactIdx = conflict.incomingFactIndex !== undefined ? conflict.incomingFactIndex : 0;
-        const incomingFactId = insertedFactIds[incomingFactIdx] || null;
+        const idx = conflict.incomingFactIndex !== undefined ? conflict.incomingFactIndex : 0;
+        const inc = conflict.incomingFact || pendingFacts[idx] || {};
+        const matchedRow = (insertedFactIds.length !== pendingFacts.length && docFactRows?.length)
+            ? docFactRows.find(r => String(r.Metric || r.OriginalLabel || '').toLowerCase() === String(inc.metric || conflict.metric || '').toLowerCase() &&
+                                    String(r.PeriodLabel || '').toLowerCase() === String(inc.periodLabel || conflict.periodLabel || '').toLowerCase())
+            : null;
+        const incomingFactId = matchedRow?.FactId || insertedFactIds[idx] || docFactRows?.[idx]?.FactId || null;
         const existingFactId = conflict.existingFactId || conflict.existingFact?.FactId || null;
-
-        const recipient = (
-            modifiedUserEmail ||
-            conflict.modifiedUserEmail ||
-            process.env.FINCHAT_ADMIN_EMAIL ||
-            'trainee@idealtechlabs.com'
-        ).trim();
+        const recipient = resolveAndValidateRecipient(modifiedUserEmail || conflict.modifiedUserEmail || process.env.FINCHAT_ADMIN_EMAIL || 'finance-governance@contoso.com');
 
         // Create base conflict
         const conflictId = await createFactConflict({
@@ -1954,6 +1989,11 @@ async function savePendingFactsAndConflicts({
             incomingFactId,
             notificationRecipient: recipient
         });
+
+        const eDocId = conflict.existingDocumentId || conflict.existingFact?.DocumentId || conflict.existingFact?.documentId;
+        if (eDocId && !existingDocFirstConflict.has(eDocId)) {
+            existingDocFirstConflict.set(eDocId, conflictId);
+        }
 
         // Generate token and token hash
         const token = generateDecisionToken({ conflictId, recipientEmail: recipient });
@@ -1984,6 +2024,13 @@ async function savePendingFactsAndConflicts({
             expiresAt,
             recipientEmail: recipient
         });
+    }
+
+    if (createdConflicts.length > 0) {
+        await updateDocumentHold(documentId, true, createdConflicts[0].conflictId).catch(() => { });
+        for (const [eDocId, firstCId] of existingDocFirstConflict.entries()) {
+            await updateDocumentHold(eDocId, true, firstCId).catch(() => { });
+        }
     }
 
     return {
@@ -2042,7 +2089,7 @@ async function resolveConflictDecisionTransaction({
         }
 
         // Validate status: guard against duplicate and concurrent resolution
-        if (conflict.ConflictStatus !== 'PendingApproval' && conflict.ConflictStatus !== 'PendingReview' && conflict.ConflictStatus !== 'Detected' && conflict.ConflictStatus !== 'Potential') {
+        if (!['PendingApproval', 'PendingReview', 'Detected', 'Potential', 'Escalated'].includes(conflict.ConflictStatus)) {
             throw new Error(`Conflict #${conflictId} has already been resolved with status "${conflict.ConflictStatus}". Duplicate decisions are not permitted.`);
         }
 
@@ -2124,7 +2171,7 @@ async function resolveConflictDecisionTransaction({
                     ReviewedAt = SYSUTCDATETIME(),
                     UpdatedAt = SYSUTCDATETIME()
                 WHERE ConflictId = @ConflictId
-                  AND ConflictStatus IN ('PendingApproval', 'PendingReview', 'Detected', 'Potential')
+                  AND ConflictStatus IN ('PendingApproval', 'PendingReview', 'Detected', 'Potential', 'Escalated')
             `);
 
         if (updateConflictRes && Array.isArray(updateConflictRes.rowsAffected) && updateConflictRes.rowsAffected[0] === 0) {
@@ -2217,7 +2264,7 @@ async function resolveConflictDecisionTransaction({
                     FROM dbo.FactConflicts c
                     JOIN dbo.FinancialFacts f ON c.IncomingFactId = f.FactId
                     WHERE f.DocumentId = @DocId
-                      AND c.ConflictStatus IN ('PendingApproval', 'PendingReview', 'Detected', 'Potential')
+                      AND c.ConflictStatus IN ('PendingApproval', 'PendingReview', 'Detected', 'Potential', 'Escalated')
                 `);
 
             const pendingCount = pendingConflictsRes.recordset[0]?.PendingCount || 0;
@@ -2454,6 +2501,7 @@ module.exports = {
     getDocumentAuthorityRules,
     getFinancialFacts,
     getCompleteFinancialFacts,
+    getConflictComparisonFacts,
     createFactConflict,
     resolveFactConflict,
     logFactAudit,
