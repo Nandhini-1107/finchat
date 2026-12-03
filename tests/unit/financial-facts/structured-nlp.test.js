@@ -258,4 +258,21 @@ test('SAFEE (structured_nlp) Comprehensive Extraction & Acceptance Suite', async
         assert.equal(result.processing.externalInferenceCalls, 0);
         assert.ok(elapsedMs < 3000, `1,000 candidates took ${elapsedMs.toFixed(1)}ms (target < 3000ms)`);
     });
+
+    await t.test('6. Numbered Section Headings Are Excluded as Non-Financial Metadata', async () => {
+        const res = await extractStructuredFinancialFacts({
+            metadata: { documentId: 904, documentName: 'Board_Pack.pdf', documentType: 'pdf' },
+            tables: [],
+            paragraphs: [
+                { blockId: 'H1', content: '1. Financial summary by entity' },
+                { blockId: 'H2', content: '2. Highlights' },
+                { blockId: 'H3', content: '3. Matters for the Board' },
+                { blockId: 'B1', content: 'Contoso Holdings reported revenue of AED 25 million for Q1 2026.' }
+            ]
+        });
+
+        assert.equal(res.unresolvedCandidates.length, 0);
+        assert.equal(res.facts.length, 1);
+        assert.equal(res.facts[0].numericValue, 25000000);
+    });
 });

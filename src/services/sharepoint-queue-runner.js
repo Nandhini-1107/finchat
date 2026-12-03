@@ -185,6 +185,14 @@ async function runSharePointQueueCycle(context = console, options = {}) {
                 const fileBuffer = await deps.downloadDriveItemBuffer(graphClient, record.DriveId, record.DriveItemId);
                 log(`[QueueProcessor] Downloaded ${(fileBuffer.length / 1024).toFixed(1)} KB for "${record.FileName}".`);
 
+                const createdByEmail = blankToNull(record.CreatedByEmail) || blankToNull(record.AuthorEmail);
+                const createdByName = blankToNull(record.CreatedByName) || blankToNull(record.AuthorName);
+                const createdByUserId = blankToNull(record.CreatedByUserId);
+                const modifiedByEmail = blankToNull(record.ModifiedByEmail) || blankToNull(record.EditorEmail) || createdByEmail;
+                const modifiedByName = blankToNull(record.ModifiedByName) || blankToNull(record.EditorName) || createdByName;
+                const modifiedByUserId = blankToNull(record.ModifiedByUserId) || createdByUserId;
+                const uploaderEmail = blankToNull(record.UploaderEmail) || modifiedByEmail || createdByEmail;
+
                 // Step B: Run 10-step enterprise ingestion pipeline (linked to batchRunId)
                 const ingestionResult = await deps.processDocumentIngestion({
                     fileBuffer,
@@ -198,9 +206,19 @@ async function runSharePointQueueCycle(context = console, options = {}) {
                     documentKey: resolveDocumentKey(record),
                     queueKey: resolveQueueKey(record),
                     fileLink: blankToNull(record.FileLink),
-                    department: blankToNull(record.CreatedByDepartment),
-                    jobTitle: blankToNull(record.CreatedByJobTitle),
-                    modifiedDate: blankToNull(record.ModifiedDate)
+                    sharePointFileId: blankToNull(record.SharePointFileId) || blankToNull(record.DriveItemId),
+                    fileVersion: blankToNull(record.FileVersion),
+                    department: blankToNull(record.CreatedByDepartment) || blankToNull(record.ModifiedByDepartment),
+                    jobTitle: blankToNull(record.CreatedByJobTitle) || blankToNull(record.ModifiedByJobTitle),
+                    modifiedDate: blankToNull(record.ModifiedDate),
+                    createdByEmail,
+                    createdByName,
+                    createdByUserId,
+                    modifiedByEmail,
+                    modifiedByName,
+                    modifiedByUserId,
+                    uploaderEmail,
+                    modifiedUserEmail: uploaderEmail
                 });
 
                 // Step C: Update SharePoint Queue List Item status to 'Processed'

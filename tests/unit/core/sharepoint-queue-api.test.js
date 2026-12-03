@@ -29,12 +29,20 @@ function createSamplePendingItems() {
             FileName: 'Q1_Report.pdf',
             DriveId: 'drive-1',
             DriveItemId: 'item-1',
+            SharePointFileId: 'item-1',
+            FileVersion: '2.0',
             AuthorityRank: 1,
             ProcessingStatus: 'Pending',
             AllowedUserGroups: 'Finance',
             DocumentKey: 'doc-key-1',
             QueueKey: 'queue-key-1',
             FileLink: 'https://contoso.sharepoint.com/sites/fin/Shared%20Documents/Q1_Report.pdf',
+            CreatedByUserId: 'user-guid-1',
+            CreatedByName: 'Alice Creator',
+            CreatedByEmail: 'alice@contoso.com',
+            ModifiedByUserId: 'user-guid-2',
+            ModifiedByName: 'Bob Editor',
+            ModifiedByEmail: 'bob@contoso.com',
             CreatedByDepartment: 'Finance',
             CreatedByJobTitle: 'Controller',
             ModifiedDate: '2026-11-01T10:00:00Z'
@@ -145,7 +153,19 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
         assert.equal(body.processedCount, 2);
         assert.equal(body.failedCount, 0);
         assert.equal(ingestedPayloads.length, 2);
-        assert.equal(ingestedPayloads[0].sourceType, 'SharePoint');
+        const firstPayload = ingestedPayloads.find(p => p.fileName === 'Q1_Report.pdf');
+        assert.ok(firstPayload);
+        assert.equal(firstPayload.sourceType, 'SharePoint');
+        assert.equal(firstPayload.createdByName, 'Alice Creator');
+        assert.equal(firstPayload.createdByEmail, 'alice@contoso.com');
+        assert.equal(firstPayload.createdByUserId, 'user-guid-1');
+        assert.equal(firstPayload.modifiedByName, 'Bob Editor');
+        assert.equal(firstPayload.modifiedByEmail, 'bob@contoso.com');
+        assert.equal(firstPayload.modifiedByUserId, 'user-guid-2');
+        assert.equal(firstPayload.uploaderEmail, 'bob@contoso.com');
+        assert.equal(firstPayload.modifiedUserEmail, 'bob@contoso.com');
+        assert.equal(firstPayload.sharePointFileId, 'item-1');
+        assert.equal(firstPayload.fileVersion, '2.0');
         assert.ok(statusTransitions.some(t => t.itemId === '101' && t.status === 'Processing'));
         assert.ok(statusTransitions.some(t => t.itemId === '101' && t.status === 'Processed'));
         assert.ok(statusTransitions.some(t => t.itemId === '102' && t.status === 'Processed'));
@@ -277,5 +297,90 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
         assert.ok(sqlContent.includes("input('LogicalDocumentId', sql.NVarChar(300)"), 'createDocument must bind LogicalDocumentId as NVarChar(300)');
         assert.ok(sqlContent.includes('LogicalDocumentId: sql.NVarChar(300)'), 'updateDocumentMetadata must bind LogicalDocumentId as NVarChar(300)');
         assert.ok(schemaContent.includes('LogicalDocumentId NVARCHAR(300)'), 'schema.sql must define LogicalDocumentId NVARCHAR(300)');
+    });
+
+    await t.test('8. getPendingQueueItems extracts SharePoint CreatedBy/ModifiedBy metadata and uses DriveItem fallback when fields omit it', async () => {
+        const { getPendingQueueItems } = require('../../../src/services/sharepoint-queue');
+        const graphCalls = [];
+        const mockGraphClient = {
+            api: (endpoint) => ({
+                expand() { return this; },
+                top() { return this; },
+                select() { return this; },
+                async get() {
+                    graphCalls.push(endpoint);
+                    if (endpoint === '/sites/s1/lists/l1/items') {
+                        return {
+                            value: [
+                                {
+                                    id: '289',
+                                    createdDateTime: '2026-12-03T11:14:12Z',
+                                    lastModifiedDateTime: '2026-12-03T11:16:26Z',
+                                    createdBy: { user: { id: 'guid-289', displayName: 'Trainee', email: 'trainee@idealtechlabs.com' } },
+                                    lastModifiedBy: { user: { displayName: 'SharePoint App' } },
+                                    fields: {
+                                        FileName: '07_Board_Pack.pdf',
+                                        DriveId: 'drive-abc',
+                                        DriveItemID: 'item-289',
+                                        FileVersion: '1.0',
+                                        ProcessingStatus: 'Pending',
+                                        CreatedByName: 'Trainee',
+                                        CreatedByEmail: 'trainee@idealtechlabs.com',
+                                        ModifiedByName: 'Trainee',
+                                        ModifiedByEmail: 'trainee@idealtechlabs.com'
+                                    }
+                                },
+                                {
+                                    id: '290',
+                                    createdDateTime: '2026-12-03T12:00:00Z',
+                                    lastModifiedDateTime: '2026-12-03T12:01:00Z',
+                                    lastModifiedBy: { user: { displayName: 'SharePoint App' } },
+                                    fields: {
+                                        FileName: '08_Fallback.xlsx',
+                                        DriveId: 'drive-abc',
+                                        DriveItemID: 'item-290',
+                                        FileVersion: '2.0',
+                                        ProcessingStatus: 'Pending'
+                                    }
+                                }
+                            ]
+                        };
+                    }
+                    if (endpoint === '/drives/drive-abc/items/item-290') {
+                        return {
+                            id: 'item-290',
+                            createdBy: { user: { id: 'guid-290', displayName: 'Drive Creator', email: 'creator@idealtechlabs.com' } },
+                            lastModifiedBy: { user: { id: 'guid-mod', displayName: 'Drive Editor', email: 'editor@idealtechlabs.com' } }
+                        };
+                    }
+                    throw new Error(`Unexpected endpoint: ${endpoint}`);
+                }
+            })
+        };
+
+        const items = await getPendingQueueItems(mockGraphClient, 's1', 'l1', 'DocumentIngestQueue_new');
+        assert.equal(items.length, 2);
+
+        // Item 289: comes directly from list fields + createdBy.user.id with zero extra driveItem call
+        assert.equal(items[0].CreatedByName, 'Trainee');
+        assert.equal(items[0].CreatedByEmail, 'trainee@idealtechlabs.com');
+        assert.equal(items[0].CreatedByUserId, 'guid-289');
+        assert.equal(items[0].ModifiedByName, 'Trainee');
+        assert.equal(items[0].ModifiedByEmail, 'trainee@idealtechlabs.com');
+        assert.equal(items[0].SharePointFileId, 'item-289');
+        assert.equal(items[0].FileVersion, '1.0');
+
+        // Item 290: recovered from /drives/drive-abc/items/item-290, ignoring untrusted "SharePoint App"
+        assert.equal(items[1].CreatedByName, 'Drive Creator');
+        assert.equal(items[1].CreatedByEmail, 'creator@idealtechlabs.com');
+        assert.equal(items[1].CreatedByUserId, 'guid-290');
+        assert.equal(items[1].ModifiedByName, 'Drive Editor');
+        assert.equal(items[1].ModifiedByEmail, 'editor@idealtechlabs.com');
+        assert.equal(items[1].ModifiedByUserId, 'guid-mod');
+
+        assert.deepEqual(graphCalls, [
+            '/sites/s1/lists/l1/items',
+            '/drives/drive-abc/items/item-290'
+        ]);
     });
 });
