@@ -1,12 +1,13 @@
 // src/functions/reconcilerTimer.js
 // Azure Functions Timer trigger for periodic fact and document reconciliation scan (WP9).
+const { resolveTimerSchedule } = require('../utils/config');
 const { app } = require('@azure/functions');
 const { runReconciliationScan } = require('../services/reconciler');
-require('../utils/config');
+
+const reconcilerSchedule = resolveTimerSchedule('RECONCILER_CRON');
 
 app.timer('reconcilerTimer', {
-    // Runs every 15 minutes by default
-    schedule: process.env.RECONCILER_CRON || '0 */15 * * * *',
+    schedule: reconcilerSchedule,
     handler: async (myTimer, context) => {
         const timeStamp = new Date().toISOString();
         context.log(`[ReconcilerTimer] Running periodic reconciliation scan at: ${timeStamp}`);
@@ -22,6 +23,6 @@ app.timer('reconcilerTimer', {
 
 module.exports = {
     // For unit testing
-    schedule: process.env.RECONCILER_CRON || '0 */15 * * * *'
+    schedule: reconcilerSchedule
 };
 

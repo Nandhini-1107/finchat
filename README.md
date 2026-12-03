@@ -341,7 +341,7 @@ npm run test:unit
 | Variable Name | Required | Default | Description |
 |---|---|---|---|
 | `FUNCTIONS_WORKER_RUNTIME` | Yes | `node` | Azure Functions language worker runtime |
-| `DOCUMENT_QUEUE_CRON` | Yes | `0 */5 * * * *` | Cron schedule expression for the SharePoint queue processor |
+| `DOCUMENT_QUEUE_CRON` | Yes | `0 */30 * * * *` | Cron schedule expression for the SharePoint queue processor |
 | `AZURE_SQL_SERVER` | Yes | — | SQL Server hostname (`localhost` or `*.database.windows.net`) |
 | `AZURE_SQL_DATABASE` | Yes | — | Database name (e.g. `financial-chatbot`) |
 | `AZURE_SQL_PORT` | No | `1433` | SQL port (set specifically if using SQL Server dynamic port) |
@@ -431,6 +431,18 @@ Manual file ingestion endpoint supporting binary uploads (`application/pdf`, `.x
     "correlationId": "ingest-1732085400000-xyz89"
   }
   ```
+
+---
+
+### 2b. `POST /api/sharepoint/ingest-queue`
+On-demand HTTP trigger (function auth level) that executes the same SharePoint queue download & ingestion cycle as the `processDocumentQueue` timer.
+
+- **Optional Query / JSON Body Parameters:**
+  - `dryRun=true`: Returns pending SharePoint items without locking or ingesting them.
+  - `maxItems=<N>`: Caps the number of pending items processed in one call.
+  - `itemId=<id>`: Processes only a single SharePoint queue item ID.
+  - `async=true`: Starts the cycle in the background and returns `202 Accepted`.
+- **Responses:** `200 OK` (summary of `totalFound`, `selectedCount`, `processedCount`, `failedCount`, `items`), `202 Accepted` (async mode), `409 Conflict` (cycle already running).
 
 ---
 
