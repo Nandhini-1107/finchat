@@ -54,14 +54,24 @@ function factMatchesMetricTerms(fact, metricTerms = []) {
     });
 }
 
+function stripEntityLegalSuffixes(text) {
+    return normalizeForMatch(text || '')
+        .replace(/\b(?:llc|ltd|inc|corp|corporation|co|company|group|holdings|limited|plc)\b\.?/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function entitiesLooselyMatch(a, b) {
+    const na = stripEntityLegalSuffixes(a);
+    const nb = stripEntityLegalSuffixes(b);
+    if (!na || !nb) return false;
+    return na === nb || na.includes(nb) || nb.includes(na);
+}
+
 function factMatchesEntityTerms(fact, entityTerms = []) {
     if (!entityTerms || entityTerms.length === 0) return true;
-    const e = normalizeForMatch(fact.Entity || fact.entity || fact.EntityName || '');
-    return entityTerms.some(term => {
-        const t = normalizeForMatch(term);
-        if (!t) return false;
-        return e === t;
-    });
+    const e = fact.Entity || fact.entity || fact.EntityName || '';
+    return entityTerms.some(term => entitiesLooselyMatch(e, term));
 }
 
 function factMatchesPeriodTerms(fact, periodTerms = [], allowSubPeriodsForYear = false) {

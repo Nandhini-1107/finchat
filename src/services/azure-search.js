@@ -202,7 +202,7 @@ async function deleteDocumentChunks(documentIdOrKey) {
 async function searchSimilar(queryVector, options = {}) {
     const client = getSearchClient();
 
-    const top = options.top || 4;
+    const top = options.top || 25;
     let filter = options.filter || undefined;
 
     const searchText = (

@@ -1,22 +1,16 @@
 require('../utils/config');
 const modelClient = require('./model-client');
 const { analyzeQuery, extractPeriodsFromQuestion } = require('./query-analyzer');
-
 const CLASSIFIER_SYSTEM_PROMPT = `You are a financial query intent classifier and router for Finora AI.
 Analyze the user's question and classify it into one of three routing paths without assuming or substituting any metric, entity, or period:
-
 1. DIRECT_SQL:
    - For exact numerical financial/HR facts, single-fact lookups, totals/sums, variances (e.g., Actual vs Budget), period comparisons, multi-period trends, cross-entity comparisons, ratios, counts, balances, or conflict checks.
-
 2. AZURE_SEARCH:
    - For purely qualitative, narrative, or policy inquiries (e.g., HR policies, procedures, guidelines, management overview, qualitative audit observations) that do not ask for SQL figures or calculations.
-
 3. MIXED:
    - When the user asks BOTH for numerical financial/HR facts or calculations AND for narrative context, drivers, reasons, management commentary, or qualitative explanations.
-
 Also identify the requested operation:
 "SINGLE_FACT" | "TOTAL" | "VARIANCE" | "PERIOD_COMPARISON" | "TREND" | "CROSS_ENTITY_COMPARISON" | "CONFLICT_CHECK" | "NARRATIVE"
-
 You must respond ONLY with a raw JSON object (no markdown, no backticks, no preamble) adhering to this schema:
 {
   "route": "DIRECT_SQL" | "AZURE_SEARCH" | "MIXED",
@@ -30,7 +24,6 @@ You must respond ONLY with a raw JSON object (no markdown, no backticks, no prea
   "confidence": 0.0 to 1.0,
   "reasoning": "brief explanation"
 }`;
-
 function mapOperationToIntentType(operation, route) {
     if (route === 'MIXED') return 'MIXED_ANALYSIS';
     if (route === 'AZURE_SEARCH') return 'GENERAL_SEARCH';
@@ -44,7 +37,6 @@ function mapOperationToIntentType(operation, route) {
         default: return 'SINGLE_PERIOD_FACT';
     }
 }
-
 const KNOWN_METRIC_PATTERNS = [
     'total revenue', 'gross revenue', 'net revenue', 'revenue',
     'gross profit', 'operating profit', 'net profit', 'net income', 'operating income',
@@ -57,7 +49,6 @@ const KNOWN_METRIC_PATTERNS = [
     'debt to equity', 'current ratio', 'churn rate', 'customer churn rate',
     'transaction count', 'transaction amount', 'total transactions', 'tax', 'taxes'
 ];
-
 const ENTITY_STOP_PREFIXES = new Set([
     'what', 'which', 'where', 'when', 'why', 'how', 'who', 'show', 'give', 'tell',
     'find', 'get', 'compare', 'calculate', 'total', 'sum', 'net', 'gross', 'operating',
@@ -66,7 +57,6 @@ const ENTITY_STOP_PREFIXES = new Set([
     'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
     'september', 'october', 'november', 'december', 'fy', 'q1', 'q2', 'q3', 'q4'
 ]);
-
 /**
  * Dynamically extracts entity names from a question (via catalog/aliases if provided,
  * and structural capitalized/corporate-entity pattern matching as a fallback).
@@ -75,7 +65,6 @@ function extractEntitiesFromQuestion(question, options = {}) {
     if (!question || typeof question !== 'string') return [];
     const results = [];
     const seen = new Set();
-
     const addEntity = (name) => {
         const clean = String(name || '').trim().replace(/[?,.;:!]+$/, '').trim();
         if (!clean || clean.length < 2) return;
@@ -85,7 +74,6 @@ function extractEntitiesFromQuestion(question, options = {}) {
             results.push(clean);
         }
     };
-
     if (options && (options.catalog || options.entityAliases)) {
         const analysis = analyzeQuery(question, {
             catalog: options.catalog || null,
@@ -95,7 +83,6 @@ function extractEntitiesFromQuestion(question, options = {}) {
         });
         for (const e of (analysis.entities || [])) addEntity(e);
     }
-
     // Corporate designation patterns (e.g., "... LLC", "... Ltd", "... Corp", "... Holdings")
     const corpRe = /\b([A-Z][A-Za-z0-9&.'\-]+(?:\s+[A-Z][A-Za-z0-9&.'\-]+){0,4}\s+(?:LLC|LLP|Ltd|Limited|Inc|Corp|Corporation|Holdings|Group|Co\.?|PLC|GmbH|SA|FZE|FZCO))\b/g;
     let m;
@@ -108,7 +95,6 @@ function extractEntitiesFromQuestion(question, options = {}) {
         candidate = words.join(' ');
         if (candidate.length >= 3) addEntity(candidate);
     }
-
     // Multi-word capitalized proper noun phrases (e.g., "Contoso Retail", "Silver Horizon")
     const properRe = /\b([A-Z][a-zA-Z0-9&'\-]+(?:\s+[A-Z][a-zA-Z0-9&'\-]+){1,3})\b/g;
     while ((m = properRe.exec(question)) !== null) {
@@ -127,10 +113,8 @@ function extractEntitiesFromQuestion(question, options = {}) {
             }
         }
     }
-
     return results;
 }
-
 /**
  * Extracts requested metric terms from a question dynamically (from catalog/aliases + known patterns).
  */
@@ -138,14 +122,12 @@ function extractMetricsFromQuestion(question, options = {}) {
     if (!question || typeof question !== 'string') return [];
     const results = [];
     const seen = new Set();
-
     const addMetric = (metricName) => {
         const clean = String(metricName || '').trim().toLowerCase();
         if (!clean || seen.has(clean)) return;
         seen.add(clean);
         results.push(clean);
     };
-
     if (options && (options.catalog || options.metricAliases)) {
         const analysis = analyzeQuery(question, {
             catalog: options.catalog || null,
@@ -155,7 +137,6 @@ function extractMetricsFromQuestion(question, options = {}) {
         });
         for (const m of (analysis.metrics || [])) addMetric(m);
     }
-
     const qLower = question.toLowerCase();
     const sortedPatterns = [...KNOWN_METRIC_PATTERNS].sort((a, b) => b.length - a.length);
     const matchedSpans = [];
@@ -172,10 +153,8 @@ function extractMetricsFromQuestion(question, options = {}) {
             }
         }
     }
-
     return results;
 }
-
 /**
  * Rule-based classifier & query analyzer.
  * Routes quantitative queries to DIRECT_SQL, narrative/policy queries to AZURE_SEARCH,
@@ -183,7 +162,6 @@ function extractMetricsFromQuestion(question, options = {}) {
  */
 function classifyIntentByRules(question, options = {}) {
     const q = (question || '').toLowerCase();
-
     // Check for out of scope queries (weather, recipes, sports, jokes, etc.)
     const isOutOfScope = /(weather|recipe|cook|football|soccer|joke|song|movie|capital of|who wrote|what is the distance|sports|game|celebrity|الطقس|وصفة|طبخ|كرة القدم|أغنية|فيلم|عاصمة)/i.test(q);
     if (isOutOfScope) {
@@ -202,14 +180,12 @@ function classifyIntentByRules(question, options = {}) {
             reasoning: 'Non-financial, non-HR out-of-scope question'
         };
     }
-
     const analysis = analyzeQuery(question, {
         catalog: options?.catalog || null,
         entityAliases: options?.entityAliases || [],
         metricAliases: options?.metricAliases || [],
         documentId: options?.documentId || null
     });
-
     if (analysis.route === 'NEEDS_CLARIFICATION' || analysis.needsClarification) {
         return {
             route: 'NEEDS_CLARIFICATION',
@@ -228,22 +204,17 @@ function classifyIntentByRules(question, options = {}) {
             candidateOptions: analysis.candidateOptions
         };
     }
-
     const periodMatches = analysis.periods.length > 0
         ? analysis.periods
         : extractPeriodsFromQuestion(question).periods;
-
     // Exclude any extracted unmatched metric phrase (e.g. "Patent Royalties") from fallback entity guessing
     const unmatchedLower = (analysis.unmatchedMetricPhrase || '').toLowerCase();
     const fallbackEntities = extractEntitiesFromQuestion(question, options)
         .filter(e => !unmatchedLower || e.toLowerCase() !== unmatchedLower);
     const mergedEntities = analysis.entities.length > 0 ? analysis.entities : fallbackEntities;
-
     const fallbackMetrics = extractMetricsFromQuestion(question, options);
     const mergedMetrics = analysis.metrics.length > 0 ? analysis.metrics : fallbackMetrics;
-
     const isCompOp = ['PERIOD_COMPARISON', 'VARIANCE', 'CROSS_ENTITY_COMPARISON', 'TREND'].includes(analysis.operation);
-
     return {
         route: analysis.route,
         intentType: mapOperationToIntentType(analysis.operation, analysis.route),
@@ -261,7 +232,6 @@ function classifyIntentByRules(question, options = {}) {
         reasoning: `Rule & catalog analysis (${analysis.route}, op=${analysis.operation})`
     };
 }
-
 /**
  * Classifies user intent using active LLM and enriches/validates against dynamic catalog & rules.
  * Falls back to rule-based routing if the LLM is unreachable.
@@ -275,13 +245,11 @@ async function classifyIntent(question, options = {}) {
         metricAliases: options.metricAliases || [],
         documentId: options.documentId || null
     } : {};
-
     // Fast deterministic check for OUT_OF_SCOPE and ambiguity requiring clarification
     const ruleResult = classifyIntentByRules(question, analyzerOpts);
     if (ruleResult.intentType === 'OUT_OF_SCOPE' || ruleResult.intentType === 'NEEDS_CLARIFICATION') {
         return ruleResult;
     }
-
     try {
         const response = await modelClient.chatCompletion({
             messages: [
@@ -294,7 +262,6 @@ async function classifyIntent(question, options = {}) {
             timeoutMs: 10000, // Fast 10-second timeout for intent classification
             jobId
         });
-
         const rawContent = (response.text || '').trim();
         if (rawContent) {
             const parsed = JSON.parse(rawContent);
@@ -303,7 +270,6 @@ async function classifyIntent(question, options = {}) {
                     ...analyzerOpts,
                     llmIntent: parsed
                 });
-
                 if (enriched.route === 'NEEDS_CLARIFICATION' || enriched.needsClarification) {
                     return {
                         ...ruleResult,
@@ -317,15 +283,31 @@ async function classifyIntent(question, options = {}) {
                         usage: response.usage || { inputTokens: 0, outputTokens: 0, totalTokens: 0 }
                     };
                 }
-
-                // Prefer MIXED if either rule analyzer or LLM detected both SQL + narrative intent
-                const resolvedRoute = (enriched.route === 'MIXED' || parsed.route === 'MIXED')
-                    ? 'MIXED'
-                    : (enriched.route === 'DIRECT_SQL' || parsed.route === 'DIRECT_SQL' ? 'DIRECT_SQL' : 'AZURE_SEARCH');
+                // Prefer MIXED if either side detected both SQL + narrative intent.
+                // For qualitative/disclosure questions, do NOT let an entity-only DIRECT_SQL
+                // signal override AZURE_SEARCH / NARRATIVE (avoids empty SQL → NO_APPROVED_EVIDENCE).
+                const quantitativeOp = ['TOTAL', 'VARIANCE', 'PERIOD_COMPARISON', 'TREND', 'CROSS_ENTITY_COMPARISON', 'CONFLICT_CHECK']
+                    .includes(enriched.operation);
+                const hasMetricSignal = (enriched.metrics && enriched.metrics.length > 0)
+                    || (enriched.sqlMetrics && enriched.sqlMetrics.length > 0)
+                    || (Array.isArray(parsed.metrics) && parsed.metrics.length > 0);
+                const llmWantsNarrative = parsed.route === 'AZURE_SEARCH'
+                    || parsed.operation === 'NARRATIVE'
+                    || parsed.intentType === 'GENERAL_SEARCH';
+                const rulesWantNarrative = enriched.route === 'AZURE_SEARCH' || enriched.operation === 'NARRATIVE';
+                let resolvedRoute;
+                if (enriched.route === 'MIXED' || parsed.route === 'MIXED') {
+                    resolvedRoute = 'MIXED';
+                } else if (!quantitativeOp && !hasMetricSignal && (llmWantsNarrative || rulesWantNarrative)) {
+                    resolvedRoute = 'AZURE_SEARCH';
+                } else if (enriched.route === 'DIRECT_SQL' || parsed.route === 'DIRECT_SQL') {
+                    resolvedRoute = 'DIRECT_SQL';
+                } else {
+                    resolvedRoute = 'AZURE_SEARCH';
+                }
                 const resolvedOp = enriched.operation !== 'SINGLE_FACT'
                     ? enriched.operation
                     : (parsed.operation || enriched.operation);
-
                 return {
                     route: resolvedRoute,
                     intentType: parsed.intentType || mapOperationToIntentType(resolvedOp, resolvedRoute),
@@ -350,10 +332,8 @@ async function classifyIntent(question, options = {}) {
     } catch (err) {
         console.warn(`[IntentClassifier]${jobId ? ` [Job: ${jobId}]` : ''} LLM intent classification failed, falling back to rule engine:`, err.message);
     }
-
     return ruleResult;
 }
-
 module.exports = {
     classifyIntent,
     classifyIntentByRules,
