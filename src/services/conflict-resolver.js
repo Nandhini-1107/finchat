@@ -492,10 +492,27 @@ async function getFactsWithConflictContext(documentId = null, userGroups = null,
 
         const entityTerms = Array.isArray(filters.entities) ? filters.entities.map(v => String(v).trim()).filter(Boolean) : [];
         if (entityTerms.length > 0) {
-            const entityClauses = entityTerms.map((term, idx) => {
+            // Expand legal-suffix variants so "Contoso Logistics LLC" matches stored "Contoso Logistics"
+            const expandedEntityTerms = Array.from(new Set(entityTerms.flatMap((term) => {
+                const raw = String(term).trim();
+                if (!raw) return [];
+                const stripped = raw
+                    .replace(/\b(?:LLC|Ltd|Inc|Corp|Corporation|Co|Company|Group|Holdings|Limited|PLC)\b\.?/gi, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                const variants = [raw];
+                if (stripped && stripped.toLowerCase() !== raw.toLowerCase()) variants.push(stripped);
+                if (stripped && stripped.toLowerCase() === raw.toLowerCase()) {
+                    variants.push(`${stripped} LLC`);
+                }
+                return variants;
+            })));
+            const entityClauses = expandedEntityTerms.map((term, idx) => {
                 const paramName = `Entity${idx}`;
+                const likeParam = `EntityLike${idx}`;
                 req = req.input(paramName, sql.NVarChar(200), term);
-                return `LOWER(ISNULL(e.EntityName, f.Entity)) = LOWER(@${paramName})`;
+                req = req.input(likeParam, sql.NVarChar(200), `%${term}%`);
+                return `(LOWER(ISNULL(e.EntityName, f.Entity)) = LOWER(@${paramName}) OR LOWER(ISNULL(e.EntityName, f.Entity)) LIKE LOWER(@${likeParam}))`;
             });
             query += ` AND (${entityClauses.join(' OR ')})`;
         }
