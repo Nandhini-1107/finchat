@@ -11,6 +11,32 @@ const {
 } = require('../../../src/services/financial-extraction');
 const { extractFinancialFactsUnified } = require('../../../src/services/financial-extraction-client');
 
+test('Excel reporting dates are metadata and retain their exact date', async () => {
+    const xlsx = require('xlsx');
+    const { extractFromExcel } = require('../../../src/services/local-extractor');
+    const { normalizeContent } = require('../../../src/services/content-normalizer');
+    for (const date1904 of [false, true]) {
+        const workbook = xlsx.utils.book_new();
+        workbook.Workbook = { WBProps: { date1904 } };
+        const sheet = xlsx.utils.aoa_to_sheet([
+            ['Entity', 'Metric', 'Period', 'ReportingBasis', 'Value', 'Currency'],
+            ['Northstar Logistics LLC', 'Cash and cash equivalents', date1904 ? 44741 : 46203, 'Actual', 46203, 'AED']
+        ]);
+        sheet.C2.z = 'dd mmm yyyy';
+        xlsx.utils.book_append_sheet(workbook, sheet, 'Balance Sheet');
+        const fileName = 'FY 2026 test.xlsx';
+        const source = normalizeContent(extractFromExcel(xlsx.write(workbook, { type: 'buffer' }), fileName), 901);
+        const result = await extractFinancialFactsUnified(source, { fileName, provider: 'structured_nlp', returnFullResponse: true });
+
+        assert.deepEqual(result.unresolvedCandidates, []);
+        const cash = result.facts.find(fact => fact.metric === 'Cash and cash equivalents');
+        assert.equal(cash?.numericValue, 46203);
+        assert.equal(cash.periodLabel, '2026-06-30');
+        assert.equal(cash.asOfDate, '2026-06-30');
+        assert.equal(cash.validationStatus, 'Validated');
+    }
+});
+
 test('SAFEE (structured_nlp) Comprehensive Extraction & Acceptance Suite', async (t) => {
 
     await t.test('1. Mandatory 22-Fact Acceptance Fixture (Section 44)', async () => {

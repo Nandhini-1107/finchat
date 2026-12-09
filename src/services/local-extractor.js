@@ -38,6 +38,7 @@ if (typeof globalThis.DOMMatrix === 'undefined') {
 
 const xlsx = require('xlsx');
 const { AppError } = require('../utils/errors');
+const { readExcelCellDate } = require('./financial-extraction/layout/excel-layout-adapter');
 const {
     extractPdfLayout,
     detectTablesAndParagraphsFromLines
@@ -214,7 +215,8 @@ async function extractFromPdf(pdfBuffer) {
 
 function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
     try {
-        const workbook = xlsx.read(excelBuffer, { type: 'buffer' });
+        const workbook = xlsx.read(excelBuffer, { type: 'buffer', cellNF: true });
+        const date1904 = workbook.Workbook?.WBProps?.date1904 === true;
         const pages = [];
         const tables = [];
         const paragraphs = [];
@@ -223,7 +225,15 @@ function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
         workbook.SheetNames.forEach((sheetName, sIdx) => {
             const pageNumber = sIdx + 1;
             const worksheet = workbook.Sheets[sheetName];
+            if (!worksheet['!ref']) return;
+            const { s: start } = xlsx.utils.decode_range(worksheet['!ref']);
             const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+            jsonData.forEach((row, rIdx) => row.forEach((value, cIdx) => {
+                if (typeof value !== 'number') return;
+                const address = xlsx.utils.encode_cell({ r: start.r + rIdx, c: start.c + cIdx });
+                const date = readExcelCellDate(worksheet[address], date1904);
+                if (date) row[cIdx] = date;
+            }));
 
             if (jsonData.length === 0) return;
 
