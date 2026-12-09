@@ -41,21 +41,6 @@ BEGIN
     CREATE UNIQUE INDEX UX_Entities_Name_Type ON dbo.Entities(EntityName, EntityType);
 END;
 
--- 2b. EntityAliases Table (Approved multilingual company and entity synonyms)
-IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'EntityAliases')
-BEGIN
-    CREATE TABLE dbo.EntityAliases (
-        AliasId BIGINT IDENTITY(1,1) PRIMARY KEY,
-        EntityId BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.Entities(EntityId),
-        AliasText NVARCHAR(200) NOT NULL,
-        LanguageCode NVARCHAR(10) NOT NULL DEFAULT 'en',
-        IsApproved BIT NOT NULL DEFAULT 1,
-        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
-    );
-    CREATE UNIQUE INDEX UX_EntityAliases_Alias_Lang ON dbo.EntityAliases(AliasText, LanguageCode);
-    CREATE INDEX IX_EntityAliases_EntityId ON dbo.EntityAliases(EntityId);
-END;
-
 -- 3. Metrics Table (Canonical Metric Definitions)
 IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Metrics')
 BEGIN
@@ -73,20 +58,6 @@ BEGIN
         UpdatedAt DATETIME2 NULL
     );
     CREATE UNIQUE INDEX UX_Metrics_CanonicalName ON dbo.Metrics(CanonicalMetric);
-END;
-
--- 3b. MetricAliases Table (Approved multilingual synonyms and aliases)
-IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'MetricAliases')
-BEGIN
-    CREATE TABLE dbo.MetricAliases (
-        AliasId BIGINT IDENTITY(1,1) PRIMARY KEY,
-        MetricId BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.Metrics(MetricId),
-        AliasText NVARCHAR(200) NOT NULL,
-        LanguageCode NVARCHAR(10) NOT NULL DEFAULT 'en',
-        IsApproved BIT NOT NULL DEFAULT 1,
-        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
-    );
-    CREATE UNIQUE INDEX UX_MetricAliases_Alias_Lang ON dbo.MetricAliases(AliasText, LanguageCode);
 END;
 
 -- 4. Periods Table (Dynamic Reporting Periods)

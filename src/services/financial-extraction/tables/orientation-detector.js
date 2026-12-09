@@ -20,10 +20,12 @@ function detectTableOrientation(columnRoles, tableContext) {
     const dimCols = columnRoles.filter(c => c.role === 'ReportingDimension');
     const currencyCols = columnRoles.filter(c => c.role === 'Currency');
     const unitCols = columnRoles.filter(c => c.role === 'Unit');
+    const basisCol = columnRoles.find(c => c.role === 'ReportingBasis');
 
     const commonCols = {
         currencyColumnIndex: currencyCols[0] ? currencyCols[0].columnIndex : null,
-        unitColumnIndex: unitCols[0] ? unitCols[0].columnIndex : null
+        unitColumnIndex: unitCols[0] ? unitCols[0].columnIndex : null,
+        reportingBasisColumnIndex: basisCol?.columnIndex ?? null
     };
 
     // Format C: Record-based table (has explicit Metric column + Value column + optional Entity/Period columns)

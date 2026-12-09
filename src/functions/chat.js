@@ -8,9 +8,7 @@ const azureSearchService = require('../services/azure-search');
 const { getFactsWithConflictContext } = require('../services/conflict-resolver');
 const {
     evaluateDeterministicCalculations,
-    computePeriodComparison,
-    getEntityAliases,
-    getMetricAliases
+    computePeriodComparison
 } = require('../services/calculation-engine');
 const {
     findRelevantStructuredFacts,
@@ -236,8 +234,6 @@ const chatHandler = async (request, context) => {
         const intent = await classifyIntent(question, {
             correlationId,
             catalog,
-            entityAliases: getEntityAliases(),
-            metricAliases: getMetricAliases(),
             documentId: targetDoc ? targetDoc.DocumentId : null
         });
         context.log(`[${correlationId}] Step 1 Output (Intent Routing):`);

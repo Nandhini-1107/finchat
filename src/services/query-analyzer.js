@@ -2,20 +2,13 @@
  * Metric-Agnostic Financial Query Analyzer & Disambiguator
  *
  * Identifies requested metrics, entities, periods, reporting bases, and operations
- * dynamically from database catalogs and extensible alias registries—without
+ * dynamically from database catalogs—without
  * hardcoding particular entities, metrics, periods, or questions.
  */
 
 const { normalizeArabicText, isArabicText } = require('./arabic-normalizer');
 
-const GENERIC_AMBIGUOUS_METRIC_HEADS = new Set([
-    'profit', 'profits', 'income', 'cost', 'costs', 'expense', 'expenses',
-    'margin', 'margins', 'asset', 'assets', 'liability', 'liabilities',
-    'cash', 'ratio', 'ratios', 'balance', 'revenue', 'revenues', 'debt',
-    'tax', 'taxes', 'fee', 'fees', 'salary', 'salaries', 'headcount',
-    'ربح', 'ارباح', 'أرباح', 'تكلفة', 'تكاليف', 'مصروفات', 'مصاريف',
-    'أصول', 'اصول', 'التزامات', 'نقد', 'نسبة', 'نسب', 'رصيد', 'ايرادات', 'إيرادات'
-]);
+
 
 const NARRATIVE_CUES_RE = /\b(?:policy|policies|guideline|guidelines|procedure|procedures|handbook|commentary|notes?|remarks?|management|audit\s+observations?|observation|observations|driver|drivers|reason|reasons|why|explain|explanation|overview|summary|summarize|background|context|terms|eligibility|rules|regulations?|instructions|process|qualitative|disclosure|disclosures|md\s*&\s*a|mda|footnote|footnotes|additional\s+information)\b|(?:شروط|سياسة|سياسات|دليل|إجراءات|ملاحظات|تعليق|الإدارة|لماذا|سبب|أسباب|شرح|ملخص|نظرة\s+عامة|إفصاح|افصاح|إفصاحات|افصاحات)/i;
 const OPERATION_PATTERNS = {
@@ -184,22 +177,22 @@ function extractReportingBasesFromQuestion(question) {
     return Array.from(new Set(bases));
 }
 
-function matchAliasTermInText(normQuestion, aliasStr) {
-    if (!normQuestion || !aliasStr) return false;
-    const isAscii = /^[a-z0-9\s&.'\-/]+$/i.test(aliasStr);
+function matchTermInText(normQuestion, term) {
+    if (!normQuestion || !term) return false;
+    const isAscii = /^[a-z0-9\s&.'\-/]+$/i.test(term);
     if (isAscii) {
-        const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(aliasStr)}(?:$|[^a-z0-9])`, 'i');
+        const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(term)}(?:$|[^a-z0-9])`, 'i');
         return re.test(normQuestion);
     }
-    return normQuestion.includes(aliasStr);
+    return normQuestion.includes(term);
 }
 
 /**
- * Resolves terms in question against combined catalog + alias registries.
+ * Resolves terms in question against catalog names and source labels.
  * Tracks longest non-overlapping matches to prevent substring pollution (e.g., "Profit" inside "Net Profit").
  */
 function matchTermsAgainstEntries(normQuestion, entries) {
-    // entries: [{ term: lowerStr, canonical: string, source: 'alias'|'canonical'|'originalLabel' }]
+    // entries: [{ term: lowerStr, canonical: string, source: 'canonical'|'originalLabel' }]
     const sorted = [...entries].sort((a, b) => b.term.length - a.term.length);
     const matchedSpans = [];
     const matchedCanonicals = [];
@@ -353,8 +346,6 @@ function classifyRouteFromSignals({ question, hasMetricSignal, hasEntitySignal, 
  */
 function analyzeQuery(question, {
     catalog = null,
-    entityAliases = [],
-    metricAliases = [],
     llmIntent = null,
     documentId = null
 } = {}) {
@@ -367,12 +358,10 @@ function analyzeQuery(question, {
         metrics: [],
         entities: [],
         periods: [],
-        bases: [],
-        entityAliases: [],
-        metricAliases: []
+        bases: []
     };
 
-    // Build combined entity entries (DB aliases + registered aliases + dynamic DB entity names)
+    // Build entity entries from the catalog
     const entityEntries = [];
     const seenEntEntry = new Set();
     const addEntEntry = (term, canonical) => {
@@ -385,8 +374,6 @@ function analyzeQuery(question, {
         entityEntries.push({ term: t, canonical: c });
     };
 
-    for (const a of (cat.entityAliases || [])) addEntEntry(a.alias, a.canonical);
-    for (const a of (entityAliases || [])) addEntEntry(a.alias, a.canonical);
     for (const e of (cat.entities || [])) addEntEntry(e, e);
     if (llmIntent && Array.isArray(llmIntent.entities)) {
         for (const e of llmIntent.entities) {
@@ -395,7 +382,7 @@ function analyzeQuery(question, {
         }
     }
 
-    // Build combined metric entries (DB aliases + registered aliases + dynamic DB metrics & OriginalLabels)
+    // Build metric entries from canonical names and source labels
     const metricEntries = [];
     const seenMetEntry = new Set();
     const addMetEntry = (term, canonical) => {
@@ -408,8 +395,6 @@ function analyzeQuery(question, {
         metricEntries.push({ term: t, canonical: c });
     };
 
-    for (const a of (cat.metricAliases || [])) addMetEntry(a.alias, a.canonical);
-    for (const a of (metricAliases || [])) addMetEntry(a.alias, a.canonical);
     for (const m of (cat.metrics || [])) addMetEntry(m, m);
     for (const row of (cat.factsSummary || [])) {
         if (row.OriginalLabel && row.Metric) {
@@ -446,7 +431,7 @@ function analyzeQuery(question, {
         ? extractUnmatchedMetricPhrase(rawQ, entityMatches.spans, allPeriods)
         : null;
 
-    // Collect metric filter terms (canonical names + matched aliases + LLM metrics + unmatched phrase)
+    // Collect metric filter terms (canonical names + source labels + LLM metrics + unmatched phrase)
     const sqlMetrics = Array.from(new Set([
         ...metricMatches.canonicals,
         ...metricMatches.rawTerms,
@@ -491,7 +476,7 @@ function analyzeQuery(question, {
     } else if ((route === 'DIRECT_SQL' || route === 'MIXED') && hasCatalogFacts) {
         // 1. Ambiguous broad metric term (e.g., user asked "profit" when Gross/Operating/Net Profit exist and no exact "Profit" metric exists)
         if (metricMatches.canonicals.length === 0) {
-            const broadHeadTokens = Array.from(GENERIC_AMBIGUOUS_METRIC_HEADS).filter(head => matchAliasTermInText(normQ, head));
+            const broadHeadTokens = Array.from(GENERIC_AMBIGUOUS_METRIC_HEADS).filter(head => matchTermInText(normQ, head));
             for (const head of broadHeadTokens) {
                 const candidateMetrics = cat.metrics.filter(m => {
                     const nm = normalizeForMatch(m);

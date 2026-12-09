@@ -3,6 +3,7 @@
 const { normalizeArabicDigits } = require('../../arabic-normalizer');
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
 const { segmentSentences } = require('../narrative/sentence-segmenter');
+const { analyzeTableColumns } = require('../tables/role-classifier');
 
 /**
  * Independent Numerical Candidate Detection & Contextual Classification (Sections 17 & 26).
@@ -98,7 +99,10 @@ function detectNumericCandidates(layout) {
     // 1. Table cell candidates
     for (const table of (layout.tables || [])) {
         const grid = table.grid || [];
+        if (grid.length === 0) continue;
         const headerRow = grid[0] || [];
+        const { dataStartRow, columnRoles } = analyzeTableColumns(table);
+        const periodColumns = new Set(columnRoles.filter(col => col.role === 'ReportingPeriod').map(col => col.columnIndex));
         for (let r = 0; r < grid.length; r++) {
             const row = grid[r] || [];
             for (let c = 0; c < row.length; c++) {
@@ -110,7 +114,9 @@ function detectNumericCandidates(layout) {
                 const tLabel = String(table.tableId).startsWith('T') ? `T${table.tableId}` : `TT${table.tableId}`;
                 const candidateId = `P${table.pageNumber || 1}-${tLabel}-R${origRow}-C${origCol}`;
 
-                if (/^(?:FY|Q[1-4]|H[12])\s*\d{2,4}/i.test(raw) || (r === 0 && /^(?:19|20)\d{2}$/.test(raw))) {
+                if ((r >= dataStartRow && periodColumns.has(c)) ||
+                    /^(?:FY|Q[1-4]|H[12])\s*\d{2,4}/i.test(raw) ||
+                    (r === 0 && /^(?:19|20)\d{2}$/.test(raw))) {
                     candidates.push({
                         candidateId,
                         rawValue: raw,
