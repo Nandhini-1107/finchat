@@ -4,6 +4,7 @@ const path = require('path');
 const { validateDocumentBuffer } = require('../utils/validation');
 const { ValidationError, toErrorResponse } = require('../utils/errors');
 const { processDocumentIngestion } = require('../services/ingestion-pipeline');
+const { startFileAttempt, updateFileAttempt } = require('../services/file-processing-history');
 const { blankToNull } = require('../services/search-document');
 const { uploadBufferToBlob } = require('../services/blob-storage');
 const {
@@ -43,13 +44,13 @@ app.http('ingestDocument', {
     authLevel: 'anonymous',
     handler: async (request, context) => {
         const correlationId = `ingest-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+        const filesToProcess = [];
         context.log(`[${correlationId}] >>> START INGESTION REQUEST <<< Method=POST, URL=${request.url}`);
 
         try {
             context.log(`[${correlationId}] === STEP 1: VALIDATION & INPUT EXTRACTION ===`);
 
             const contentType = (request.headers.get('content-type') || '').toLowerCase();
-            const filesToProcess = [];
 
             // 1. Extract filename from query string (case-insensitive)
             let defaultFileName = null;
@@ -85,6 +86,7 @@ app.http('ingestDocument', {
             let department = firstText(request.query.get('department'), request.headers.get('x-department'));
             let jobTitle = firstText(request.query.get('jobTitle'), request.headers.get('x-job-title'));
             let modifiedDate = firstText(request.query.get('modifiedDate'), request.headers.get('x-modified-date'));
+            let createdDate = firstText(request.query.get('createdDate'), request.headers.get('x-created-date'));
             let uploaderEmail = firstText(
                 request.query.get('emailId'),
                 request.query.get('email_id'),
@@ -131,6 +133,7 @@ app.http('ingestDocument', {
                 department = firstText(formData.get('department'), department);
                 jobTitle = firstText(formData.get('jobTitle'), jobTitle);
                 modifiedDate = firstText(formData.get('modifiedDate'), modifiedDate);
+                createdDate = firstText(formData.get('createdDate'), createdDate);
                 uploaderEmail = firstText(
                     formData.get('emailId'),
                     formData.get('email_id'),
@@ -200,6 +203,12 @@ app.http('ingestDocument', {
                 throw new ValidationError(`Unsupported Content-Type: "${contentType}". Finora AI strictly accepts PDF (.pdf) and Excel (.xlsx/.xls) files.`, 'UnsupportedFileFormat');
             }
 
+            for (const item of filesToProcess) {
+                item.attemptId = await startFileAttempt({
+                    fileName: item.fileName, sourceType, allowedUserGroups, correlationId, createdDate, modifiedDate
+                }, context);
+            }
+
             // Sanitize file names, compute ContentHash, and validate each buffer upfront synchronously
             for (let i = 0; i < filesToProcess.length; i++) {
                 const item = filesToProcess[i];
@@ -248,6 +257,7 @@ app.http('ingestDocument', {
 
                 // Compute SHA-256 ContentHash
                 item.contentHash = crypto.createHash('sha256').update(item.fileBuffer).digest('hex');
+                await updateFileAttempt(item.attemptId, { fileName: item.fileName, contentHash: item.contentHash }, context);
 
                 await validateDocumentBuffer(item.fileBuffer, item.fileName);
                 context.log(`[${correlationId}] File [${i + 1}/${filesToProcess.length}] validated: "${item.fileName}" (${(item.fileBuffer.length / 1024).toFixed(1)} KB, ContentHash=${item.contentHash.substring(0, 12)}...).`);
@@ -264,6 +274,9 @@ app.http('ingestDocument', {
                 const isStaleProcessing = existing?.IngestionStatus === 'Processing' && existing?.CreatedAt && (Date.now() - new Date(existing.CreatedAt).getTime() > 5 * 60 * 1000);
 
                 if (existing && !isStaleProcessing && ['Succeeded', 'Processing', 'PendingApproval'].includes(existing.IngestionStatus)) {
+                    await updateFileAttempt(filesToProcess[0].attemptId, {
+                        status: 'Duplicate', duplicateOfDocumentId: existing.DocumentId
+                    }, context);
                     context.log(`[${correlationId}] Idempotent match: ContentHash ${filesToProcess[0].contentHash} matches existing DocumentId=${existing.DocumentId} (Status: ${existing.IngestionStatus}).`);
                     return {
                         status: 200,
@@ -308,10 +321,12 @@ app.http('ingestDocument', {
                     });
                     registeredDocs.push({
                         documentId: docId,
+                        attemptId: item.attemptId,
                         fileName: item.fileName,
                         fileBuffer: item.fileBuffer,
                         status: 'Processing'
                     });
+                    await updateFileAttempt(item.attemptId, { documentId: docId }, context);
                     context.log(`[${correlationId}] Pre-registered DocumentId=${docId} for "${item.fileName}" (Status: Processing)`);
                 }
 
@@ -375,6 +390,7 @@ app.http('ingestDocument', {
                                     existingRunId: batchRunId,
                                     manageRun: false,
                                     existingDocumentId: doc.documentId,
+                                    fileAttemptId: doc.attemptId,
                                     modifiedUserEmail: uploaderEmail,
                                     uploaderEmail: uploaderEmail,
                                     modifiedByEmail: uploaderEmail,
@@ -441,6 +457,7 @@ app.http('ingestDocument', {
                 const res = await processDocumentIngestion({
                     fileBuffer: item.fileBuffer,
                     fileName: item.fileName,
+                    fileAttemptId: item.attemptId,
                     sourceType,
                     authorityRank,
                     allowedUserGroups,
@@ -480,6 +497,9 @@ app.http('ingestDocument', {
             };
 
         } catch (err) {
+            await Promise.all(filesToProcess.map(item =>
+                updateFileAttempt(item.attemptId, { fileName: item.fileName, status: 'Failed', error: err }, context)
+            ));
             context.error(`[${correlationId}] !!! INGESTION FAILED !!!`);
             context.error(`[${correlationId}] Error Name: ${err.name || 'Error'}`);
             context.error(`[${correlationId}] Error Message: ${err.message}`);

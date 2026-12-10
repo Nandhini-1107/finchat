@@ -2,6 +2,7 @@
 const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
 const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
+const { getFileHistoryIntent, getLatestFileAttempt } = require('../services/file-processing-history');
 const { classifyIntent } = require('../services/intent-classifier');
 const embeddingsService = require('../services/embeddings');
 const azureSearchService = require('../services/azure-search');
@@ -55,6 +56,27 @@ const chatHandler = async (request, context) => {
         }
 
         context.log(`[${correlationId}] Step 0 Output: Question="${question}", TargetDocument=${documentId || 'ALL'}, UserGroups=${userGroupsHeader || 'Public'}`);
+
+        const historyIntent = getFileHistoryIntent(question, documentId);
+        if (historyIntent) {
+            currentStep = 'FILE PROCESSING HISTORY';
+            const record = await getLatestFileAttempt(historyIntent);
+            const displayDate = value => value ? new Date(value).toISOString() : 'unavailable';
+            const answer = record
+                ? `${record.FileName}${record.FileVersion ? ` (version ${record.FileVersion})` : ''}. ` +
+                  `Source created ${displayDate(record.SourceCreatedAt)}. Source modified ${displayDate(record.SourceModifiedAt)}. ` +
+                  `Processing status ${record.Status}. Attempt started ${displayDate(record.StartedAt)}.`
+                : 'No accessible file processing record matched your question.';
+            const status = record ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE';
+            return {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status, governanceStatus: status, routeUsed: 'DIRECT_SQL', answer,
+                    documentId, fileMetadata: record, insufficientEvidence: !record, correlationId
+                })
+            };
+        }
 
         let targetDoc = null;
         let searchFilter = null;

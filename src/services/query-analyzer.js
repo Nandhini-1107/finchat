@@ -7,9 +7,15 @@
  */
 
 const { normalizeArabicText, isArabicText } = require('./arabic-normalizer');
-const { NUMERIC_DATE_PATTERN, normalizeNumericDate } = require('../utils/reporting-date');
 
-
+const GENERIC_AMBIGUOUS_METRIC_HEADS = new Set([
+    'profit', 'profits', 'income', 'cost', 'costs', 'expense', 'expenses',
+    'margin', 'margins', 'asset', 'assets', 'liability', 'liabilities',
+    'cash', 'ratio', 'ratios', 'balance', 'revenue', 'revenues', 'debt',
+    'tax', 'taxes', 'fee', 'fees', 'salary', 'salaries', 'headcount',
+    'ربح', 'ارباح', 'أرباح', 'تكلفة', 'تكاليف', 'مصروفات', 'مصاريف',
+    'أصول', 'اصول', 'التزامات', 'نقد', 'نسبة', 'نسب', 'رصيد', 'ايرادات', 'إيرادات'
+]);
 
 const NARRATIVE_CUES_RE = /\b(?:policy|policies|guideline|guidelines|procedure|procedures|handbook|commentary|notes?|remarks?|management|audit\s+observations?|observation|observations|driver|drivers|reason|reasons|why|explain|explanation|overview|summary|summarize|background|context|terms|eligibility|rules|regulations?|instructions|process|qualitative|disclosure|disclosures|md\s*&\s*a|mda|footnote|footnotes|additional\s+information)\b|(?:شروط|سياسة|سياسات|دليل|إجراءات|ملاحظات|تعليق|الإدارة|لماذا|سبب|أسباب|شرح|ملخص|نظرة\s+عامة|إفصاح|افصاح|إفصاحات|افصاحات)/i;
 const OPERATION_PATTERNS = {
@@ -546,22 +552,23 @@ function analyzeQuery(question, {
             }
         }
 
-        if (!needsClarification && !documentId && !entityMatches.canonicals.length && /\b(?:its|their)\b/i.test(rawQ)) {
-            needsClarification = true;
-            candidateOptions.entities = cat.entities;
-            clarificationReason = 'The question refers to an entity without a resolved name.';
-            clarificationQuestion = 'Which entity do you mean?';
-        }
-
-        // A shared short name needs a choice even when the requested metric is a total.
-        if (!needsClarification && shortEntity?.matches.length > 1) {
-            const { term, matches } = shortEntity;
-            needsClarification = true;
-            candidateOptions.entities = matches;
-            clarificationReason = `Partial entity name "${term}" matches multiple stored entities.`;
-            clarificationQuestion = isArabic
-                ? `يشير "${term}" إلى عدة كيانات (${matches.join('، ')}). يرجى تحديد اسم الكيان بدقة.`
-                : `"${term}" matches multiple entities (${matches.join(', ')}). Which entity do you mean?`;
+        // 2. Partial entity name matching multiple entities (e.g., "Contoso" -> Contoso Retail LLC, Contoso Logistics LLC)
+        if (!needsClarification && entityMatches.canonicals.length === 0 &&
+            operation !== 'TOTAL' && operation !== 'CROSS_ENTITY_COMPARISON' &&
+            !ALL_ENTITIES_PHRASE_RE.test(normQ)) {
+            const qTokens = normQ.split(/[\s,?;:()"]+/).filter(t => t.length >= 4);
+            for (const tok of qTokens) {
+                const matchingEnts = cat.entities.filter(e => normalizeForMatch(e).includes(tok));
+                if (matchingEnts.length >= 2) {
+                    needsClarification = true;
+                    candidateOptions.entities = matchingEnts;
+                    clarificationReason = `Partial entity name "${tok}" matches multiple stored entities.`;
+                    clarificationQuestion = isArabic
+                        ? `يشير "${tok}" إلى عدة كيانات (${matchingEnts.join('، ')}). يرجى تحديد اسم الكيان بدقة.`
+                        : `"${tok}" matches multiple entities (${matchingEnts.join(', ')}). Please clarify which entity you are asking about.`;
+                    break;
+                }
+            }
         }
 
         // 3. Scope matched facts in catalog to check missing entity / ambiguous period

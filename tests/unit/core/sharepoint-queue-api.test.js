@@ -127,6 +127,8 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
                     runEvents.push({ type: 'start', count });
                     return 77;
                 },
+                startFileAttempt: async () => 71,
+                updateFileAttempt: async () => {},
                 updateQueueItemStatus: async (_gc, _s, _l, itemId, status, errMsg) => {
                     statusTransitions.push({ itemId, status, errMsg });
                 },
@@ -175,6 +177,7 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
 
     await t.test('4. Item download/ingestion failure marks failed item and continues remaining items', async () => {
         const statusTransitions = [];
+        const historyUpdates = [];
 
         const res = await runSharePointQueueCycle(createMockContext(), {
             triggerSource: 'Timer',
@@ -186,6 +189,8 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
                     items: createSamplePendingItems()
                 }),
                 startIngestionRun: async () => 88,
+                startFileAttempt: async metadata => metadata.sharePointFileId,
+                updateFileAttempt: async (attemptId, update) => historyUpdates.push({ attemptId, ...update }),
                 updateQueueItemStatus: async (_gc, _s, _l, itemId, status, errMsg) => {
                     statusTransitions.push({ itemId, status, errMsg });
                 },
@@ -203,6 +208,8 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
         assert.equal(res.processedCount, 1);
         assert.equal(res.failedCount, 1);
         assert.equal(res.errors.length, 1);
+        assert.equal(historyUpdates[0]?.status, 'Failed');
+        assert.match(historyUpdates[0].error.message, /404/);
         assert.ok(statusTransitions.some(t => t.itemId === '101' && t.status === 'Failed' && /404/.test(t.errMsg)));
         assert.ok(statusTransitions.some(t => t.itemId === '102' && t.status === 'Processed'));
     });
@@ -324,6 +331,8 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
                                         DriveItemID: 'item-289',
                                         FileVersion: '1.0',
                                         ProcessingStatus: 'Pending',
+                                        CreatedDate: '2026-11-01T10:00:00Z',
+                                        ModifiedDate: '2026-12-02T10:00:00Z',
                                         CreatedByName: 'Trainee',
                                         CreatedByEmail: 'trainee@idealtechlabs.com',
                                         ModifiedByName: 'Trainee',
@@ -349,6 +358,8 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
                     if (endpoint === '/drives/drive-abc/items/item-290') {
                         return {
                             id: 'item-290',
+                            createdDateTime: '2026-11-02T08:00:00Z',
+                            lastModifiedDateTime: '2026-12-02T08:00:00Z',
                             createdBy: { user: { id: 'guid-290', displayName: 'Drive Creator', email: 'creator@idealtechlabs.com' } },
                             lastModifiedBy: { user: { id: 'guid-mod', displayName: 'Drive Editor', email: 'editor@idealtechlabs.com' } }
                         };
@@ -369,6 +380,8 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
         assert.equal(items[0].ModifiedByEmail, 'trainee@idealtechlabs.com');
         assert.equal(items[0].SharePointFileId, 'item-289');
         assert.equal(items[0].FileVersion, '1.0');
+        assert.equal(items[0].SourceCreatedDate, '2026-11-01T10:00:00Z');
+        assert.equal(items[0].SourceModifiedDate, '2026-12-02T10:00:00Z');
 
         // Item 290: recovered from /drives/drive-abc/items/item-290, ignoring untrusted "SharePoint App"
         assert.equal(items[1].CreatedByName, 'Drive Creator');
@@ -377,6 +390,8 @@ test('SharePoint Queue Ingestion Cron & On-Demand API', async (t) => {
         assert.equal(items[1].ModifiedByName, 'Drive Editor');
         assert.equal(items[1].ModifiedByEmail, 'editor@idealtechlabs.com');
         assert.equal(items[1].ModifiedByUserId, 'guid-mod');
+        assert.equal(items[1].SourceCreatedDate, '2026-11-02T08:00:00Z');
+        assert.equal(items[1].SourceModifiedDate, '2026-12-02T08:00:00Z');
 
         assert.deepEqual(graphCalls, [
             '/sites/s1/lists/l1/items',
