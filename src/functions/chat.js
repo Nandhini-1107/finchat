@@ -19,7 +19,7 @@ const {
 const { generateAnswer, formatSourcesFooter } = require('../services/answer-generation');
 const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
-const { continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
+const { isReportingBasisFollowUp, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
 
 
 const chatHandler = async (request, context) => {
@@ -37,6 +37,25 @@ const chatHandler = async (request, context) => {
         const { question, documentId } = continueQuestion(
             requestInput.question, requestInput.documentId, body.conversationContext
         );
+        const basisFollowUp = isReportingBasisFollowUp(requestInput.question);
+        if (basisFollowUp && question === requestInput.question) {
+            return {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: 'NEEDS_CLARIFICATION',
+                    governanceStatus: 'NEEDS_CLARIFICATION',
+                    answer: 'Which entity, metric, and period do you mean?',
+                    documentId,
+                    sources: [],
+                    sqlSources: [],
+                    ragSources: [],
+                    factsUsed: [],
+                    insufficientEvidence: true,
+                    correlationId
+                })
+            };
+        }
         const userGroupsHeader = request.headers.get('x-user-groups') || (body && body.userGroups) || null;
         const isArabic = isArabicText(question);
 
@@ -322,7 +341,7 @@ const chatHandler = async (request, context) => {
             };
         }
 
-        const routeUsed = intent.route;
+        const routeUsed = basisFollowUp ? 'DIRECT_SQL' : intent.route;
         const needSql = routeUsed === 'DIRECT_SQL' || routeUsed === 'MIXED';
         const needRag = routeUsed === 'AZURE_SEARCH' || routeUsed === 'MIXED';
 

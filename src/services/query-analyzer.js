@@ -17,6 +17,8 @@ const GENERIC_AMBIGUOUS_METRIC_HEADS = new Set([
     'أصول', 'اصول', 'التزامات', 'نقد', 'نسبة', 'نسب', 'رصيد', 'ايرادات', 'إيرادات'
 ]);
 
+const { NUMERIC_DATE_PATTERN, normalizeNumericDate } = require('../utils/reporting-date');
+
 const NARRATIVE_CUES_RE = /\b(?:policy|policies|guideline|guidelines|procedure|procedures|handbook|commentary|notes?|remarks?|management|audit\s+observations?|observation|observations|driver|drivers|reason|reasons|why|explain|explanation|overview|summary|summarize|background|context|terms|eligibility|rules|regulations?|instructions|process|qualitative|disclosure|disclosures|md\s*&\s*a|mda|footnote|footnotes|additional\s+information)\b|(?:شروط|سياسة|سياسات|دليل|إجراءات|ملاحظات|تعليق|الإدارة|لماذا|سبب|أسباب|شرح|ملخص|نظرة\s+عامة|إفصاح|افصاح|إفصاحات|افصاحات)/i;
 const OPERATION_PATTERNS = {
     CONFLICT_CHECK: /\b(?:conflict|conflicts|conflicting|mismatch|mismatches|discrepanc(?:y|ies)|dispute|disputed|reconcile|agree|disagree)\b|(?:تعارض|تناقض|تضارب|اختلاف\s+المصادر)/i,
