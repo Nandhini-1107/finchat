@@ -72,9 +72,35 @@ function classifyEntityRole(entityName, contextText = '') {
     return { role: 'ReportingEntity', isReportingEntity: true };
 }
 
+const { normalizeNumericDate } = require('../../../utils/reporting-date');
+
+const MONTH_NAMES = 'January February March April May June July August September October November December'.split(' ');
+
+function normalizeCalendarDate(raw) {
+    const numeric = normalizeNumericDate(raw);
+    if (numeric) return numeric;
+    const text = String(raw ?? '').trim();
+    const monthFirst = /^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/i.exec(text);
+    const dayFirst = /^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/i.exec(text);
+    if (!monthFirst && !dayFirst) return null;
+    const [, name, day, year] = monthFirst || [null, dayFirst[2], dayFirst[1], dayFirst[3]];
+    const month = MONTH_NAMES.findIndex(m => [m.toLowerCase(), m.slice(0, 3).toLowerCase()].includes(name.toLowerCase())) + 1;
+    return month ? normalizeNumericDate(`${year}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`) : null;
+}
+
 function normalizePeriodLabel(raw) {
+    const date = normalizeCalendarDate(raw);
+    if (date) return date;
     if (!raw) return null;
     const s = String(raw).trim();
+    const numericMonth = /^(\d{4})[-/](0?[1-9]|1[0-2])$/.exec(s);
+    if (numericMonth) return `${MONTH_NAMES[Number(numericMonth[2]) - 1]} ${numericMonth[1]}`;
+    const namedMonth = /^([a-z]+)[\s-]+(\d{4})$/i.exec(s);
+    if (namedMonth) {
+        const name = namedMonth[1].toLowerCase();
+        const month = MONTH_NAMES.find(m => m.toLowerCase() === name || m.slice(0, 3).toLowerCase() === name);
+        if (month) return `${month} ${namedMonth[2]}`;
+    }
     const fySpan = s.match(/^FY\s*(\d{4}\/\d{2,4})$/i);
     if (fySpan) return `FY ${fySpan[1]}`;
     const fy = s.match(/^FY\s*(\d{2,4})$/i);
@@ -163,6 +189,8 @@ function resolveHierarchicalPeriod(segmentsOrText) {
 }
 
 function combinePeriodWithContext(localPeriod, contextPeriod) {
+    const date = normalizeCalendarDate(localPeriod);
+    if (date) return date;
     if (!localPeriod) return contextPeriod || null;
     if (!contextPeriod) return localPeriod;
     const localResolved = resolveHierarchicalPeriod([localPeriod]);
@@ -406,6 +434,7 @@ module.exports = {
     extractContextSignals,
     classifyEntityRole,
     normalizePeriodLabel,
+    normalizeCalendarDate,
     normalizeBasisLabel,
     resolveHierarchicalPeriod,
     combinePeriodWithContext,
