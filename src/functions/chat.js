@@ -277,7 +277,7 @@ const chatHandler = async (request, context) => {
             };
         }
 
-        if (intent.intentType === 'NEEDS_CLARIFICATION' || intent.route === 'NEEDS_CLARIFICATION') {
+        if (intent.needsClarification || intent.intentType === 'NEEDS_CLARIFICATION' || intent.route === 'NEEDS_CLARIFICATION') {
             const clarificationAnswer = intent.clarificationQuestion || (isArabic
                 ? 'يرجى توضيح سؤالك: حدد اسم الكيان بدقة، أو الفترة المالية، أو المؤشر المالي المطلوب.'
                 : 'Please clarify your question: specify the exact entity, period (e.g., Q1 2026), or metric you are referring to.');

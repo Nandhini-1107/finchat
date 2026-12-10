@@ -72,7 +72,11 @@ function classifyEntityRole(entityName, contextText = '') {
     return { role: 'ReportingEntity', isReportingEntity: true };
 }
 
+const { normalizeNumericDate } = require('../../../utils/reporting-date');
+
 function normalizePeriodLabel(raw) {
+    const date = normalizeNumericDate(raw);
+    if (date) return date;
     if (!raw) return null;
     const s = String(raw).trim();
     const fySpan = s.match(/^FY\s*(\d{4}\/\d{2,4})$/i);
@@ -163,6 +167,8 @@ function resolveHierarchicalPeriod(segmentsOrText) {
 }
 
 function combinePeriodWithContext(localPeriod, contextPeriod) {
+    const date = normalizeNumericDate(localPeriod);
+    if (date) return date;
     if (!localPeriod) return contextPeriod || null;
     if (!contextPeriod) return localPeriod;
     const localResolved = resolveHierarchicalPeriod([localPeriod]);
