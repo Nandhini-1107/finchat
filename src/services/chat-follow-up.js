@@ -4,6 +4,10 @@ const BASIS_REPLY = /^(?:(?:what|how) about\s+|and\s+)?(?:the\s+)?(actuals?|budg
 const ENTITY_REPLY = /^(?:(?:what (?:was|is|were|are)|what about|how about|and)\s+)?(?:its|their)\s+(.+?)[?.!\s]*$/i;
 const DIMENSIONS = ['entities', 'metrics', 'periods'];
 
+function isReportingBasisFollowUp(question) {
+    return BASIS_REPLY.test(question);
+}
+
 function cleanText(value) {
     return typeof value === 'string' && value.length <= 2000 ? value.trim() : '';
 }
@@ -85,4 +89,4 @@ function buildFactContext(facts, documentId) {
     return { documentId, fact: { entity, metric, period } };
 }
 
-module.exports = { continueQuestion, buildClarificationContext, buildFactContext };
+module.exports = { isReportingBasisFollowUp, continueQuestion, buildClarificationContext, buildFactContext };

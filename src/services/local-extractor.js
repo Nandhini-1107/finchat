@@ -225,14 +225,7 @@ function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
             const pageNumber = sIdx + 1;
             const worksheet = workbook.Sheets[sheetName];
             if (!worksheet['!ref']) return;
-            const { s: start } = xlsx.utils.decode_range(worksheet['!ref']);
             const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
-            jsonData.forEach((row, rIdx) => row.forEach((value, cIdx) => {
-                if (typeof value !== 'number') return;
-                const address = xlsx.utils.encode_cell({ r: start.r + rIdx, c: start.c + cIdx });
-                const date = readExcelCellDate(worksheet[address], date1904);
-                if (date) row[cIdx] = date;
-            }));
 
             if (jsonData.length === 0) return;
             const range = xlsx.utils.decode_range(worksheet['!ref']);

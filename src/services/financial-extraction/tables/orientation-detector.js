@@ -89,7 +89,8 @@ function detectTableOrientation(columnRoles, tableContext) {
 function planTableExtraction(table, context) {
     const { dataStartRow, columnHeaders } = reconstructTableHeaders(table);
     const roles = classifyColumnRoles(table.grid || [], dataStartRow, columnHeaders);
-    return { dataStartRow, plan: detectTableOrientation(roles, context) };
+    const periodColumns = new Set(roles.filter(column => column.role === 'ReportingPeriod').map(column => column.columnIndex));
+    return { dataStartRow, periodColumns, plan: detectTableOrientation(roles, context) };
 }
 
 module.exports = { detectTableOrientation, planTableExtraction };

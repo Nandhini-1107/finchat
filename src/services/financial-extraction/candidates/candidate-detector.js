@@ -102,7 +102,7 @@ function detectNumericCandidates(layout, contextGraph) {
         if (grid.length === 0) continue;
         const headerRow = grid[0] || [];
         const context = contextGraph?.tables.get(table.tableId) || contextGraph?.document || {};
-        const { dataStartRow, plan } = planTableExtraction(table, context);
+        const { dataStartRow, periodColumns, plan } = planTableExtraction(table, context);
         for (let r = 0; r < grid.length; r++) {
             const row = grid[r] || [];
             for (let c = 0; c < row.length; c++) {
