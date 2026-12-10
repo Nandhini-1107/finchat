@@ -185,6 +185,34 @@ BEGIN
     CREATE INDEX IX_Documents_ConflictHold ON dbo.Documents(ConflictHold);
 END;
 
+-- Keep the metadata and outcome of every file-processing attempt.
+IF OBJECT_ID('dbo.FileProcessingAttempts', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.FileProcessingAttempts (
+        AttemptId BIGINT IDENTITY(1,1) PRIMARY KEY,
+        DocumentId BIGINT NULL,
+        DuplicateOfDocumentId BIGINT NULL,
+        FileName NVARCHAR(260) NULL,
+        SourceType NVARCHAR(50) NOT NULL,
+        SharePointDriveId NVARCHAR(300) NULL,
+        SharePointFileId NVARCHAR(300) NULL,
+        FileVersion NVARCHAR(100) NULL,
+        SourceCreatedAt DATETIME2 NULL,
+        SourceModifiedAt DATETIME2 NULL,
+        ContentHash CHAR(64) NULL,
+        AllowedUserGroups NVARCHAR(1000) NULL,
+        CorrelationId NVARCHAR(200) NULL,
+        Status NVARCHAR(30) NOT NULL DEFAULT 'Processing',
+        ErrorSummary NVARCHAR(1000) NULL,
+        StartedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        FinishedAt DATETIME2 NULL
+    );
+    CREATE INDEX IX_FileProcessingAttempts_File_Time
+        ON dbo.FileProcessingAttempts (FileName, StartedAt DESC, AttemptId DESC);
+    CREATE INDEX IX_FileProcessingAttempts_Document
+        ON dbo.FileProcessingAttempts (DocumentId);
+END;
+
 -- 7. Financial Facts Table (Atomic Financial Figures)
 IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'FinancialFacts')
 BEGIN

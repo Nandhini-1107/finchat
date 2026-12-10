@@ -1,8 +1,6 @@
 'use strict';
 
-const { reconstructTableHeaders } = require('../layout/header-reconstructor');
-const { classifyColumnRoles } = require('./role-classifier');
-const { detectTableOrientation } = require('./orientation-detector');
+const { planTableExtraction } = require('./orientation-detector');
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
 const { normalizePeriodLabel, combinePeriodWithContext } = require('../context/context-graph');
 
@@ -22,13 +20,11 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
         if (grid.length < 2) continue;
 
         const tblCtx = (contextGraph && contextGraph.tables.get(table.tableId)) || contextGraph?.document || {};
-        const headerInfo = reconstructTableHeaders(table);
-        const colRoles = classifyColumnRoles(grid, headerInfo.dataStartRow, headerInfo.columnHeaders);
-        const plan = detectTableOrientation(colRoles, tblCtx);
+        const { dataStartRow, plan } = planTableExtraction(table, tblCtx);
 
         let activeGroupLabel = null; // For Format F nested row hierarchies (e.g. "UAE Division")
 
-        for (let r = headerInfo.dataStartRow; r < grid.length; r++) {
+        for (let r = dataStartRow; r < grid.length; r++) {
             const row = grid[r] || [];
             if (row.every(c => String(c ?? '').trim() === '')) continue;
 

@@ -1,6 +1,8 @@
 'use strict';
 
 const { ORG_RE } = require('../context/context-graph');
+const { reconstructTableHeaders } = require('../layout/header-reconstructor');
+const { classifyColumnRoles } = require('./role-classifier');
 
 /**
  * Dynamic Table Orientation Detection (Section 11).
@@ -82,4 +84,10 @@ function detectTableOrientation(columnRoles, tableContext) {
     };
 }
 
-module.exports = { detectTableOrientation };
+function planTableExtraction(table, context) {
+    const { dataStartRow, columnHeaders } = reconstructTableHeaders(table);
+    const roles = classifyColumnRoles(table.grid || [], dataStartRow, columnHeaders);
+    return { dataStartRow, plan: detectTableOrientation(roles, context) };
+}
+
+module.exports = { detectTableOrientation, planTableExtraction };
