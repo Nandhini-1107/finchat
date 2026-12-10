@@ -3,7 +3,6 @@
 const { normalizeArabicDigits } = require('../../arabic-normalizer');
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
 const { segmentSentences } = require('../narrative/sentence-segmenter');
-const { planTableExtraction } = require('../tables/orientation-detector');
 
 /**
  * Independent Numerical Candidate Detection & Contextual Classification (Sections 17 & 26).
@@ -93,33 +92,25 @@ function classifyParagraphSpan(raw, sentence, startIdx) {
     return { candidateType: 'FinancialCandidate', isFinancial: true, resolved: false };
 }
 
-function detectNumericCandidates(layout, contextGraph) {
+function detectNumericCandidates(layout) {
     const candidates = [];
 
     // 1. Table cell candidates
     for (const table of (layout.tables || [])) {
         const grid = table.grid || [];
-        if (grid.length === 0) continue;
         const headerRow = grid[0] || [];
-        const context = contextGraph?.tables.get(table.tableId) || contextGraph?.document || {};
-        const { dataStartRow, periodColumns, plan } = planTableExtraction(table, context);
         for (let r = 0; r < grid.length; r++) {
             const row = grid[r] || [];
             for (let c = 0; c < row.length; c++) {
-                if (/^(?:reporting period|period|date)$/i.test(String(headerRow[c]).trim())) continue;
                 const raw = String(row[c] ?? '').trim();
                 if (!raw) continue;
-                // Numbers embedded in a metric label describe the row, not a value cell.
-                if (r >= dataStartRow && c === plan.metricColumnIndex && /\p{L}/u.test(raw)) continue;
 
                 const origRow = (table.rowOffset || 0) + r;
                 const origCol = (table.colOffset || 0) + c;
                 const tLabel = String(table.tableId).startsWith('T') ? `T${table.tableId}` : `TT${table.tableId}`;
                 const candidateId = `P${table.pageNumber || 1}-${tLabel}-R${origRow}-C${origCol}`;
 
-                if ((r >= dataStartRow && periodColumns.has(c)) ||
-                    /^(?:FY|Q[1-4]|H[12])\s*\d{2,4}/i.test(raw) ||
-                    (r === 0 && /^(?:19|20)\d{2}$/.test(raw))) {
+                if (/^(?:FY|Q[1-4]|H[12])\s*\d{2,4}/i.test(raw) || (r === 0 && /^(?:19|20)\d{2}$/.test(raw))) {
                     candidates.push({
                         candidateId,
                         rawValue: raw,

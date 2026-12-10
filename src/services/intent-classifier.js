@@ -58,7 +58,7 @@ const ENTITY_STOP_PREFIXES = new Set([
     'september', 'october', 'november', 'december', 'fy', 'q1', 'q2', 'q3', 'q4'
 ]);
 /**
- * Dynamically extracts entity names from a question (via catalog if provided,
+ * Dynamically extracts entity names from a question (via catalog/aliases if provided,
  * and structural capitalized/corporate-entity pattern matching as a fallback).
  */
 function extractEntitiesFromQuestion(question, options = {}) {
@@ -74,9 +74,11 @@ function extractEntitiesFromQuestion(question, options = {}) {
             results.push(clean);
         }
     };
-    if (options?.catalog) {
+    if (options && (options.catalog || options.entityAliases)) {
         const analysis = analyzeQuery(question, {
             catalog: options.catalog || null,
+            entityAliases: options.entityAliases || [],
+            metricAliases: options.metricAliases || [],
             documentId: options.documentId || null
         });
         for (const e of (analysis.entities || [])) addEntity(e);
@@ -114,7 +116,7 @@ function extractEntitiesFromQuestion(question, options = {}) {
     return results;
 }
 /**
- * Extracts requested metric terms from a question dynamically (from catalog + known patterns).
+ * Extracts requested metric terms from a question dynamically (from catalog/aliases + known patterns).
  */
 function extractMetricsFromQuestion(question, options = {}) {
     if (!question || typeof question !== 'string') return [];
@@ -126,9 +128,11 @@ function extractMetricsFromQuestion(question, options = {}) {
         seen.add(clean);
         results.push(clean);
     };
-    if (options?.catalog) {
+    if (options && (options.catalog || options.metricAliases)) {
         const analysis = analyzeQuery(question, {
             catalog: options.catalog || null,
+            entityAliases: options.entityAliases || [],
+            metricAliases: options.metricAliases || [],
             documentId: options.documentId || null
         });
         for (const m of (analysis.metrics || [])) addMetric(m);
@@ -154,7 +158,7 @@ function extractMetricsFromQuestion(question, options = {}) {
 /**
  * Rule-based classifier & query analyzer.
  * Routes quantitative queries to DIRECT_SQL, narrative/policy queries to AZURE_SEARCH,
- * and hybrid queries to MIXED. Metric-agnostic: uses dynamic catalog.
+ * and hybrid queries to MIXED. Metric-agnostic: uses dynamic catalog + extensible aliases.
  */
 function classifyIntentByRules(question, options = {}) {
     const q = (question || '').toLowerCase();
@@ -178,6 +182,8 @@ function classifyIntentByRules(question, options = {}) {
     }
     const analysis = analyzeQuery(question, {
         catalog: options?.catalog || null,
+        entityAliases: options?.entityAliases || [],
+        metricAliases: options?.metricAliases || [],
         documentId: options?.documentId || null
     });
     if (analysis.route === 'NEEDS_CLARIFICATION' || analysis.needsClarification) {
@@ -235,6 +241,8 @@ async function classifyIntent(question, options = {}) {
     const jobId = typeof options === 'string' ? options : (options?.jobId || options?.correlationId || null);
     const analyzerOpts = isOptsObj ? {
         catalog: options.catalog || null,
+        entityAliases: options.entityAliases || [],
+        metricAliases: options.metricAliases || [],
         documentId: options.documentId || null
     } : {};
     // Fast deterministic check for OUT_OF_SCOPE and ambiguity requiring clarification

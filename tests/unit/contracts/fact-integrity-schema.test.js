@@ -5,8 +5,8 @@ const path = require('path');
 const {
     setPool,
     resetPool,
-    resolveEntityName,
-    resolveMetricName,
+    resolveEntityAlias,
+    resolveMetricAlias,
     getEntityFiscalYearStartMonth,
     updateDocumentHold,
     createDocument,
@@ -241,7 +241,7 @@ test('WP13: Fact Integrity & Master Schema Migration', async (t) => {
         // Check EntityAliases table and FiscalYearStartMonth
         assert.ok(migContent.includes('dbo.EntityAliases'), 'Migration must create dbo.EntityAliases');
         assert.ok(migContent.includes('FiscalYearStartMonth'), 'Migration must declare FiscalYearStartMonth');
-        assert.doesNotMatch(schemaContent, /dbo\.(?:Entity|Metric)Aliases/);
+        assert.ok(schemaContent.includes('dbo.EntityAliases'), 'schema.sql must declare dbo.EntityAliases');
 
         // Check backfill updates
         assert.ok(migContent.includes("MappingStatus = 'NeedsReview'"), 'Migration must backfill NULL mapping status to NeedsReview');
@@ -249,23 +249,72 @@ test('WP13: Fact Integrity & Master Schema Migration', async (t) => {
         assert.ok(migContent.includes("ConflictHold = 0"), 'Migration must backfill ConflictHold');
     });
 
-    await t.test('2. Entity resolution uses the canonical name without aliases', async () => {
-        setPool(createWp13MockPool());
+    await t.test('2. Entity Alias Resolution: Resolves English and Arabic variants without duplicating entities', async () => {
+        const mock = createWp13MockPool();
+        setPool(mock);
         try {
-            const entity = await resolveEntityName('Contoso Retail LLC');
-            assert.equal(entity?.entityName, 'Contoso Retail LLC');
-            assert.equal(await resolveEntityName('Contoso Retail'), null);
+            // English legal name
+            const resEn = await resolveEntityAlias('Contoso Retail LLC', 'en');
+            assert.ok(resEn, 'Should resolve English legal name');
+            assert.equal(resEn.entityId, 1);
+            assert.equal(resEn.entityName, 'Contoso Retail LLC');
+
+            // English trade alias
+            const resEnTrade = await resolveEntityAlias('Contoso Retail');
+            assert.ok(resEnTrade, 'Should resolve English trade name');
+            assert.equal(resEnTrade.entityId, 1);
+
+            // Arabic full translation
+            const resArFull = await resolveEntityAlias('شركة كونتوسو للتجزئة ذ.م.م', 'ar');
+            assert.ok(resArFull, 'Should resolve Arabic full translation');
+            assert.equal(resArFull.entityId, 1);
+
+            // Arabic short translation
+            const resArShort = await resolveEntityAlias('كونتوسو للتجزئة');
+            assert.ok(resArShort, 'Should resolve Arabic short translation');
+            assert.equal(resArShort.entityId, 1);
+
+            // Logistics entity in Arabic
+            const resLogistics = await resolveEntityAlias('كونتوسو للوجستيات');
+            assert.ok(resLogistics, 'Should resolve Arabic logistics alias');
+            assert.equal(resLogistics.entityId, 2);
+
+            // Unknown entity returns null without silent insertion
+            const resUnknown = await resolveEntityAlias('NonExistentCorp 999');
+            assert.equal(resUnknown, null, 'Unrecognized entity must return null');
         } finally {
             resetPool();
         }
     });
 
-    await t.test('3. Metric resolution uses the canonical name without aliases', async () => {
-        setPool(createWp13MockPool());
+    await t.test('3. Metric Alias Resolution: Resolves IFRS and HR terms in English and Arabic', async () => {
+        const mock = createWp13MockPool();
+        setPool(mock);
         try {
-            const metric = await resolveMetricName('Revenue');
-            assert.equal(metric?.canonicalMetric, 'Revenue');
-            assert.equal(await resolveMetricName('Turnover'), null);
+            // Revenue English alias
+            const revEn = await resolveMetricAlias('Turnover');
+            assert.ok(revEn, 'Should resolve Turnover to Revenue');
+            assert.equal(revEn.canonicalMetric, 'Revenue');
+
+            // Revenue Arabic alias
+            const revAr = await resolveMetricAlias('الإيرادات', 'ar');
+            assert.ok(revAr, 'Should resolve Arabic revenue');
+            assert.equal(revAr.canonicalMetric, 'Revenue');
+
+            // COGS English alias
+            const cogsEn = await resolveMetricAlias('COGS');
+            assert.ok(cogsEn, 'Should resolve COGS');
+            assert.equal(cogsEn.canonicalMetric, 'Cost of Goods Sold');
+
+            // Net profit Arabic alias
+            const npAr = await resolveMetricAlias('صافي الربح', 'ar');
+            assert.ok(npAr, 'Should resolve Arabic Net Profit');
+            assert.equal(npAr.canonicalMetric, 'Net Profit');
+
+            // HR Headcount Arabic alias
+            const hcAr = await resolveMetricAlias('عدد الموظفين');
+            assert.ok(hcAr, 'Should resolve Arabic Headcount');
+            assert.equal(hcAr.canonicalMetric, 'Headcount');
         } finally {
             resetPool();
         }

@@ -41,6 +41,21 @@ BEGIN
     CREATE UNIQUE INDEX UX_Entities_Name_Type ON dbo.Entities(EntityName, EntityType);
 END;
 
+-- 2b. EntityAliases Table (Approved multilingual company and entity synonyms)
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'EntityAliases')
+BEGIN
+    CREATE TABLE dbo.EntityAliases (
+        AliasId BIGINT IDENTITY(1,1) PRIMARY KEY,
+        EntityId BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.Entities(EntityId),
+        AliasText NVARCHAR(200) NOT NULL,
+        LanguageCode NVARCHAR(10) NOT NULL DEFAULT 'en',
+        IsApproved BIT NOT NULL DEFAULT 1,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+    CREATE UNIQUE INDEX UX_EntityAliases_Alias_Lang ON dbo.EntityAliases(AliasText, LanguageCode);
+    CREATE INDEX IX_EntityAliases_EntityId ON dbo.EntityAliases(EntityId);
+END;
+
 -- 3. Metrics Table (Canonical Metric Definitions)
 IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Metrics')
 BEGIN
@@ -58,6 +73,20 @@ BEGIN
         UpdatedAt DATETIME2 NULL
     );
     CREATE UNIQUE INDEX UX_Metrics_CanonicalName ON dbo.Metrics(CanonicalMetric);
+END;
+
+-- 3b. MetricAliases Table (Approved multilingual synonyms and aliases)
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'MetricAliases')
+BEGIN
+    CREATE TABLE dbo.MetricAliases (
+        AliasId BIGINT IDENTITY(1,1) PRIMARY KEY,
+        MetricId BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.Metrics(MetricId),
+        AliasText NVARCHAR(200) NOT NULL,
+        LanguageCode NVARCHAR(10) NOT NULL DEFAULT 'en',
+        IsApproved BIT NOT NULL DEFAULT 1,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+    CREATE UNIQUE INDEX UX_MetricAliases_Alias_Lang ON dbo.MetricAliases(AliasText, LanguageCode);
 END;
 
 -- 4. Periods Table (Dynamic Reporting Periods)
@@ -154,34 +183,6 @@ BEGIN
     CREATE INDEX IX_Documents_ContentHash ON dbo.Documents(ContentHash);
     CREATE INDEX IX_Documents_IndexingStatus ON dbo.Documents(IndexingStatus);
     CREATE INDEX IX_Documents_ConflictHold ON dbo.Documents(ConflictHold);
-END;
-
--- Keep the metadata and outcome of every file-processing attempt.
-IF OBJECT_ID('dbo.FileProcessingAttempts', 'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.FileProcessingAttempts (
-        AttemptId BIGINT IDENTITY(1,1) PRIMARY KEY,
-        DocumentId BIGINT NULL,
-        DuplicateOfDocumentId BIGINT NULL,
-        FileName NVARCHAR(260) NULL,
-        SourceType NVARCHAR(50) NOT NULL,
-        SharePointDriveId NVARCHAR(300) NULL,
-        SharePointFileId NVARCHAR(300) NULL,
-        FileVersion NVARCHAR(100) NULL,
-        SourceCreatedAt DATETIME2 NULL,
-        SourceModifiedAt DATETIME2 NULL,
-        ContentHash CHAR(64) NULL,
-        AllowedUserGroups NVARCHAR(1000) NULL,
-        CorrelationId NVARCHAR(200) NULL,
-        Status NVARCHAR(30) NOT NULL DEFAULT 'Processing',
-        ErrorSummary NVARCHAR(1000) NULL,
-        StartedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-        FinishedAt DATETIME2 NULL
-    );
-    CREATE INDEX IX_FileProcessingAttempts_File_Time
-        ON dbo.FileProcessingAttempts (FileName, StartedAt DESC, AttemptId DESC);
-    CREATE INDEX IX_FileProcessingAttempts_Document
-        ON dbo.FileProcessingAttempts (DocumentId);
 END;
 
 -- 7. Financial Facts Table (Atomic Financial Figures)

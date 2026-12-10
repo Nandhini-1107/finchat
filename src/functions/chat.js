@@ -2,14 +2,15 @@
 const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
 const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
-const { getFileHistoryIntent, getLatestFileAttempt } = require('../services/file-processing-history');
 const { classifyIntent } = require('../services/intent-classifier');
 const embeddingsService = require('../services/embeddings');
 const azureSearchService = require('../services/azure-search');
 const { getFactsWithConflictContext } = require('../services/conflict-resolver');
 const {
     evaluateDeterministicCalculations,
-    computePeriodComparison
+    computePeriodComparison,
+    getEntityAliases,
+    getMetricAliases
 } = require('../services/calculation-engine');
 const {
     findRelevantStructuredFacts,
@@ -19,7 +20,6 @@ const {
 const { generateAnswer, formatSourcesFooter } = require('../services/answer-generation');
 const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
-const { isReportingBasisFollowUp, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
 
 
 const chatHandler = async (request, context) => {
@@ -33,29 +33,7 @@ const chatHandler = async (request, context) => {
         // STEP 0: Parse request, validate permissions, and resolve active LLM
         currentStep = 'STEP 0: REQUEST PARSING & VALIDATION';
         const body = await request.json().catch(() => null);
-        const requestInput = validateChatRequest(body);
-        const { question, documentId } = continueQuestion(
-            requestInput.question, requestInput.documentId, body.conversationContext
-        );
-        const basisFollowUp = isReportingBasisFollowUp(requestInput.question);
-        if (basisFollowUp && question === requestInput.question) {
-            return {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: 'NEEDS_CLARIFICATION',
-                    governanceStatus: 'NEEDS_CLARIFICATION',
-                    answer: 'Which entity, metric, and period do you mean?',
-                    documentId,
-                    sources: [],
-                    sqlSources: [],
-                    ragSources: [],
-                    factsUsed: [],
-                    insufficientEvidence: true,
-                    correlationId
-                })
-            };
-        }
+        const { question, documentId } = validateChatRequest(body);
         const userGroupsHeader = request.headers.get('x-user-groups') || (body && body.userGroups) || null;
         const isArabic = isArabicText(question);
 
@@ -75,27 +53,6 @@ const chatHandler = async (request, context) => {
         }
 
         context.log(`[${correlationId}] Step 0 Output: Question="${question}", TargetDocument=${documentId || 'ALL'}, UserGroups=${userGroupsHeader || 'Public'}`);
-
-        const historyIntent = getFileHistoryIntent(question, documentId);
-        if (historyIntent) {
-            currentStep = 'FILE PROCESSING HISTORY';
-            const record = await getLatestFileAttempt(historyIntent);
-            const displayDate = value => value ? new Date(value).toISOString() : 'unavailable';
-            const answer = record
-                ? `${record.FileName}${record.FileVersion ? ` (version ${record.FileVersion})` : ''}. ` +
-                  `Source created ${displayDate(record.SourceCreatedAt)}. Source modified ${displayDate(record.SourceModifiedAt)}. ` +
-                  `Processing status ${record.Status}. Attempt started ${displayDate(record.StartedAt)}.`
-                : 'No accessible file processing record matched your question.';
-            const status = record ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE';
-            return {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status, governanceStatus: status, routeUsed: 'DIRECT_SQL', answer,
-                    documentId, fileMetadata: record, insufficientEvidence: !record, correlationId
-                })
-            };
-        }
 
         let targetDoc = null;
         let searchFilter = null;
@@ -279,6 +236,8 @@ const chatHandler = async (request, context) => {
         const intent = await classifyIntent(question, {
             correlationId,
             catalog,
+            entityAliases: getEntityAliases(),
+            metricAliases: getMetricAliases(),
             documentId: targetDoc ? targetDoc.DocumentId : null
         });
         context.log(`[${correlationId}] Step 1 Output (Intent Routing):`);
@@ -314,7 +273,7 @@ const chatHandler = async (request, context) => {
             };
         }
 
-        if (intent.needsClarification || intent.intentType === 'NEEDS_CLARIFICATION' || intent.route === 'NEEDS_CLARIFICATION') {
+        if (intent.intentType === 'NEEDS_CLARIFICATION' || intent.route === 'NEEDS_CLARIFICATION') {
             const clarificationAnswer = intent.clarificationQuestion || (isArabic
                 ? 'يرجى توضيح سؤالك: حدد اسم الكيان بدقة، أو الفترة المالية، أو المؤشر المالي المطلوب.'
                 : 'Please clarify your question: specify the exact entity, period (e.g., Q1 2026), or metric you are referring to.');
@@ -329,7 +288,6 @@ const chatHandler = async (request, context) => {
                         reason: intent.reasoning || null,
                         candidateOptions: intent.candidateOptions || null
                     },
-                    conversationContext: buildClarificationContext(question, targetDoc?.DocumentId ?? null, intent),
                     documentId: targetDoc ? targetDoc.DocumentId : null,
                     sources: [],
                     sqlSources: [],
@@ -341,7 +299,7 @@ const chatHandler = async (request, context) => {
             };
         }
 
-        const routeUsed = basisFollowUp ? 'DIRECT_SQL' : intent.route;
+        const routeUsed = intent.route;
         const needSql = routeUsed === 'DIRECT_SQL' || routeUsed === 'MIXED';
         const needRag = routeUsed === 'AZURE_SEARCH' || routeUsed === 'MIXED';
 
@@ -599,7 +557,6 @@ const chatHandler = async (request, context) => {
                 intentType: intent.intentType,
                 operation: intent.operation || 'SINGLE_FACT',
                 answer: finalAnswer,
-                conversationContext: isNoEvidence ? undefined : buildFactContext(relevantFacts, targetDoc?.DocumentId ?? null),
                 documentId: targetDoc ? targetDoc.DocumentId : (relevantFacts[0]?.DocumentId || null),
                 sources: formattedSources,
                 sqlSources,

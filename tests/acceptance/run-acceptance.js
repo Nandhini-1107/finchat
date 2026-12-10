@@ -13,7 +13,8 @@ const assert = require('node:assert/strict');
 const { Decimal } = require('../../src/utils/decimal');
 const {
     computeVariance,
-    computeCategorySum
+    computeCategorySum,
+    resolveQuestionToDimensions
 } = require('../../src/services/calculation-engine');
 const { buildFactIdentityKey } = require('../../src/services/conflict-resolver');
 const { generateDecisionToken, verifyDecisionToken } = require('../../src/services/conflict-token');
@@ -320,16 +321,11 @@ async function testArabicQA() {
 }
 
 async function testCrossLanguage() {
-    const { analyzeQuery } = require('../../src/services/query-analyzer');
-    const catalog = {
-        entities: ['شركة كونتوسو للتجزئة'],
-        metrics: ['Net Profit'],
-        factsSummary: [{ Entity: 'شركة كونتوسو للتجزئة', Metric: 'Net Profit', OriginalLabel: 'صافي الربح' }]
-    };
-    const result = analyzeQuery('ما هو صافي الربح لشركة كونتوسو للتجزئة في الربع الأول ٢٠٢٦؟', { catalog });
-    assert.deepEqual(result.entities, ['شركة كونتوسو للتجزئة']);
-    assert.deepEqual(result.periods, ['Q1 2026']);
-    assert.deepEqual(result.metrics, ['Net Profit']);
+    // Cross-language retrieval: Arabic query resolving to canonical English metric
+    const res = resolveQuestionToDimensions('ما هي أرباح شركة كونتوسو للتجزئة في الربع الأول ٢٠٢٦؟');
+    assert.equal(res.entity, 'Contoso Retail LLC');
+    assert.equal(res.period, 'Q1 2026');
+    assert.equal(res.metric, 'Net Profit');
     return {
         status: 'UNVERIFIED',
         note: 'UNVERIFIED: Live cross-lingual vector recall requires live Azure OpenAI embedding endpoint'

@@ -6,7 +6,6 @@ const { validateDocumentBuffer } = require('../utils/validation');
 const { ValidationError, sanitizeErrorMessage } = require('../utils/errors');
 const { analyzeDocument } = require('./document-intelligence');
 const { normalizeContent } = require('./content-normalizer');
-const { startFileAttempt, updateFileAttempt } = require('./file-processing-history');
 const { extractFinancialFactsUnified, isStorableFinancialFact } = require('./financial-extraction-client');
 const { createChunks } = require('./chunking');
 const { generateBatchEmbeddings } = require('./embeddings');
@@ -128,8 +127,6 @@ async function processDocumentIngestion({
     department = null,
     jobTitle = null,
     modifiedDate = null,
-    createdDate = null,
-    fileAttemptId = undefined,
     authoritySource = null,
     existingRunId = null,
     manageRun = null,
@@ -155,10 +152,6 @@ async function processDocumentIngestion({
     let currentStep = 'INITIALIZATION';
     let runId = existingRunId || null;
     let documentId = null;
-    const attemptId = fileAttemptId === undefined
-        ? await startFileAttempt({ fileName, sourceType, allowedUserGroups, correlationId: corrId,
-            sharePointFileId, fileVersion, createdDate, modifiedDate }, context)
-        : fileAttemptId;
 
     try {
         // STEP 1: VALIDATION & SCOPE ENFORCEMENT
@@ -174,7 +167,6 @@ async function processDocumentIngestion({
         log(`=== ${currentStep} ===`);
 
         const contentHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
-        await updateFileAttempt(attemptId, { contentHash }, context);
         const fileExt = path.extname(fileName || '').replace('.', '').toUpperCase();
         const fileType = fileExt === 'PDF' ? 'PDF' : (['XLSX', 'XLS', 'XLSM'].includes(fileExt) ? 'Excel' : (fileExt || 'PDF'));
         const effectiveUploader = uploaderEmail || modifiedUserEmail || modifiedByEmail || createdByEmail || null;
@@ -214,7 +206,6 @@ async function processDocumentIngestion({
             });
         }
 
-        await updateFileAttempt(attemptId, { documentId }, context);
         log(`Step 2 Output: dbo.IngestionRuns ID=${runId || 'N/A'}, dbo.Documents ID=${documentId} (Status: Processing).`);
 
         // STEP 3: DOCUMENT EXTRACTION (PDF / EXCEL EXTRACTOR)
@@ -421,7 +412,6 @@ async function processDocumentIngestion({
 
         // If conflicts were detected, hold ingestion in PendingApproval status (do not index into search)
         if (hasUnresolvedConflicts) {
-            await updateFileAttempt(attemptId, { documentId, status: 'PendingApproval' }, context);
             log(`Step 7-9 Notice: Retrieval chunking and vector search indexing deferred while document has pending conflicts.`);
             currentStep = 'STEP 10: INGESTION HOLD (PENDING APPROVAL)';
             log(`=== ${currentStep} ===`);
@@ -562,12 +552,10 @@ async function processDocumentIngestion({
             correlationId: corrId
         };
 
-        await updateFileAttempt(attemptId, { documentId, status: finalDocStatus, error: completenessWarning }, context);
         return finalResult;
 
     } catch (err) {
         errorLog(`!!! INGESTION FAILED AT [${currentStep}] !!!`);
-        await updateFileAttempt(attemptId, { documentId, status: 'Failed', error: err }, context);
         errorLog(`Error Name: ${err.name || 'Error'}`);
         errorLog(`Error Message: ${err.message}`);
         if (err.stack) {

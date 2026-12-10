@@ -11,9 +11,7 @@
     "test:unit": "node --test \"tests/**/*.test.js\"",
     "test:acceptance": "node tests/acceptance/run-acceptance.js",
     "db:migrate": "node scripts/run-migrations.js",
-    "update-search-index": "node scripts/update-search-index.js",
-    "docling:setup": "node scripts/setup-docling-models.js",
-    "docling:verify": "node scripts/verify-docling-runtime.js"
+    "update-search-index": "node scripts/update-search-index.js"
   },
   "dependencies": {
     "@azure/functions": "^4.0.0",

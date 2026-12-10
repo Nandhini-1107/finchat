@@ -1,7 +1,6 @@
 const { resolveTimerSchedule } = require('../utils/config');
 const { app } = require('@azure/functions');
 const { processDocumentIngestion } = require('../services/ingestion-pipeline');
-const { startFileAttempt, updateFileAttempt } = require('../services/file-processing-history');
 const { ValidationError, toErrorResponse } = require('../utils/errors');
 const {
     runSharePointQueueCycle,
@@ -187,10 +186,6 @@ app.storageQueue('processIngestionQueue', {
 
         // Poison queue rule: after 5 dequeues, quarantine and mark Failed
         if (dequeueCount >= 5) {
-            const attemptId = await startFileAttempt({ ...item, correlationId }, context);
-            await updateFileAttempt(attemptId, {
-                documentId: item.documentId, status: 'Failed', error: 'Poison message quarantined after 5 failed dequeues.'
-            }, context);
             context.error(`[QueueTrigger] [${correlationId}] POISON MESSAGE DETECTED: DequeueCount=${dequeueCount} reached cap of 5. Quarantining DocumentId=${item.documentId}.`);
             if (item.documentId) {
                 const { updateDocumentStatus } = require('../services/sql');
@@ -206,10 +201,6 @@ app.storageQueue('processIngestionQueue', {
                 sourceType: item.sourceType || 'ManualUpload',
                 authorityRank: item.authorityRank || 4,
                 allowedUserGroups: item.allowedUserGroups || null,
-                createdDate: item.createdDate,
-                modifiedDate: item.modifiedDate,
-                sharePointFileId: item.sharePointFileId,
-                fileVersion: item.fileVersion,
                 correlationId,
                 context,
                 existingDocumentId: item.documentId,

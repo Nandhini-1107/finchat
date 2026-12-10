@@ -11,8 +11,8 @@ const {
 } = require('../../../src/services/arabic-normalizer');
 
 const {
-    resolveEntityName,
-    resolveMetricName,
+    resolveEntityAlias,
+    resolveMetricAlias,
     setPool,
     resetPool
 } = require('../../../src/services/sql');
@@ -54,20 +54,20 @@ test('WP4 & WP5: Router, Ingestion Engine & Arabic Bilingual Normalization', asy
         assert.equal(num2, 12500.50);
     });
 
-    await t.test('4. WP5: Canonical Entity and Metric Resolution in SQL', async () => {
+    await t.test('4. WP5: Bilingual Entity and Metric Alias Resolution in SQL', async () => {
         const mockPool = {
             connected: true,
             request: () => ({
                 input: (name, type, val) => mockPool.request(),
                 query: async (q) => {
-                    if (q.includes('FROM dbo.Metrics')) {
+                    if (q.includes('FROM dbo.MetricAliases') || q.includes('FROM dbo.Metrics')) {
                         return {
                             recordset: [
                                 { MetricId: 1, CanonicalMetric: 'Revenue', MetricCategory: 'IncomeStatement' }
                             ]
                         };
                     }
-                    if (q.includes('FROM dbo.Entities')) {
+                    if (q.includes('FROM dbo.EntityAliases') || q.includes('FROM dbo.Entities')) {
                         return {
                             recordset: [
                                 { EntityId: 10, EntityName: 'Contoso Retail LLC', FiscalYearStartMonth: 1 }
@@ -81,11 +81,13 @@ test('WP4 & WP5: Router, Ingestion Engine & Arabic Bilingual Normalization', asy
 
         setPool(mockPool);
 
-        const metric = await resolveMetricName('Revenue');
+        // Arabic metric "إيرادات" maps to canonical "Revenue"
+        const metric = await resolveMetricAlias('إيرادات');
         assert.ok(metric);
         assert.equal(metric.canonicalMetric, 'Revenue');
 
-        const entity = await resolveEntityName('Contoso Retail LLC');
+        // Arabic entity "شركة كونتوسو للتجزئة" maps to "Contoso Retail LLC"
+        const entity = await resolveEntityAlias('شركة كونتوسو للتجزئة');
         assert.ok(entity);
         assert.equal(entity.entityName, 'Contoso Retail LLC');
 

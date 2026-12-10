@@ -54,16 +54,10 @@ function resolveModelsHomeDir() {
             ? path.dirname(dir)
             : dir;
     }
-    const appHome = path.resolve(__dirname, '..', '..');
-    return fs.existsSync(path.join(appHome, '.models', 'layout_heron.onnx')) ? appHome : undefined;
+    return undefined;
 }
 
 function checkDoclingReadiness() {
-    const homeDir = resolveModelsHomeDir();
-    if (homeDir && !process.env.DOCLING_RS_HOME) {
-        // The native conversion guard uses this setting as well as the readiness probe.
-        process.env.DOCLING_RS_HOME = homeDir;
-    }
     let docling;
     try {
         docling = require('docling.rs');
@@ -75,6 +69,7 @@ function checkDoclingReadiness() {
         };
     }
 
+    const homeDir = resolveModelsHomeDir();
     const deps = docling.checkDependencies(homeDir ? { dir: homeDir } : undefined);
     const requireTableformer = String(process.env.DOCLING_REQUIRE_TABLEFORMER || 'true').toLowerCase() !== 'false';
 
@@ -181,7 +176,6 @@ async function extractPdfWithDocling(fileBuffer, fileName = 'document.pdf', opti
 module.exports = {
     extractPdfWithDocling,
     checkDoclingReadiness,
-    resolveModelsHomeDir,
     getWarmPipeline,
     resetWarmPipeline
 };

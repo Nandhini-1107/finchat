@@ -2,7 +2,6 @@
 
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
 const { PERIOD_RE, BASIS_RE, ORG_RE } = require('../context/context-graph');
-const { reconstructTableHeaders } = require('../layout/header-reconstructor');
 
 /**
  * Dynamic Table Column Role Classifier (Section 10).
@@ -72,8 +71,7 @@ function classifyColumnRoles(grid, dataStartRow, columnHeaders) {
         } else if (/\b(unit|scale)\b/i.test(headerLower) && textRatio > 0.6) {
             role = 'Unit';
             reasons.push('Unit column');
-        } else if (/^reporting[\s_-]*basis$/i.test(headerLower) ||
-            (/\b(basis|actual|budget|forecast)\b/i.test(headerLower) && textRatio > 0.6 && !colMeta.periodLabel)) {
+        } else if (/\b(basis|actual|budget|forecast)\b/i.test(headerLower) && textRatio > 0.6 && !colMeta.periodLabel) {
             role = 'ReportingBasis';
             reasons.push('Reporting basis column');
         } else if (/\b(business\s*unit|department|segment|region|project|cost\s*cent(?:re|er)|channel|category)\b/i.test(headerLower) && textRatio > 0.5) {
@@ -110,12 +108,4 @@ function classifyColumnRoles(grid, dataStartRow, columnHeaders) {
     return roles;
 }
 
-function analyzeTableColumns(table) {
-    const { dataStartRow, columnHeaders } = reconstructTableHeaders(table);
-    return {
-        dataStartRow,
-        columnRoles: classifyColumnRoles(table.grid, dataStartRow, columnHeaders)
-    };
-}
-
-module.exports = { classifyColumnRoles, analyzeTableColumns };
+module.exports = { classifyColumnRoles };

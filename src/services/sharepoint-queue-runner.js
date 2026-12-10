@@ -4,7 +4,6 @@ const {
     updateQueueItemStatus
 } = require('./sharepoint-queue');
 const { processDocumentIngestion } = require('./ingestion-pipeline');
-const { startFileAttempt, updateFileAttempt } = require('./file-processing-history');
 const { resolveDocumentKey, resolveQueueKey, blankToNull } = require('./search-document');
 const {
     startIngestionRun,
@@ -60,8 +59,6 @@ async function runSharePointQueueCycle(context = console, options = {}) {
         downloadDriveItemBuffer,
         updateQueueItemStatus,
         processDocumentIngestion,
-        startFileAttempt,
-        updateFileAttempt,
         startIngestionRun,
         updateIngestionRunProgress,
         completeIngestionRun,
@@ -156,17 +153,6 @@ async function runSharePointQueueCycle(context = console, options = {}) {
         // 3. Worker task for individual document processing
         async function processRecord(record, index) {
             const itemCorrelationId = `sp-ingest-${Date.now()}-${record.id}`;
-            const attemptId = await deps.startFileAttempt({
-                fileName: record.FileName,
-                sourceType: 'SharePoint',
-                allowedUserGroups: record.AllowedUserGroups,
-                correlationId: itemCorrelationId,
-                driveId: record.DriveId,
-                sharePointFileId: record.SharePointFileId || record.DriveItemId,
-                fileVersion: record.FileVersion,
-                createdDate: record.SourceCreatedDate,
-                modifiedDate: record.SourceModifiedDate
-            }, context);
             log(
                 `[QueueProcessor] [Item ${index + 1}/${selectedItems.length}] ` +
                 `FileName: "${record.FileName}", ` +
@@ -211,7 +197,6 @@ async function runSharePointQueueCycle(context = console, options = {}) {
                 const ingestionResult = await deps.processDocumentIngestion({
                     fileBuffer,
                     fileName: record.FileName,
-                    fileAttemptId: attemptId,
                     sourceType: 'SharePoint',
                     authorityRank,
                     allowedUserGroups: record.AllowedUserGroups || null,
@@ -256,7 +241,6 @@ async function runSharePointQueueCycle(context = console, options = {}) {
                 }
 
             } catch (itemErr) {
-                await deps.updateFileAttempt(attemptId, { status: 'Failed', error: itemErr }, context);
                 errorLog(`[QueueProcessor] Failed processing SharePoint file "${record.FileName}" (Item ${record.id}): ${itemErr.message}`);
                 if (itemErr.stack) {
                     errorLog(`[QueueProcessor] Item error stack trace: ${itemErr.stack}`);

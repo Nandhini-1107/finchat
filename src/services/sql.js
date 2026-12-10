@@ -54,7 +54,7 @@ async function ensureDatabaseSchema(p) {
             END;
         `);
 
-        // Batch 2: Entities, Metrics, Periods
+        // Batch 2: Entities, EntityAliases, Metrics, MetricAliases, Periods
         await p.request().batch(`
             IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Entities')
             BEGIN
@@ -74,6 +74,20 @@ async function ensureDatabaseSchema(p) {
             IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Entities') AND name = 'FiscalYearStartMonth')
                 ALTER TABLE dbo.Entities ADD FiscalYearStartMonth INT NOT NULL DEFAULT 1;
 
+            IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'EntityAliases')
+            BEGIN
+                CREATE TABLE dbo.EntityAliases (
+                    AliasId BIGINT IDENTITY(1,1) PRIMARY KEY,
+                    EntityId BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.Entities(EntityId),
+                    AliasText NVARCHAR(200) NOT NULL,
+                    LanguageCode NVARCHAR(10) NOT NULL DEFAULT 'en',
+                    IsApproved BIT NOT NULL DEFAULT 1,
+                    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+                );
+                CREATE UNIQUE INDEX UX_EntityAliases_Alias_Lang ON dbo.EntityAliases(AliasText, LanguageCode);
+                CREATE INDEX IX_EntityAliases_EntityId ON dbo.EntityAliases(EntityId);
+            END;
+
             IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Metrics')
             BEGIN
                 CREATE TABLE dbo.Metrics (
@@ -90,6 +104,19 @@ async function ensureDatabaseSchema(p) {
                     UpdatedAt DATETIME2 NULL
                 );
                 CREATE UNIQUE INDEX UX_Metrics_CanonicalName ON dbo.Metrics(CanonicalMetric);
+            END;
+
+            IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'MetricAliases')
+            BEGIN
+                CREATE TABLE dbo.MetricAliases (
+                    AliasId BIGINT IDENTITY(1,1) PRIMARY KEY,
+                    MetricId BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.Metrics(MetricId),
+                    AliasText NVARCHAR(200) NOT NULL,
+                    LanguageCode NVARCHAR(10) NOT NULL DEFAULT 'en',
+                    IsApproved BIT NOT NULL DEFAULT 1,
+                    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+                );
+                CREATE UNIQUE INDEX UX_MetricAliases_Alias_Lang ON dbo.MetricAliases(AliasText, LanguageCode);
             END;
 
             IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Periods')
@@ -684,13 +711,38 @@ async function findOrCreatePeriod(periodName, periodStart = null, periodEnd = nu
     return result.recordset[0]?.PeriodId || null;
 }
 
-/** Finds the canonical entity by name. */
-async function resolveEntityName(entityText) {
+/**
+ * Resolves an entity string to its canonical EntityId and EntityName via EntityAliases.
+ * In Phase 1 & Rule A.4, entity aliases are matched in English or Arabic.
+ */
+async function resolveEntityAlias(entityText, langCode = null) {
     if (!entityText || typeof entityText !== 'string') return null;
     const cleanText = entityText.trim();
     if (!cleanText) return null;
 
     const p = await getPool();
+    const req = p.request().input('AliasText', sql.NVarChar(200), cleanText);
+    let query = `
+        SELECT TOP 1 a.EntityId, e.EntityName, e.FiscalYearStartMonth
+        FROM dbo.EntityAliases a
+        JOIN dbo.Entities e ON a.EntityId = e.EntityId
+        WHERE LOWER(a.AliasText) = LOWER(@AliasText)
+    `;
+    if (langCode) {
+        req.input('LanguageCode', sql.NVarChar(10), langCode);
+        query += ` AND a.LanguageCode = @LanguageCode`;
+    }
+    query += ` ORDER BY a.IsApproved DESC, a.AliasId ASC`;
+    const res = await req.query(query).catch(() => ({ recordset: [] }));
+    if (res.recordset && res.recordset.length > 0) {
+        return {
+            entityId: res.recordset[0].EntityId,
+            entityName: res.recordset[0].EntityName,
+            fiscalYearStartMonth: res.recordset[0].FiscalYearStartMonth || 1
+        };
+    }
+
+    // Direct lookup on Entities table
     const directReq = p.request().input('EntityName', sql.NVarChar(200), cleanText);
     const directRes = await directReq.query(`
         SELECT TOP 1 EntityId, EntityName, FiscalYearStartMonth
@@ -707,13 +759,36 @@ async function resolveEntityName(entityText) {
     return null;
 }
 
-/** Finds the canonical metric by name. */
-async function resolveMetricName(metricText) {
+/**
+ * Resolves a financial or HR metric label to its canonical MetricId and CanonicalMetric via MetricAliases.
+ */
+async function resolveMetricAlias(metricText, langCode = null) {
     if (!metricText || typeof metricText !== 'string') return null;
     const cleanText = metricText.trim();
     if (!cleanText) return null;
 
     const p = await getPool();
+    const req = p.request().input('AliasText', sql.NVarChar(200), cleanText);
+    let query = `
+        SELECT TOP 1 a.MetricId, m.CanonicalMetric
+        FROM dbo.MetricAliases a
+        JOIN dbo.Metrics m ON a.MetricId = m.MetricId
+        WHERE LOWER(a.AliasText) = LOWER(@AliasText)
+    `;
+    if (langCode) {
+        req.input('LanguageCode', sql.NVarChar(10), langCode);
+        query += ` AND a.LanguageCode = @LanguageCode`;
+    }
+    query += ` ORDER BY a.IsApproved DESC, a.AliasId ASC`;
+    const res = await req.query(query).catch(() => ({ recordset: [] }));
+    if (res.recordset && res.recordset.length > 0) {
+        return {
+            metricId: res.recordset[0].MetricId,
+            canonicalMetric: res.recordset[0].CanonicalMetric
+        };
+    }
+
+    // Direct lookup on Metrics table
     const directReq = p.request().input('CanonicalMetric', sql.NVarChar(200), cleanText);
     const directRes = await directReq.query(`
         SELECT TOP 1 MetricId, CanonicalMetric
@@ -1097,12 +1172,12 @@ async function insertFinancialFacts(documentId, facts, defaultRank = 4, sourceFi
     const insertedIds = [];
 
     for (const fact of facts) {
-        // Resolve relational foreign keys dynamically by canonical name if not already provided
+        // Resolve relational foreign keys dynamically via EntityAliases/MetricAliases if not already provided
         let entityId = fact.entityId || null;
         if (!entityId && fact.entity) {
-            const nameMatch = await resolveEntityName(fact.entity);
-            if (nameMatch) {
-                entityId = nameMatch.entityId;
+            const aliasMatch = await resolveEntityAlias(fact.entity);
+            if (aliasMatch) {
+                entityId = aliasMatch.entityId;
             } else {
                 entityId = await findOrCreateEntity(fact.entity, fact.entityType || 'Company');
             }
@@ -1111,9 +1186,9 @@ async function insertFinancialFacts(documentId, facts, defaultRank = 4, sourceFi
         let metricId = fact.metricId || null;
         if (!metricId && (fact.metric || fact.originalLabel)) {
             const rawMetric = fact.metric || fact.originalLabel;
-            const nameMatch = await resolveMetricName(rawMetric);
-            if (nameMatch) {
-                metricId = nameMatch.metricId;
+            const aliasMatch = await resolveMetricAlias(rawMetric);
+            if (aliasMatch) {
+                metricId = aliasMatch.metricId;
             } else {
                 metricId = await findOrCreateMetric(rawMetric, fact.factCategory || null, fact.measurementType || 'Amount', fact.normalizedUnit || fact.unit);
             }
@@ -1519,7 +1594,8 @@ async function getSearchAllowList(userGroups = null) {
 }
 
 /**
- * Retrieves distinct approved dimension values from Azure SQL using parameterized filters.
+ * Retrieves distinct approved dimension values (metrics, entities, periods, reporting bases)
+ * plus approved entity/metric aliases from Azure SQL using parameterized filters.
  * Used by query analysis to stay 100% metric-agnostic and detect ambiguity accurately.
  */
 async function getApprovedDimensionCatalog({ documentId = null, userGroups = null, pool: customPool = null } = {}) {
@@ -1528,7 +1604,9 @@ async function getApprovedDimensionCatalog({ documentId = null, userGroups = nul
         metrics: [],
         entities: [],
         periods: [],
-        bases: []
+        bases: [],
+        entityAliases: [],
+        metricAliases: []
     };
 
     try {
@@ -1576,6 +1654,21 @@ async function getApprovedDimensionCatalog({ documentId = null, userGroups = nul
             });
         }
 
+        const [entAliasRes, metAliasRes] = await Promise.all([
+            p.request().query(`
+                SELECT a.AliasText, a.LanguageCode, e.EntityName
+                FROM dbo.EntityAliases a
+                JOIN dbo.Entities e ON a.EntityId = e.EntityId
+                WHERE ISNULL(a.IsApproved, 1) = 1
+            `).catch(() => ({ recordset: [] })),
+            p.request().query(`
+                SELECT a.AliasText, a.LanguageCode, m.CanonicalMetric
+                FROM dbo.MetricAliases a
+                JOIN dbo.Metrics m ON a.MetricId = m.MetricId
+                WHERE ISNULL(a.IsApproved, 1) = 1
+            `).catch(() => ({ recordset: [] }))
+        ]);
+
         const metricsSet = new Set();
         const entitiesSet = new Set();
         const periodsSet = new Set();
@@ -1593,7 +1686,17 @@ async function getApprovedDimensionCatalog({ documentId = null, userGroups = nul
             metrics: Array.from(metricsSet),
             entities: Array.from(entitiesSet),
             periods: Array.from(periodsSet),
-            bases: Array.from(basesSet)
+            bases: Array.from(basesSet),
+            entityAliases: (entAliasRes.recordset || []).map(r => ({
+                alias: String(r.AliasText || '').trim().toLowerCase(),
+                canonical: r.EntityName,
+                lang: r.LanguageCode || 'en'
+            })).filter(a => a.alias && a.canonical),
+            metricAliases: (metAliasRes.recordset || []).map(r => ({
+                alias: String(r.AliasText || '').trim().toLowerCase(),
+                canonical: r.CanonicalMetric,
+                lang: r.LanguageCode || 'en'
+            })).filter(a => a.alias && a.canonical)
         };
     } catch {
         return empty;
@@ -2379,8 +2482,8 @@ module.exports = {
     findOrCreateEntity,
     findOrCreateMetric,
     findOrCreatePeriod,
-    resolveEntityName,
-    resolveMetricName,
+    resolveEntityAlias,
+    resolveMetricAlias,
     getEntityFiscalYearStartMonth,
     updateDocumentHold,
     recomputeDocumentHold,

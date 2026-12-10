@@ -1,0 +1,3488 @@
+{
+  "metadata": {
+    "timestamp": "2026-12-01T09:05:19.783Z",
+    "correlationId": "ingest-1796115919367-vk2a3",
+    "documentId": "73",
+    "fileName": "Finora_Financial_Fact_Regression_Fixture_v2.pdf",
+    "authorityRank": 3
+  },
+  "rawExtraction": {
+    "pageCount": 6,
+    "tableCount": 20,
+    "paragraphCount": 12,
+    "contentLength": 4766,
+    "pages": [
+      {
+        "pageNumber": 1,
+        "text": "Cobalt River Systems Ltd.\nConsolidated statement of profit or loss | FY 2025 and FY 2026 | Actual results | Currency: AED\nReference: CRS-FX-2026-11 | Status: Final management schedule, unaudited | Prepared: 18 November 2026\nReporting entity: Cobalt River Systems Ltd.\nExternal auditor: Meridian Audit Partners | Prepared by: Lattice Advisory Group\nConsolidated results\nMetric FY 2025 FY 2026\nQ1 Q2 Q1 Q2\nRevenue 740,000 815,000 980,000 1,090,000\nCost of sales (440,000) (480,000) (570,000) (630,000)\nGross profit 300,000 335,000 410,000 460,000\nOperating expenses (125,000) (139,000) (168,000) (191,000)\nOperating profit 175,000 196,000 242,000 269,000\nNet profit 118,000 132,000 159,000 181,000\nAll amounts in this statement are AED. Parentheses indicate negative amounts.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 1"
+      },
+      {
+        "pageNumber": 2,
+        "text": "Quarterly plan comparison\nCobalt River Systems Ltd. | FY 2026 | Currency: AED\nReporting entity: Cobalt River Systems Ltd.\nMetric Q1 Q2\nActual Budget Actual Budget\nRevenue 980,000 1,015,000 1,090,000 1,125,000\nGross profit 410,000 425,000 460,000 478,000\nNet profit 159,000 166,000 181,000 190,000\nFleet maintenance cost 38,500 41,000 43,000 46,000\nStandalone performance schedule\nReporting entity: Crescent Target Manufacturing Ltd. | FY 2026 Q2 | Currency: AED\nMetric Actual Budget Target\nRevenue 875,000 910,000 950,000\nNet profit 144,000 151,000 160,000\nThe Target column is a planned performance objective. It is not an additional reporting entity.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 2"
+      },
+      {
+        "pageNumber": 3,
+        "text": "Division and subsidiary schedules\nReporting entity: Cobalt River Systems Ltd. | FY 2026 | Actual | Currency: AED\nDivision performance\nCoastal Operations Coastal Operations\nMetric North Operations Q1 North Operations Q2\nQ1 Q2\nRevenue 560,000 625,000 420,000 465,000\nNet profit 104,000 121,000 79,000 88,000\nSubsidiary results | FY 2026 Q2 | Currency: AED\nSubsidiary Revenue Net profit\nNexora Services 395,000 76,000\n3Mosaic Logistics 285,000 54,000\nAlpha & Omega Ltd. 240,000 47,000\nABC Mobility 205,000 39,000\nNexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a\nreporting entity in these schedules.\nThe external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither\norganization is a reporting entity.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 3"
+      },
+      {
+        "pageNumber": 4,
+        "text": "Financial position and operating expenditure\nReporting entity: northstar components | Standalone financial position | Actual | AED thousands\nAs of Cash and cash equivalents Total liabilities\n31 Dec 2025 735 1,180\n30 Jun 2026 890 1,365\nThe table is stated in thousands of AED.\nMonthly operating expenditure\nReporting entity: Blue-Peak Engineering | FY 2026 | Actual | Currency: AED\nMetric April May June\nSensor monitoring expense 0 N/A 14,250\nEquipment calibration cost 7,400 - 8,100\nOther operating expense 1,200 1,850\nA zero is a reported amount. N/A, a dash, and a blank cell do not represent numeric zero.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 4"
+      },
+      {
+        "pageNumber": 5,
+        "text": "Independent schedules and supplementary\ndisclosures\nCurrency and reporting basis are stated with each schedule.\nReporting entity: Aurelia Group (referred to as AUR in this schedule) | FY 2026 Q2 | Actual | AED\nEntity reference Revenue Net profit\nAUR 430,000 86,000\nReporting entity: Aurelia East | FY 2026 Q2 | Actual | AED\nMetric Amount\nRevenue 405,000\nNet profit 81,000\nIndependent schedule | FY 2026 Q2 | Actual | AED | The reporting entity is not disclosed.\nMetric Amount\nRevenue 68,000\nNet profit 12,500\nManagement commentary\nDuring FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED\n163,250 and customer onboarding costs of AED 27,400.\nBlue-Peak Engineering recorded a foreign exchange loss of AED 9,750 in FY 2026 Q2. Its operating cash\nconversion ratio was 14.2% for the same quarter.\nCobalt River Systems Ltd. recorded fleet resilience expenditure of AED 87,500.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 5"
+      },
+      {
+        "pageNumber": 6,
+        "text": "Number formats and scale normalization\nReporting entity: Narmada Solar Works | FY 2026 | Actual | Currency: INR\nRegional number formats\nMetric Period Source amount Unit\nRevenue - US decimal notation Q1 1,275.50 amount\nRevenue - European decimal notation Q2 1.275,50 amount\nCost of sales - accounting format Q2 (INR 875.25) amount\nRevenue - Arabic-Indic digits Q2 ١٢٥٬٥٠٠ amount\nINR lakh schedule\nMetric Amount in lakh\nRevenue 15.75\nNet profit 3.25\nINR crore schedule\nMetric Amount in crore\nTotal assets 1.35\nTotal liabilities 0.42\nSynthetic financial test data - Cobalt River Systems Ltd. Page 6"
+      }
+    ],
+    "tables": [
+      {
+        "tableId": "P1-T1",
+        "rowCount": 2,
+        "columnCount": 4,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Consolidated statement of profit or loss"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2025 and FY 2026"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Actual results"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": "Currency: AED"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Reference: CRS-FX-2026-11"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Status: Final management schedule, unaudited"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "Prepared: 18 November 2026"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": ""
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P1-T2",
+        "rowCount": 1,
+        "columnCount": 2,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "External auditor: Meridian Audit Partners"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Prepared by: Lattice Advisory Group"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P1-T3",
+        "rowCount": 8,
+        "columnCount": 5,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2025"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "FY 2026"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Q1"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Q2"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "Q1"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": "Q2"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "740,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "815,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": "980,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 4,
+            "content": "1,090,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Cost of sales"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "(440,000)"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "(480,000)"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 3,
+            "content": "(570,000)"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 4,
+            "content": "(630,000)"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 0,
+            "content": "Gross profit"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 1,
+            "content": "300,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 2,
+            "content": "335,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 3,
+            "content": "410,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 4,
+            "content": "460,000"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 0,
+            "content": "Operating expenses"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 1,
+            "content": "(125,000)"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 2,
+            "content": "(139,000)"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 3,
+            "content": "(168,000)"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 4,
+            "content": "(191,000)"
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 0,
+            "content": "Operating profit"
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 1,
+            "content": "175,000"
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 2,
+            "content": "196,000"
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 3,
+            "content": "242,000"
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 4,
+            "content": "269,000"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 0,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 1,
+            "content": "118,000"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 2,
+            "content": "132,000"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 3,
+            "content": "159,000"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 4,
+            "content": "181,000"
+          }
+        ],
+        "caption": "Consolidated results",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P1-T4",
+        "rowCount": 1,
+        "columnCount": 2,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Synthetic financial test data - Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Page 1"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P2-T1",
+        "rowCount": 1,
+        "columnCount": 3,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2026"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Currency: AED"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P2-T2",
+        "rowCount": 6,
+        "columnCount": 5,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Q1"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Q2"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Budget"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": "Budget"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "980,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "1,015,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": "1,090,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 4,
+            "content": "1,125,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Gross profit"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "410,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "425,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 3,
+            "content": "460,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 4,
+            "content": "478,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 0,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 1,
+            "content": "159,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 2,
+            "content": "166,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 3,
+            "content": "181,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 4,
+            "content": "190,000"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 0,
+            "content": "Fleet maintenance cost"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 1,
+            "content": "38,500"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 2,
+            "content": "41,000"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 3,
+            "content": "43,000"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 4,
+            "content": "46,000"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P2-T3",
+        "rowCount": 4,
+        "columnCount": 4,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Reporting entity: Crescent Target Manufacturing Ltd."
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2026 Q2"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Currency: AED"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "Budget"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": "Target"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "875,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "910,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": "950,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "144,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "151,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 3,
+            "content": "160,000"
+          }
+        ],
+        "caption": "Standalone performance schedule",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P2-T4",
+        "rowCount": 1,
+        "columnCount": 2,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Synthetic financial test data - Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Page 2"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P3-T1",
+        "rowCount": 1,
+        "columnCount": 4,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Reporting entity: Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2026"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": "Currency: AED"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 3
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P3-T2",
+        "rowCount": 3,
+        "columnCount": 5,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Q1"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Q2"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": ""
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "560,000"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "625,000"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": "420,000"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 4,
+            "content": "465,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "104,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "121,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": "79,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 4,
+            "content": "88,000"
+          }
+        ],
+        "caption": "Metric North Operations Q1 North Operations Q2",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 3
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P3-T3",
+        "rowCount": 6,
+        "columnCount": 3,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Subsidiary"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Nexora Services"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "395,000"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "76,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "3Mosaic Logistics"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "285,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "54,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Alpha & Omega Ltd."
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "240,000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "47,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 0,
+            "content": "ABC Mobility Nexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a reporting entity in these schedules. The external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither organization is a reporting entity."
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 1,
+            "content": "205,000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 2,
+            "content": "39,000"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 0,
+            "content": "Synthetic financial test data - Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 1,
+            "content": "Page 3"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 2,
+            "content": ""
+          }
+        ],
+        "caption": "Subsidiary results | FY 2026 Q2 | Currency: AED",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 3
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P4-T1",
+        "rowCount": 1,
+        "columnCount": 4,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Reporting entity: northstar components"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Standalone financial position"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": "AED thousands"
+          }
+        ],
+        "caption": "Financial position and operating expenditure",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 4
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P4-T2",
+        "rowCount": 2,
+        "columnCount": 3,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "31 Dec 2025"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "735"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "1,180"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "30 Jun 2026"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "890"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "1,365"
+          }
+        ],
+        "caption": "As of Cash and cash equivalents Total liabilities",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 4
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P4-T3",
+        "rowCount": 5,
+        "columnCount": 4,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Reporting entity: Blue-Peak Engineering"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2026"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": "Currency: AED"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "April"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "May"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": "June"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Sensor monitoring expense"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "0"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "N/A"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": "14,250"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Equipment calibration cost"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "7,400"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "-"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 3,
+            "content": "8,100"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 0,
+            "content": "Other operating expense"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 1,
+            "content": "1,200"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 2,
+            "content": "1,850"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 3,
+            "content": ""
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 4
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P4-T4",
+        "rowCount": 1,
+        "columnCount": 2,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Synthetic financial test data - Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Page 4"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 4
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P5-T1",
+        "rowCount": 11,
+        "columnCount": 5,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Reporting entity: Aurelia Group (referred to as AUR in this schedule)"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2026 Q2"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": "AED"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Entity reference"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "AUR"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "430,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "86,000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Reporting entity: Aurelia East"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "FY 2026 Q2"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 3,
+            "content": "AED"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 1,
+            "content": "Amount"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 2,
+            "content": ""
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 0,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 1,
+            "content": "405,000"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 2,
+            "content": ""
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 0,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 1,
+            "content": "81,000"
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 2,
+            "content": ""
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 6,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 0,
+            "content": "Independent schedule"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 1,
+            "content": "FY 2026 Q2"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 3,
+            "content": "AED"
+          },
+          {
+            "rowIndex": 7,
+            "columnIndex": 4,
+            "content": "The reporting entity is not disclosed."
+          },
+          {
+            "rowIndex": 8,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 8,
+            "columnIndex": 1,
+            "content": "Amount"
+          },
+          {
+            "rowIndex": 8,
+            "columnIndex": 2,
+            "content": ""
+          },
+          {
+            "rowIndex": 8,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 8,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 9,
+            "columnIndex": 0,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 9,
+            "columnIndex": 1,
+            "content": "68,000"
+          },
+          {
+            "rowIndex": 9,
+            "columnIndex": 2,
+            "content": ""
+          },
+          {
+            "rowIndex": 9,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 9,
+            "columnIndex": 4,
+            "content": ""
+          },
+          {
+            "rowIndex": 10,
+            "columnIndex": 0,
+            "content": "Net profit Management commentary During FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED"
+          },
+          {
+            "rowIndex": 10,
+            "columnIndex": 1,
+            "content": "12,500"
+          },
+          {
+            "rowIndex": 10,
+            "columnIndex": 2,
+            "content": ""
+          },
+          {
+            "rowIndex": 10,
+            "columnIndex": 3,
+            "content": ""
+          },
+          {
+            "rowIndex": 10,
+            "columnIndex": 4,
+            "content": ""
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 5
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P5-T2",
+        "rowCount": 2,
+        "columnCount": 2,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Cobalt River Systems Ltd. recorded fleet resilience expenditure of AED"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "87,500."
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Synthetic financial test data - Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Page 5"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 5
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P6-T1",
+        "rowCount": 6,
+        "columnCount": 4,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Reporting entity: Narmada Solar Works Regional number formats"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "FY 2026"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": "Currency: INR"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Period"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "Source amount"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": "Unit"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Revenue - US decimal notation"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "Q1"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "1,275.50"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": "amount"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Revenue - European decimal notation"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "Q2"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "1.275,50"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 3,
+            "content": "amount"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 0,
+            "content": "Cost of sales - accounting format"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 1,
+            "content": "Q2"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 2,
+            "content": "(INR 875.25)"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 3,
+            "content": "amount"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 0,
+            "content": "Revenue - Arabic-Indic digits"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 1,
+            "content": "Q2"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 2,
+            "content": "١٢٥٬٥٠٠"
+          },
+          {
+            "rowIndex": 5,
+            "columnIndex": 3,
+            "content": "amount"
+          }
+        ],
+        "caption": null,
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 6
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P6-T2",
+        "rowCount": 3,
+        "columnCount": 2,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Amount in lakh"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "15.75"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Net profit"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "3.25"
+          }
+        ],
+        "caption": "INR lakh schedule",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 6
+          }
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "tableId": "P6-T3",
+        "rowCount": 4,
+        "columnCount": 2,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Amount in crore"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Total assets"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "1.35"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Total liabilities"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "0.42"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Synthetic financial test data - Cobalt River Systems Ltd."
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "Page 6"
+          }
+        ],
+        "caption": "INR crore schedule",
+        "note": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 6
+          }
+        ],
+        "isNonFinancial": false
+      }
+    ],
+    "paragraphs": [
+      {
+        "content": "Cobalt River Systems Ltd.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ]
+      },
+      {
+        "content": "Reporting entity: Cobalt River Systems Ltd.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ]
+      },
+      {
+        "content": "All amounts in this statement are AED. Parentheses indicate negative amounts.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ]
+      },
+      {
+        "content": "Quarterly plan comparison",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ]
+      },
+      {
+        "content": "Reporting entity: Cobalt River Systems Ltd.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ]
+      },
+      {
+        "content": "The Target column is a planned performance objective. It is not an additional reporting entity.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 2
+          }
+        ]
+      },
+      {
+        "content": "Division and subsidiary schedules",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 3
+          }
+        ]
+      },
+      {
+        "content": "The table is stated in thousands of AED.\nMonthly operating expenditure",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 4
+          }
+        ]
+      },
+      {
+        "content": "A zero is a reported amount. N/A, a dash, and a blank cell do not represent numeric zero.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 4
+          }
+        ]
+      },
+      {
+        "content": "Independent schedules and supplementary\ndisclosures\nCurrency and reporting basis are stated with each schedule.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 5
+          }
+        ]
+      },
+      {
+        "content": "163,250 and customer onboarding costs of AED 27,400.\nBlue-Peak Engineering recorded a foreign exchange loss of AED 9,750 in FY 2026 Q2. Its operating cash\nconversion ratio was 14.2% for the same quarter.",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 5
+          }
+        ]
+      },
+      {
+        "content": "Number formats and scale normalization",
+        "heading": null,
+        "boundingRegions": [
+          {
+            "pageNumber": 6
+          }
+        ]
+      }
+    ],
+    "rawContent": "<!-- Page 1 -->\n\nCobalt River Systems Ltd.\nConsolidated statement of profit or loss | FY 2025 and FY 2026 | Actual results | Currency: AED\nReference: CRS-FX-2026-11 | Status: Final management schedule, unaudited | Prepared: 18 November 2026\nReporting entity: Cobalt River Systems Ltd.\nExternal auditor: Meridian Audit Partners | Prepared by: Lattice Advisory Group\nConsolidated results\nMetric FY 2025 FY 2026\nQ1 Q2 Q1 Q2\nRevenue 740,000 815,000 980,000 1,090,000\nCost of sales (440,000) (480,000) (570,000) (630,000)\nGross profit 300,000 335,000 410,000 460,000\nOperating expenses (125,000) (139,000) (168,000) (191,000)\nOperating profit 175,000 196,000 242,000 269,000\nNet profit 118,000 132,000 159,000 181,000\nAll amounts in this statement are AED. Parentheses indicate negative amounts.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 1\n\n<!-- Page 2 -->\n\nQuarterly plan comparison\nCobalt River Systems Ltd. | FY 2026 | Currency: AED\nReporting entity: Cobalt River Systems Ltd.\nMetric Q1 Q2\nActual Budget Actual Budget\nRevenue 980,000 1,015,000 1,090,000 1,125,000\nGross profit 410,000 425,000 460,000 478,000\nNet profit 159,000 166,000 181,000 190,000\nFleet maintenance cost 38,500 41,000 43,000 46,000\nStandalone performance schedule\nReporting entity: Crescent Target Manufacturing Ltd. | FY 2026 Q2 | Currency: AED\nMetric Actual Budget Target\nRevenue 875,000 910,000 950,000\nNet profit 144,000 151,000 160,000\nThe Target column is a planned performance objective. It is not an additional reporting entity.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 2\n\n<!-- Page 3 -->\n\nDivision and subsidiary schedules\nReporting entity: Cobalt River Systems Ltd. | FY 2026 | Actual | Currency: AED\nDivision performance\nCoastal Operations Coastal Operations\nMetric North Operations Q1 North Operations Q2\nQ1 Q2\nRevenue 560,000 625,000 420,000 465,000\nNet profit 104,000 121,000 79,000 88,000\nSubsidiary results | FY 2026 Q2 | Currency: AED\nSubsidiary Revenue Net profit\nNexora Services 395,000 76,000\n3Mosaic Logistics 285,000 54,000\nAlpha & Omega Ltd. 240,000 47,000\nABC Mobility 205,000 39,000\nNexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a\nreporting entity in these schedules.\nThe external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither\norganization is a reporting entity.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 3\n\n<!-- Page 4 -->\n\nFinancial position and operating expenditure\nReporting entity: northstar components | Standalone financial position | Actual | AED thousands\nAs of Cash and cash equivalents Total liabilities\n31 Dec 2025 735 1,180\n30 Jun 2026 890 1,365\nThe table is stated in thousands of AED.\nMonthly operating expenditure\nReporting entity: Blue-Peak Engineering | FY 2026 | Actual | Currency: AED\nMetric April May June\nSensor monitoring expense 0 N/A 14,250\nEquipment calibration cost 7,400 - 8,100\nOther operating expense 1,200 1,850\nA zero is a reported amount. N/A, a dash, and a blank cell do not represent numeric zero.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 4\n\n<!-- Page 5 -->\n\nIndependent schedules and supplementary\ndisclosures\nCurrency and reporting basis are stated with each schedule.\nReporting entity: Aurelia Group (referred to as AUR in this schedule) | FY 2026 Q2 | Actual | AED\nEntity reference Revenue Net profit\nAUR 430,000 86,000\nReporting entity: Aurelia East | FY 2026 Q2 | Actual | AED\nMetric Amount\nRevenue 405,000\nNet profit 81,000\nIndependent schedule | FY 2026 Q2 | Actual | AED | The reporting entity is not disclosed.\nMetric Amount\nRevenue 68,000\nNet profit 12,500\nManagement commentary\nDuring FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED\n163,250 and customer onboarding costs of AED 27,400.\nBlue-Peak Engineering recorded a foreign exchange loss of AED 9,750 in FY 2026 Q2. Its operating cash\nconversion ratio was 14.2% for the same quarter.\nCobalt River Systems Ltd. recorded fleet resilience expenditure of AED 87,500.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 5\n\n<!-- Page 6 -->\n\nNumber formats and scale normalization\nReporting entity: Narmada Solar Works | FY 2026 | Actual | Currency: INR\nRegional number formats\nMetric Period Source amount Unit\nRevenue - US decimal notation Q1 1,275.50 amount\nRevenue - European decimal notation Q2 1.275,50 amount\nCost of sales - accounting format Q2 (INR 875.25) amount\nRevenue - Arabic-Indic digits Q2 ١٢٥٬٥٠٠ amount\nINR lakh schedule\nMetric Amount in lakh\nRevenue 15.75\nNet profit 3.25\nINR crore schedule\nMetric Amount in crore\nTotal assets 1.35\nTotal liabilities 0.42\nSynthetic financial test data - Cobalt River Systems Ltd. Page 6"
+  },
+  "normalizedContent": {
+    "document_id": "73",
+    "tables": [
+      {
+        "element_id": "doc_73_table_1",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 1,
+        "row_count": 2,
+        "column_count": 4,
+        "headers": [
+          "Consolidated statement of profit or loss",
+          "FY 2025 and FY 2026",
+          "Actual results",
+          "Currency: AED"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Consolidated statement of profit or loss": "Reference: CRS-FX-2026-11",
+              "FY 2025 and FY 2026": "Status: Final management schedule, unaudited",
+              "Actual results": "Prepared: 18 November 2026",
+              "Currency: AED": ""
+            },
+            "rawValues": [
+              "Reference: CRS-FX-2026-11",
+              "Status: Final management schedule, unaudited",
+              "Prepared: 18 November 2026",
+              ""
+            ]
+          }
+        ],
+        "page_number": 1,
+        "content": "| Consolidated statement of profit or loss | FY 2025 and FY 2026 | Actual results | Currency: AED |\n| --- | --- | --- | --- |\n| Reference: CRS-FX-2026-11 | Status: Final management schedule, unaudited | Prepared: 18 November 2026 |  |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Consolidated statement of profit or loss",
+            "FY 2025 and FY 2026",
+            "Actual results",
+            "Currency: AED"
+          ],
+          [
+            "Reference: CRS-FX-2026-11",
+            "Status: Final management schedule, unaudited",
+            "Prepared: 18 November 2026",
+            ""
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_2",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 2,
+        "row_count": 1,
+        "column_count": 2,
+        "headers": [
+          "External auditor: Meridian Audit Partners",
+          "Prepared by: Lattice Advisory Group"
+        ],
+        "rows": [],
+        "page_number": 1,
+        "content": "| External auditor: Meridian Audit Partners | Prepared by: Lattice Advisory Group |\n| --- | --- |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "External auditor: Meridian Audit Partners",
+            "Prepared by: Lattice Advisory Group"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_3",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 3,
+        "row_count": 8,
+        "column_count": 5,
+        "headers": [
+          "Metric",
+          "FY 2025",
+          "FY 2026",
+          "Col_4",
+          "Col_5"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Metric": "Q1",
+              "FY 2025": "Q2",
+              "FY 2026": "Q1",
+              "Col_4": "Q2",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Q1",
+              "Q2",
+              "Q1",
+              "Q2",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Metric": "Revenue",
+              "FY 2025": "740,000",
+              "FY 2026": "815,000",
+              "Col_4": "980,000",
+              "Col_5": "1,090,000"
+            },
+            "rawValues": [
+              "Revenue",
+              "740,000",
+              "815,000",
+              "980,000",
+              "1,090,000"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Metric": "Cost of sales",
+              "FY 2025": "(440,000)",
+              "FY 2026": "(480,000)",
+              "Col_4": "(570,000)",
+              "Col_5": "(630,000)"
+            },
+            "rawValues": [
+              "Cost of sales",
+              "(440,000)",
+              "(480,000)",
+              "(570,000)",
+              "(630,000)"
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "cells": {
+              "Metric": "Gross profit",
+              "FY 2025": "300,000",
+              "FY 2026": "335,000",
+              "Col_4": "410,000",
+              "Col_5": "460,000"
+            },
+            "rawValues": [
+              "Gross profit",
+              "300,000",
+              "335,000",
+              "410,000",
+              "460,000"
+            ]
+          },
+          {
+            "rowIndex": 5,
+            "cells": {
+              "Metric": "Operating expenses",
+              "FY 2025": "(125,000)",
+              "FY 2026": "(139,000)",
+              "Col_4": "(168,000)",
+              "Col_5": "(191,000)"
+            },
+            "rawValues": [
+              "Operating expenses",
+              "(125,000)",
+              "(139,000)",
+              "(168,000)",
+              "(191,000)"
+            ]
+          },
+          {
+            "rowIndex": 6,
+            "cells": {
+              "Metric": "Operating profit",
+              "FY 2025": "175,000",
+              "FY 2026": "196,000",
+              "Col_4": "242,000",
+              "Col_5": "269,000"
+            },
+            "rawValues": [
+              "Operating profit",
+              "175,000",
+              "196,000",
+              "242,000",
+              "269,000"
+            ]
+          },
+          {
+            "rowIndex": 7,
+            "cells": {
+              "Metric": "Net profit",
+              "FY 2025": "118,000",
+              "FY 2026": "132,000",
+              "Col_4": "159,000",
+              "Col_5": "181,000"
+            },
+            "rawValues": [
+              "Net profit",
+              "118,000",
+              "132,000",
+              "159,000",
+              "181,000"
+            ]
+          }
+        ],
+        "page_number": 1,
+        "content": "| Metric | FY 2025 | FY 2026 | Col_4 | Col_5 |\n| --- | --- | --- | --- | --- |\n| Q1 | Q2 | Q1 | Q2 |  |\n| Revenue | 740,000 | 815,000 | 980,000 | 1,090,000 |\n| Cost of sales | (440,000) | (480,000) | (570,000) | (630,000) |\n| Gross profit | 300,000 | 335,000 | 410,000 | 460,000 |\n| Operating expenses | (125,000) | (139,000) | (168,000) | (191,000) |\n| Operating profit | 175,000 | 196,000 | 242,000 | 269,000 |\n| Net profit | 118,000 | 132,000 | 159,000 | 181,000 |",
+        "caption": "Consolidated results",
+        "note": null,
+        "grid": [
+          [
+            "Metric",
+            "FY 2025",
+            "FY 2026",
+            "",
+            ""
+          ],
+          [
+            "Q1",
+            "Q2",
+            "Q1",
+            "Q2",
+            ""
+          ],
+          [
+            "Revenue",
+            "740,000",
+            "815,000",
+            "980,000",
+            "1,090,000"
+          ],
+          [
+            "Cost of sales",
+            "(440,000)",
+            "(480,000)",
+            "(570,000)",
+            "(630,000)"
+          ],
+          [
+            "Gross profit",
+            "300,000",
+            "335,000",
+            "410,000",
+            "460,000"
+          ],
+          [
+            "Operating expenses",
+            "(125,000)",
+            "(139,000)",
+            "(168,000)",
+            "(191,000)"
+          ],
+          [
+            "Operating profit",
+            "175,000",
+            "196,000",
+            "242,000",
+            "269,000"
+          ],
+          [
+            "Net profit",
+            "118,000",
+            "132,000",
+            "159,000",
+            "181,000"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_4",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 4,
+        "row_count": 1,
+        "column_count": 2,
+        "headers": [
+          "Synthetic financial test data - Cobalt River Systems Ltd.",
+          "Page 1"
+        ],
+        "rows": [],
+        "page_number": 1,
+        "content": "| Synthetic financial test data - Cobalt River Systems Ltd. | Page 1 |\n| --- | --- |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Synthetic financial test data - Cobalt River Systems Ltd.",
+            "Page 1"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_5",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 5,
+        "row_count": 1,
+        "column_count": 3,
+        "headers": [
+          "Cobalt River Systems Ltd.",
+          "FY 2026",
+          "Currency: AED"
+        ],
+        "rows": [],
+        "page_number": 2,
+        "content": "| Cobalt River Systems Ltd. | FY 2026 | Currency: AED |\n| --- | --- | --- |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Cobalt River Systems Ltd.",
+            "FY 2026",
+            "Currency: AED"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_6",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 6,
+        "row_count": 6,
+        "column_count": 5,
+        "headers": [
+          "Metric",
+          "Q1",
+          "Q2",
+          "Col_4",
+          "Col_5"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Metric": "Actual",
+              "Q1": "Budget",
+              "Q2": "Actual",
+              "Col_4": "Budget",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Actual",
+              "Budget",
+              "Actual",
+              "Budget",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Metric": "Revenue",
+              "Q1": "980,000",
+              "Q2": "1,015,000",
+              "Col_4": "1,090,000",
+              "Col_5": "1,125,000"
+            },
+            "rawValues": [
+              "Revenue",
+              "980,000",
+              "1,015,000",
+              "1,090,000",
+              "1,125,000"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Metric": "Gross profit",
+              "Q1": "410,000",
+              "Q2": "425,000",
+              "Col_4": "460,000",
+              "Col_5": "478,000"
+            },
+            "rawValues": [
+              "Gross profit",
+              "410,000",
+              "425,000",
+              "460,000",
+              "478,000"
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "cells": {
+              "Metric": "Net profit",
+              "Q1": "159,000",
+              "Q2": "166,000",
+              "Col_4": "181,000",
+              "Col_5": "190,000"
+            },
+            "rawValues": [
+              "Net profit",
+              "159,000",
+              "166,000",
+              "181,000",
+              "190,000"
+            ]
+          },
+          {
+            "rowIndex": 5,
+            "cells": {
+              "Metric": "Fleet maintenance cost",
+              "Q1": "38,500",
+              "Q2": "41,000",
+              "Col_4": "43,000",
+              "Col_5": "46,000"
+            },
+            "rawValues": [
+              "Fleet maintenance cost",
+              "38,500",
+              "41,000",
+              "43,000",
+              "46,000"
+            ]
+          }
+        ],
+        "page_number": 2,
+        "content": "| Metric | Q1 | Q2 | Col_4 | Col_5 |\n| --- | --- | --- | --- | --- |\n| Actual | Budget | Actual | Budget |  |\n| Revenue | 980,000 | 1,015,000 | 1,090,000 | 1,125,000 |\n| Gross profit | 410,000 | 425,000 | 460,000 | 478,000 |\n| Net profit | 159,000 | 166,000 | 181,000 | 190,000 |\n| Fleet maintenance cost | 38,500 | 41,000 | 43,000 | 46,000 |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Metric",
+            "Q1",
+            "Q2",
+            "",
+            ""
+          ],
+          [
+            "Actual",
+            "Budget",
+            "Actual",
+            "Budget",
+            ""
+          ],
+          [
+            "Revenue",
+            "980,000",
+            "1,015,000",
+            "1,090,000",
+            "1,125,000"
+          ],
+          [
+            "Gross profit",
+            "410,000",
+            "425,000",
+            "460,000",
+            "478,000"
+          ],
+          [
+            "Net profit",
+            "159,000",
+            "166,000",
+            "181,000",
+            "190,000"
+          ],
+          [
+            "Fleet maintenance cost",
+            "38,500",
+            "41,000",
+            "43,000",
+            "46,000"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_7",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 7,
+        "row_count": 4,
+        "column_count": 4,
+        "headers": [
+          "Reporting entity: Crescent Target Manufacturing Ltd.",
+          "FY 2026 Q2",
+          "Currency: AED",
+          "Col_4"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Reporting entity: Crescent Target Manufacturing Ltd.": "Metric",
+              "FY 2026 Q2": "Actual",
+              "Currency: AED": "Budget",
+              "Col_4": "Target"
+            },
+            "rawValues": [
+              "Metric",
+              "Actual",
+              "Budget",
+              "Target"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Reporting entity: Crescent Target Manufacturing Ltd.": "Revenue",
+              "FY 2026 Q2": "875,000",
+              "Currency: AED": "910,000",
+              "Col_4": "950,000"
+            },
+            "rawValues": [
+              "Revenue",
+              "875,000",
+              "910,000",
+              "950,000"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Reporting entity: Crescent Target Manufacturing Ltd.": "Net profit",
+              "FY 2026 Q2": "144,000",
+              "Currency: AED": "151,000",
+              "Col_4": "160,000"
+            },
+            "rawValues": [
+              "Net profit",
+              "144,000",
+              "151,000",
+              "160,000"
+            ]
+          }
+        ],
+        "page_number": 2,
+        "content": "| Reporting entity: Crescent Target Manufacturing Ltd. | FY 2026 Q2 | Currency: AED | Col_4 |\n| --- | --- | --- | --- |\n| Metric | Actual | Budget | Target |\n| Revenue | 875,000 | 910,000 | 950,000 |\n| Net profit | 144,000 | 151,000 | 160,000 |",
+        "caption": "Standalone performance schedule",
+        "note": null,
+        "grid": [
+          [
+            "Reporting entity: Crescent Target Manufacturing Ltd.",
+            "FY 2026 Q2",
+            "Currency: AED",
+            ""
+          ],
+          [
+            "Metric",
+            "Actual",
+            "Budget",
+            "Target"
+          ],
+          [
+            "Revenue",
+            "875,000",
+            "910,000",
+            "950,000"
+          ],
+          [
+            "Net profit",
+            "144,000",
+            "151,000",
+            "160,000"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_8",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 8,
+        "row_count": 1,
+        "column_count": 2,
+        "headers": [
+          "Synthetic financial test data - Cobalt River Systems Ltd.",
+          "Page 2"
+        ],
+        "rows": [],
+        "page_number": 2,
+        "content": "| Synthetic financial test data - Cobalt River Systems Ltd. | Page 2 |\n| --- | --- |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Synthetic financial test data - Cobalt River Systems Ltd.",
+            "Page 2"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_9",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 9,
+        "row_count": 1,
+        "column_count": 4,
+        "headers": [
+          "Reporting entity: Cobalt River Systems Ltd.",
+          "FY 2026",
+          "Actual",
+          "Currency: AED"
+        ],
+        "rows": [],
+        "page_number": 3,
+        "content": "| Reporting entity: Cobalt River Systems Ltd. | FY 2026 | Actual | Currency: AED |\n| --- | --- | --- | --- |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Reporting entity: Cobalt River Systems Ltd.",
+            "FY 2026",
+            "Actual",
+            "Currency: AED"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_10",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 10,
+        "row_count": 3,
+        "column_count": 5,
+        "headers": [
+          "Q1",
+          "Q2",
+          "Col_3",
+          "Col_4",
+          "Col_5"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Q1": "Revenue",
+              "Q2": "560,000",
+              "Col_3": "625,000",
+              "Col_4": "420,000",
+              "Col_5": "465,000"
+            },
+            "rawValues": [
+              "Revenue",
+              "560,000",
+              "625,000",
+              "420,000",
+              "465,000"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Q1": "Net profit",
+              "Q2": "104,000",
+              "Col_3": "121,000",
+              "Col_4": "79,000",
+              "Col_5": "88,000"
+            },
+            "rawValues": [
+              "Net profit",
+              "104,000",
+              "121,000",
+              "79,000",
+              "88,000"
+            ]
+          }
+        ],
+        "page_number": 3,
+        "content": "| Q1 | Q2 | Col_3 | Col_4 | Col_5 |\n| --- | --- | --- | --- | --- |\n| Revenue | 560,000 | 625,000 | 420,000 | 465,000 |\n| Net profit | 104,000 | 121,000 | 79,000 | 88,000 |",
+        "caption": "Metric North Operations Q1 North Operations Q2",
+        "note": null,
+        "grid": [
+          [
+            "Q1",
+            "Q2",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Revenue",
+            "560,000",
+            "625,000",
+            "420,000",
+            "465,000"
+          ],
+          [
+            "Net profit",
+            "104,000",
+            "121,000",
+            "79,000",
+            "88,000"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_11",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 11,
+        "row_count": 6,
+        "column_count": 3,
+        "headers": [
+          "Subsidiary",
+          "Revenue",
+          "Net profit"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Subsidiary": "Nexora Services",
+              "Revenue": "395,000",
+              "Net profit": "76,000"
+            },
+            "rawValues": [
+              "Nexora Services",
+              "395,000",
+              "76,000"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Subsidiary": "3Mosaic Logistics",
+              "Revenue": "285,000",
+              "Net profit": "54,000"
+            },
+            "rawValues": [
+              "3Mosaic Logistics",
+              "285,000",
+              "54,000"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Subsidiary": "Alpha & Omega Ltd.",
+              "Revenue": "240,000",
+              "Net profit": "47,000"
+            },
+            "rawValues": [
+              "Alpha & Omega Ltd.",
+              "240,000",
+              "47,000"
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "cells": {
+              "Subsidiary": "ABC Mobility Nexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a reporting entity in these schedules. The external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither organization is a reporting entity.",
+              "Revenue": "205,000",
+              "Net profit": "39,000"
+            },
+            "rawValues": [
+              "ABC Mobility Nexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a reporting entity in these schedules. The external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither organization is a reporting entity.",
+              "205,000",
+              "39,000"
+            ]
+          },
+          {
+            "rowIndex": 5,
+            "cells": {
+              "Subsidiary": "Synthetic financial test data - Cobalt River Systems Ltd.",
+              "Revenue": "Page 3",
+              "Net profit": ""
+            },
+            "rawValues": [
+              "Synthetic financial test data - Cobalt River Systems Ltd.",
+              "Page 3",
+              ""
+            ]
+          }
+        ],
+        "page_number": 3,
+        "content": "| Subsidiary | Revenue | Net profit |\n| --- | --- | --- |\n| Nexora Services | 395,000 | 76,000 |\n| 3Mosaic Logistics | 285,000 | 54,000 |\n| Alpha & Omega Ltd. | 240,000 | 47,000 |\n| ABC Mobility Nexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a reporting entity in these schedules. The external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither organization is a reporting entity. | 205,000 | 39,000 |\n| Synthetic financial test data - Cobalt River Systems Ltd. | Page 3 |  |",
+        "caption": "Subsidiary results | FY 2026 Q2 | Currency: AED",
+        "note": null,
+        "grid": [
+          [
+            "Subsidiary",
+            "Revenue",
+            "Net profit"
+          ],
+          [
+            "Nexora Services",
+            "395,000",
+            "76,000"
+          ],
+          [
+            "3Mosaic Logistics",
+            "285,000",
+            "54,000"
+          ],
+          [
+            "Alpha & Omega Ltd.",
+            "240,000",
+            "47,000"
+          ],
+          [
+            "ABC Mobility Nexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a reporting entity in these schedules. The external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither organization is a reporting entity.",
+            "205,000",
+            "39,000"
+          ],
+          [
+            "Synthetic financial test data - Cobalt River Systems Ltd.",
+            "Page 3",
+            ""
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_12",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 12,
+        "row_count": 1,
+        "column_count": 4,
+        "headers": [
+          "Reporting entity: northstar components",
+          "Standalone financial position",
+          "Actual",
+          "AED thousands"
+        ],
+        "rows": [],
+        "page_number": 4,
+        "content": "| Reporting entity: northstar components | Standalone financial position | Actual | AED thousands |\n| --- | --- | --- | --- |",
+        "caption": "Financial position and operating expenditure",
+        "note": null,
+        "grid": [
+          [
+            "Reporting entity: northstar components",
+            "Standalone financial position",
+            "Actual",
+            "AED thousands"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_13",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 13,
+        "row_count": 2,
+        "column_count": 3,
+        "headers": [
+          "31 Dec 2025",
+          "735",
+          "1,180"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "735": "890",
+              "31 Dec 2025": "30 Jun 2026",
+              "1,180": "1,365"
+            },
+            "rawValues": [
+              "30 Jun 2026",
+              "890",
+              "1,365"
+            ]
+          }
+        ],
+        "page_number": 4,
+        "content": "| 31 Dec 2025 | 735 | 1,180 |\n| --- | --- | --- |\n| 30 Jun 2026 | 890 | 1,365 |",
+        "caption": "As of Cash and cash equivalents Total liabilities",
+        "note": null,
+        "grid": [
+          [
+            "31 Dec 2025",
+            "735",
+            "1,180"
+          ],
+          [
+            "30 Jun 2026",
+            "890",
+            "1,365"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_14",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 14,
+        "row_count": 5,
+        "column_count": 4,
+        "headers": [
+          "Reporting entity: Blue-Peak Engineering",
+          "FY 2026",
+          "Actual",
+          "Currency: AED"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Reporting entity: Blue-Peak Engineering": "Metric",
+              "FY 2026": "April",
+              "Actual": "May",
+              "Currency: AED": "June"
+            },
+            "rawValues": [
+              "Metric",
+              "April",
+              "May",
+              "June"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Reporting entity: Blue-Peak Engineering": "Sensor monitoring expense",
+              "FY 2026": "0",
+              "Actual": "N/A",
+              "Currency: AED": "14,250"
+            },
+            "rawValues": [
+              "Sensor monitoring expense",
+              "0",
+              "N/A",
+              "14,250"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Reporting entity: Blue-Peak Engineering": "Equipment calibration cost",
+              "FY 2026": "7,400",
+              "Actual": "-",
+              "Currency: AED": "8,100"
+            },
+            "rawValues": [
+              "Equipment calibration cost",
+              "7,400",
+              "-",
+              "8,100"
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "cells": {
+              "Reporting entity: Blue-Peak Engineering": "Other operating expense",
+              "FY 2026": "1,200",
+              "Actual": "1,850",
+              "Currency: AED": ""
+            },
+            "rawValues": [
+              "Other operating expense",
+              "1,200",
+              "1,850",
+              ""
+            ]
+          }
+        ],
+        "page_number": 4,
+        "content": "| Reporting entity: Blue-Peak Engineering | FY 2026 | Actual | Currency: AED |\n| --- | --- | --- | --- |\n| Metric | April | May | June |\n| Sensor monitoring expense | 0 | N/A | 14,250 |\n| Equipment calibration cost | 7,400 | - | 8,100 |\n| Other operating expense | 1,200 | 1,850 |  |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Reporting entity: Blue-Peak Engineering",
+            "FY 2026",
+            "Actual",
+            "Currency: AED"
+          ],
+          [
+            "Metric",
+            "April",
+            "May",
+            "June"
+          ],
+          [
+            "Sensor monitoring expense",
+            "0",
+            "N/A",
+            "14,250"
+          ],
+          [
+            "Equipment calibration cost",
+            "7,400",
+            "-",
+            "8,100"
+          ],
+          [
+            "Other operating expense",
+            "1,200",
+            "1,850",
+            ""
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_15",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 15,
+        "row_count": 1,
+        "column_count": 2,
+        "headers": [
+          "Synthetic financial test data - Cobalt River Systems Ltd.",
+          "Page 4"
+        ],
+        "rows": [],
+        "page_number": 4,
+        "content": "| Synthetic financial test data - Cobalt River Systems Ltd. | Page 4 |\n| --- | --- |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Synthetic financial test data - Cobalt River Systems Ltd.",
+            "Page 4"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_16",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 16,
+        "row_count": 11,
+        "column_count": 5,
+        "headers": [
+          "Reporting entity: Aurelia Group (referred to as AUR in this schedule)",
+          "FY 2026 Q2",
+          "Actual",
+          "AED",
+          "Col_5"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Entity reference",
+              "FY 2026 Q2": "Revenue",
+              "Actual": "Net profit",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Entity reference",
+              "Revenue",
+              "Net profit",
+              "",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "AUR",
+              "FY 2026 Q2": "430,000",
+              "Actual": "86,000",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "AUR",
+              "430,000",
+              "86,000",
+              "",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Reporting entity: Aurelia East",
+              "FY 2026 Q2": "FY 2026 Q2",
+              "Actual": "Actual",
+              "AED": "AED",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Reporting entity: Aurelia East",
+              "FY 2026 Q2",
+              "Actual",
+              "AED",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Metric",
+              "FY 2026 Q2": "Amount",
+              "Actual": "",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Metric",
+              "Amount",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 5,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Revenue",
+              "FY 2026 Q2": "405,000",
+              "Actual": "",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Revenue",
+              "405,000",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 6,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Net profit",
+              "FY 2026 Q2": "81,000",
+              "Actual": "",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Net profit",
+              "81,000",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 7,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Independent schedule",
+              "FY 2026 Q2": "FY 2026 Q2",
+              "Actual": "Actual",
+              "AED": "AED",
+              "Col_5": "The reporting entity is not disclosed."
+            },
+            "rawValues": [
+              "Independent schedule",
+              "FY 2026 Q2",
+              "Actual",
+              "AED",
+              "The reporting entity is not disclosed."
+            ]
+          },
+          {
+            "rowIndex": 8,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Metric",
+              "FY 2026 Q2": "Amount",
+              "Actual": "",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Metric",
+              "Amount",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 9,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Revenue",
+              "FY 2026 Q2": "68,000",
+              "Actual": "",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Revenue",
+              "68,000",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "rowIndex": 10,
+            "cells": {
+              "Reporting entity: Aurelia Group (referred to as AUR in this schedule)": "Net profit Management commentary During FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED",
+              "FY 2026 Q2": "12,500",
+              "Actual": "",
+              "AED": "",
+              "Col_5": ""
+            },
+            "rawValues": [
+              "Net profit Management commentary During FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED",
+              "12,500",
+              "",
+              "",
+              ""
+            ]
+          }
+        ],
+        "page_number": 5,
+        "content": "| Reporting entity: Aurelia Group (referred to as AUR in this schedule) | FY 2026 Q2 | Actual | AED | Col_5 |\n| --- | --- | --- | --- | --- |\n| Entity reference | Revenue | Net profit |  |  |\n| AUR | 430,000 | 86,000 |  |  |\n| Reporting entity: Aurelia East | FY 2026 Q2 | Actual | AED |  |\n| Metric | Amount |  |  |  |\n| Revenue | 405,000 |  |  |  |\n| Net profit | 81,000 |  |  |  |\n| Independent schedule | FY 2026 Q2 | Actual | AED | The reporting entity is not disclosed. |\n| Metric | Amount |  |  |  |\n| Revenue | 68,000 |  |  |  |\n| Net profit Management commentary During FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED | 12,500 |  |  |  |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Reporting entity: Aurelia Group (referred to as AUR in this schedule)",
+            "FY 2026 Q2",
+            "Actual",
+            "AED",
+            ""
+          ],
+          [
+            "Entity reference",
+            "Revenue",
+            "Net profit",
+            "",
+            ""
+          ],
+          [
+            "AUR",
+            "430,000",
+            "86,000",
+            "",
+            ""
+          ],
+          [
+            "Reporting entity: Aurelia East",
+            "FY 2026 Q2",
+            "Actual",
+            "AED",
+            ""
+          ],
+          [
+            "Metric",
+            "Amount",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Revenue",
+            "405,000",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Net profit",
+            "81,000",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Independent schedule",
+            "FY 2026 Q2",
+            "Actual",
+            "AED",
+            "The reporting entity is not disclosed."
+          ],
+          [
+            "Metric",
+            "Amount",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Revenue",
+            "68,000",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Net profit Management commentary During FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED",
+            "12,500",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_17",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 17,
+        "row_count": 2,
+        "column_count": 2,
+        "headers": [
+          "Cobalt River Systems Ltd. recorded fleet resilience expenditure of AED",
+          "87,500."
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Cobalt River Systems Ltd. recorded fleet resilience expenditure of AED": "Synthetic financial test data - Cobalt River Systems Ltd.",
+              "87,500.": "Page 5"
+            },
+            "rawValues": [
+              "Synthetic financial test data - Cobalt River Systems Ltd.",
+              "Page 5"
+            ]
+          }
+        ],
+        "page_number": 5,
+        "content": "| Cobalt River Systems Ltd. recorded fleet resilience expenditure of AED | 87,500. |\n| --- | --- |\n| Synthetic financial test data - Cobalt River Systems Ltd. | Page 5 |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Cobalt River Systems Ltd. recorded fleet resilience expenditure of AED",
+            "87,500."
+          ],
+          [
+            "Synthetic financial test data - Cobalt River Systems Ltd.",
+            "Page 5"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_18",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 18,
+        "row_count": 6,
+        "column_count": 4,
+        "headers": [
+          "Reporting entity: Narmada Solar Works Regional number formats",
+          "FY 2026",
+          "Actual",
+          "Currency: INR"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Reporting entity: Narmada Solar Works Regional number formats": "Metric",
+              "FY 2026": "Period",
+              "Actual": "Source amount",
+              "Currency: INR": "Unit"
+            },
+            "rawValues": [
+              "Metric",
+              "Period",
+              "Source amount",
+              "Unit"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Reporting entity: Narmada Solar Works Regional number formats": "Revenue - US decimal notation",
+              "FY 2026": "Q1",
+              "Actual": "1,275.50",
+              "Currency: INR": "amount"
+            },
+            "rawValues": [
+              "Revenue - US decimal notation",
+              "Q1",
+              "1,275.50",
+              "amount"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Reporting entity: Narmada Solar Works Regional number formats": "Revenue - European decimal notation",
+              "FY 2026": "Q2",
+              "Actual": "1.275,50",
+              "Currency: INR": "amount"
+            },
+            "rawValues": [
+              "Revenue - European decimal notation",
+              "Q2",
+              "1.275,50",
+              "amount"
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "cells": {
+              "Reporting entity: Narmada Solar Works Regional number formats": "Cost of sales - accounting format",
+              "FY 2026": "Q2",
+              "Actual": "(INR 875.25)",
+              "Currency: INR": "amount"
+            },
+            "rawValues": [
+              "Cost of sales - accounting format",
+              "Q2",
+              "(INR 875.25)",
+              "amount"
+            ]
+          },
+          {
+            "rowIndex": 5,
+            "cells": {
+              "Reporting entity: Narmada Solar Works Regional number formats": "Revenue - Arabic-Indic digits",
+              "FY 2026": "Q2",
+              "Actual": "١٢٥٬٥٠٠",
+              "Currency: INR": "amount"
+            },
+            "rawValues": [
+              "Revenue - Arabic-Indic digits",
+              "Q2",
+              "١٢٥٬٥٠٠",
+              "amount"
+            ]
+          }
+        ],
+        "page_number": 6,
+        "content": "| Reporting entity: Narmada Solar Works Regional number formats | FY 2026 | Actual | Currency: INR |\n| --- | --- | --- | --- |\n| Metric | Period | Source amount | Unit |\n| Revenue - US decimal notation | Q1 | 1,275.50 | amount |\n| Revenue - European decimal notation | Q2 | 1.275,50 | amount |\n| Cost of sales - accounting format | Q2 | (INR 875.25) | amount |\n| Revenue - Arabic-Indic digits | Q2 | ١٢٥٬٥٠٠ | amount |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Reporting entity: Narmada Solar Works Regional number formats",
+            "FY 2026",
+            "Actual",
+            "Currency: INR"
+          ],
+          [
+            "Metric",
+            "Period",
+            "Source amount",
+            "Unit"
+          ],
+          [
+            "Revenue - US decimal notation",
+            "Q1",
+            "1,275.50",
+            "amount"
+          ],
+          [
+            "Revenue - European decimal notation",
+            "Q2",
+            "1.275,50",
+            "amount"
+          ],
+          [
+            "Cost of sales - accounting format",
+            "Q2",
+            "(INR 875.25)",
+            "amount"
+          ],
+          [
+            "Revenue - Arabic-Indic digits",
+            "Q2",
+            "١٢٥٬٥٠٠",
+            "amount"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_19",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 19,
+        "row_count": 3,
+        "column_count": 2,
+        "headers": [
+          "Metric",
+          "Amount in lakh"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Metric": "Revenue",
+              "Amount in lakh": "15.75"
+            },
+            "rawValues": [
+              "Revenue",
+              "15.75"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Metric": "Net profit",
+              "Amount in lakh": "3.25"
+            },
+            "rawValues": [
+              "Net profit",
+              "3.25"
+            ]
+          }
+        ],
+        "page_number": 6,
+        "content": "| Metric | Amount in lakh |\n| --- | --- |\n| Revenue | 15.75 |\n| Net profit | 3.25 |",
+        "caption": "INR lakh schedule",
+        "note": null,
+        "grid": [
+          [
+            "Metric",
+            "Amount in lakh"
+          ],
+          [
+            "Revenue",
+            "15.75"
+          ],
+          [
+            "Net profit",
+            "3.25"
+          ]
+        ],
+        "isNonFinancial": false
+      },
+      {
+        "element_id": "doc_73_table_20",
+        "document_id": "73",
+        "element_type": "table",
+        "table_id": 20,
+        "row_count": 4,
+        "column_count": 2,
+        "headers": [
+          "Metric",
+          "Amount in crore"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Metric": "Total assets",
+              "Amount in crore": "1.35"
+            },
+            "rawValues": [
+              "Total assets",
+              "1.35"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Metric": "Total liabilities",
+              "Amount in crore": "0.42"
+            },
+            "rawValues": [
+              "Total liabilities",
+              "0.42"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Metric": "Synthetic financial test data - Cobalt River Systems Ltd.",
+              "Amount in crore": "Page 6"
+            },
+            "rawValues": [
+              "Synthetic financial test data - Cobalt River Systems Ltd.",
+              "Page 6"
+            ]
+          }
+        ],
+        "page_number": 6,
+        "content": "| Metric | Amount in crore |\n| --- | --- |\n| Total assets | 1.35 |\n| Total liabilities | 0.42 |\n| Synthetic financial test data - Cobalt River Systems Ltd. | Page 6 |",
+        "caption": "INR crore schedule",
+        "note": null,
+        "grid": [
+          [
+            "Metric",
+            "Amount in crore"
+          ],
+          [
+            "Total assets",
+            "1.35"
+          ],
+          [
+            "Total liabilities",
+            "0.42"
+          ],
+          [
+            "Synthetic financial test data - Cobalt River Systems Ltd.",
+            "Page 6"
+          ]
+        ],
+        "isNonFinancial": false
+      }
+    ],
+    "paragraphs": [
+      {
+        "element_id": "doc_73_p_1",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "Cobalt River Systems Ltd.",
+        "page_number": 1
+      },
+      {
+        "element_id": "doc_73_p_2",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "Reporting entity: Cobalt River Systems Ltd.",
+        "page_number": 1
+      },
+      {
+        "element_id": "doc_73_p_3",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "All amounts in this statement are AED. Parentheses indicate negative amounts.",
+        "page_number": 1
+      },
+      {
+        "element_id": "doc_73_p_4",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "Quarterly plan comparison",
+        "page_number": 2
+      },
+      {
+        "element_id": "doc_73_p_5",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "Reporting entity: Cobalt River Systems Ltd.",
+        "page_number": 2
+      },
+      {
+        "element_id": "doc_73_p_6",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "The Target column is a planned performance objective. It is not an additional reporting entity.",
+        "page_number": 2
+      },
+      {
+        "element_id": "doc_73_p_7",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "Division and subsidiary schedules",
+        "page_number": 3
+      },
+      {
+        "element_id": "doc_73_p_8",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "The table is stated in thousands of AED.\nMonthly operating expenditure",
+        "page_number": 4
+      },
+      {
+        "element_id": "doc_73_p_9",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "A zero is a reported amount. N/A, a dash, and a blank cell do not represent numeric zero.",
+        "page_number": 4
+      },
+      {
+        "element_id": "doc_73_p_10",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "Independent schedules and supplementary\ndisclosures\nCurrency and reporting basis are stated with each schedule.",
+        "page_number": 5
+      },
+      {
+        "element_id": "doc_73_p_11",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "163,250 and customer onboarding costs of AED 27,400.\nBlue-Peak Engineering recorded a foreign exchange loss of AED 9,750 in FY 2026 Q2. Its operating cash\nconversion ratio was 14.2% for the same quarter.",
+        "page_number": 5
+      },
+      {
+        "element_id": "doc_73_p_12",
+        "document_id": "73",
+        "element_type": "paragraph",
+        "content": "Number formats and scale normalization",
+        "page_number": 6
+      }
+    ],
+    "fullMarkdown": "<!-- Page 1 -->\n\nCobalt River Systems Ltd.\nConsolidated statement of profit or loss | FY 2025 and FY 2026 | Actual results | Currency: AED\nReference: CRS-FX-2026-11 | Status: Final management schedule, unaudited | Prepared: 18 November 2026\nReporting entity: Cobalt River Systems Ltd.\nExternal auditor: Meridian Audit Partners | Prepared by: Lattice Advisory Group\nConsolidated results\nMetric FY 2025 FY 2026\nQ1 Q2 Q1 Q2\nRevenue 740,000 815,000 980,000 1,090,000\nCost of sales (440,000) (480,000) (570,000) (630,000)\nGross profit 300,000 335,000 410,000 460,000\nOperating expenses (125,000) (139,000) (168,000) (191,000)\nOperating profit 175,000 196,000 242,000 269,000\nNet profit 118,000 132,000 159,000 181,000\nAll amounts in this statement are AED. Parentheses indicate negative amounts.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 1\n\n<!-- Page 2 -->\n\nQuarterly plan comparison\nCobalt River Systems Ltd. | FY 2026 | Currency: AED\nReporting entity: Cobalt River Systems Ltd.\nMetric Q1 Q2\nActual Budget Actual Budget\nRevenue 980,000 1,015,000 1,090,000 1,125,000\nGross profit 410,000 425,000 460,000 478,000\nNet profit 159,000 166,000 181,000 190,000\nFleet maintenance cost 38,500 41,000 43,000 46,000\nStandalone performance schedule\nReporting entity: Crescent Target Manufacturing Ltd. | FY 2026 Q2 | Currency: AED\nMetric Actual Budget Target\nRevenue 875,000 910,000 950,000\nNet profit 144,000 151,000 160,000\nThe Target column is a planned performance objective. It is not an additional reporting entity.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 2\n\n<!-- Page 3 -->\n\nDivision and subsidiary schedules\nReporting entity: Cobalt River Systems Ltd. | FY 2026 | Actual | Currency: AED\nDivision performance\nCoastal Operations Coastal Operations\nMetric North Operations Q1 North Operations Q2\nQ1 Q2\nRevenue 560,000 625,000 420,000 465,000\nNet profit 104,000 121,000 79,000 88,000\nSubsidiary results | FY 2026 Q2 | Currency: AED\nSubsidiary Revenue Net profit\nNexora Services 395,000 76,000\n3Mosaic Logistics 285,000 54,000\nAlpha & Omega Ltd. 240,000 47,000\nABC Mobility 205,000 39,000\nNexora Services supplied services to customer Bright Valley during the quarter. Bright Valley is not a\nreporting entity in these schedules.\nThe external auditor is Meridian Audit Partners. Lattice Advisory Group prepared the schedules. Neither\norganization is a reporting entity.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 3\n\n<!-- Page 4 -->\n\nFinancial position and operating expenditure\nReporting entity: northstar components | Standalone financial position | Actual | AED thousands\nAs of Cash and cash equivalents Total liabilities\n31 Dec 2025 735 1,180\n30 Jun 2026 890 1,365\nThe table is stated in thousands of AED.\nMonthly operating expenditure\nReporting entity: Blue-Peak Engineering | FY 2026 | Actual | Currency: AED\nMetric April May June\nSensor monitoring expense 0 N/A 14,250\nEquipment calibration cost 7,400 - 8,100\nOther operating expense 1,200 1,850\nA zero is a reported amount. N/A, a dash, and a blank cell do not represent numeric zero.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 4\n\n<!-- Page 5 -->\n\nIndependent schedules and supplementary\ndisclosures\nCurrency and reporting basis are stated with each schedule.\nReporting entity: Aurelia Group (referred to as AUR in this schedule) | FY 2026 Q2 | Actual | AED\nEntity reference Revenue Net profit\nAUR 430,000 86,000\nReporting entity: Aurelia East | FY 2026 Q2 | Actual | AED\nMetric Amount\nRevenue 405,000\nNet profit 81,000\nIndependent schedule | FY 2026 Q2 | Actual | AED | The reporting entity is not disclosed.\nMetric Amount\nRevenue 68,000\nNet profit 12,500\nManagement commentary\nDuring FY 2026 Q2, Cobalt River Systems Ltd. incurred data-center commissioning expenditure of AED\n163,250 and customer onboarding costs of AED 27,400.\nBlue-Peak Engineering recorded a foreign exchange loss of AED 9,750 in FY 2026 Q2. Its operating cash\nconversion ratio was 14.2% for the same quarter.\nCobalt River Systems Ltd. recorded fleet resilience expenditure of AED 87,500.\nSynthetic financial test data - Cobalt River Systems Ltd. Page 5\n\n<!-- Page 6 -->\n\nNumber formats and scale normalization\nReporting entity: Narmada Solar Works | FY 2026 | Actual | Currency: INR\nRegional number formats\nMetric Period Source amount Unit\nRevenue - US decimal notation Q1 1,275.50 amount\nRevenue - European decimal notation Q2 1.275,50 amount\nCost of sales - accounting format Q2 (INR 875.25) amount\nRevenue - Arabic-Indic digits Q2 ١٢٥٬٥٠٠ amount\nINR lakh schedule\nMetric Amount in lakh\nRevenue 15.75\nNet profit 3.25\nINR crore schedule\nMetric Amount in crore\nTotal assets 1.35\nTotal liabilities 0.42\nSynthetic financial test data - Cobalt River Systems Ltd. Page 6"
+  },
+  "extractedFacts": [],
+  "conflicts": [],
+  "chunks": []
+}

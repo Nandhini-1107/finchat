@@ -29,7 +29,6 @@ tests/temp/
 
 # Markdown documentation
 *.md
-!/docs/database-architecture.md
 
 # Temporary and backup files
 *.tmp

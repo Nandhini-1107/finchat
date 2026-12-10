@@ -745,8 +745,6 @@ async function getPendingQueueItems(
                 CreatedDate: getField(fields, 'CreatedDate') || item.createdDateTime || '',
 
                 ModifiedDate: getField(fields, 'ModifiedDate') || item.lastModifiedDateTime || '',
-                SourceCreatedDate: getField(fields, 'CreatedDate') || '',
-                SourceModifiedDate: getField(fields, 'ModifiedDate') || '',
 
                 CreatedByUserId: getField(fields, 'CreatedByUserId') ||
                     createdUser?.id || '',
@@ -835,16 +833,13 @@ async function getPendingQueueItems(
 
     // Fallback: if creator name/email are still missing on a pending item, look up the underlying DriveItem user metadata.
     for (const record of mappedItems) {
-        if ((!record.CreatedByEmail || !record.CreatedByName || !record.SourceCreatedDate || !record.SourceModifiedDate)
-            && record.DriveId && record.DriveItemId) {
+        if ((!record.CreatedByEmail || !record.CreatedByName) && record.DriveId && record.DriveItemId) {
             try {
                 const di = await graphClient
                     .api(`/drives/${encodeURIComponent(record.DriveId)}/items/${encodeURIComponent(record.DriveItemId)}`)
-                    .select('id,createdBy,lastModifiedBy,createdDateTime,lastModifiedDateTime')
+                    .select('id,createdBy,lastModifiedBy')
                     .get();
                 applyDriveItemUserFallback(record, di);
-                record.SourceCreatedDate ||= di?.createdDateTime || '';
-                record.SourceModifiedDate ||= di?.lastModifiedDateTime || '';
             } catch (_) {
                 // Non-fatal: continue with whatever metadata was available on the queue item
             }
