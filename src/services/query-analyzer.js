@@ -456,9 +456,22 @@ function analyzeQuery(question, {
     const { periods, partialPeriods, isRelative } = extractPeriodsFromQuestion(rawQ);
     const bases = extractReportingBasesFromQuestion(rawQ);
 
+    const namedDay = rawQ.match(new RegExp(`\\b(${MONTH_PATTERN})\\s+([12]?\\d|3[01])(?:st|nd|rd|th)?\\b`, 'i'));
+    let matchingDays = [];
+    if (namedDay && periods.length === 0) {
+        const month = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(namedDay[1].slice(0, 3).toLowerCase()) + 1;
+        const suffix = `-${String(month).padStart(2, '0')}-${namedDay[2].padStart(2, '0')}`;
+        const rows = (cat.factsSummary || []).filter(row =>
+            (!entityMatches.canonicals.length || entityMatches.canonicals.includes(row.Entity)) &&
+            (!metricMatches.canonicals.length || metricMatches.canonicals.includes(row.Metric)) &&
+            (!bases.length || !row.ReportingBasis || bases.some(b => b.toLowerCase() === row.ReportingBasis.toLowerCase())));
+        matchingDays = [...new Set(rows.map(row => normalizeNumericDate(row.PeriodLabel)).filter(date => date?.endsWith(suffix)))];
+        if (matchingDays.length === 1) periods.push(matchingDays[0]);
+    }
+
     // Combine periods with LLM-extracted periods only if regex missed any valid ones
     const allPeriods = [...periods];
-    if (llmIntent && Array.isArray(llmIntent.periods)) {
+    if (!namedDay && llmIntent && Array.isArray(llmIntent.periods)) {
         for (const lp of llmIntent.periods) {
             const np = normalizePeriodToken(lp);
             if (np && !allPeriods.some(p => p.toLowerCase() === np.toLowerCase())) {
@@ -519,7 +532,12 @@ function analyzeQuery(question, {
     const hasCatalogFacts = Array.isArray(cat.factsSummary) && cat.factsSummary.length > 0;
     const explicitAmbiguousRe = /(clarify|unclear|ambiguous|which company|what period|غير واضح|توضيح|أي شركة|أي فترة)/i;
 
-    if (explicitAmbiguousRe.test(rawQ)) {
+    if (namedDay && !periods.length && (route === 'DIRECT_SQL' || route === 'MIXED')) {
+        needsClarification = true;
+        candidateOptions.periods = matchingDays;
+        clarificationReason = `A year is needed to resolve "${namedDay[0]}".`;
+        clarificationQuestion = `Which year do you mean for ${namedDay[0]}?${matchingDays.length ? ' Choose ' + matchingDays.join(' or ') + '.' : ' Please specify the full date.'}`;
+    } else if (explicitAmbiguousRe.test(rawQ)) {
         needsClarification = true;
         clarificationReason = 'Explicit ambiguity request';
     } else if ((route === 'DIRECT_SQL' || route === 'MIXED') && hasCatalogFacts) {

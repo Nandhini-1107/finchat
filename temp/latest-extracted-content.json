@@ -1,525 +1,428 @@
 {
   "metadata": {
-    "timestamp": "2026-12-10T08:38:33.372Z",
-    "correlationId": "ingest-1796891907003-cn2rc-151",
-    "documentId": "151",
-    "fileName": "SOP_Vendor_Agreement_Approval_Process_v3.pdf",
+    "timestamp": "2026-12-10T11:06:35.833Z",
+    "correlationId": "ingest-1796900794609-w5y0m-163",
+    "documentId": "163",
+    "fileName": "Northbay_Financials.xlsx",
     "authorityRank": 4
   },
   "rawExtraction": {
     "pageCount": 1,
-    "tableCount": 0,
-    "paragraphCount": 17,
-    "contentLength": 2730,
+    "tableCount": 1,
+    "paragraphCount": 1,
+    "contentLength": 486,
     "pages": [
       {
         "pageNumber": 1,
-        "width": 595.28,
-        "height": 841.89,
-        "text": "Standard Operating Procedure: Vendor Agreement Approval\nDocument ID: SOP-PROC-017 | Audience: Department Managers, Procurement, Finance Controllers | Effective: 1 March 2026\n1. Purpose\nThis standard operating procedure defines how department managers request, review, negotiate, and approve vendor agreements before any commercial commitment is made. The objective is to ensure legal, financial, and operational controls are applied consistently across all business units.\nThe procedure applies to master service agreements, statements of work, software subscriptions, professional services engagements, and amendments that change price, term, liability, or data-processing obligations.\n2. Scope and roles\nRequesting managers own the business case and confirm budget availability. Procurement owns vendor due diligence and commercial negotiation. Legal reviews liability, indemnity, termination, and data-protection clauses. Finance validates payment terms, currency exposure, and capitalization versus expense treatment.\nAgreements above AED 250,000 annual value, or any agreement with unlimited liability or cross-border data transfer, require director-level countersignature. Agreements above AED 1,000,000 require executive sponsor approval before signature.\n3. Process steps\nStep 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor. Incomplete intakes are returned within two business days.\nStep 2: Procurement opens a sourcing record, checks existing preferred-vendor panels, and confirms whether a competitive quote is required. Single-source justifications must be documented and approved by the procurement lead.\nStep 3: Legal issues a redline pack. Managers must not accept verbal concessions. All commercial changes are captured in the negotiation log attached to the agreement workspace.\nStep 4: Finance performs a commercial control check covering payment schedule, advance payments, termination fees, and renewals. Auto-renewal clauses longer than twelve months require explicit manager acknowledgement.\nStep 5: Final approval is recorded in the contract register with the signed PDF, effective date, renewal reminder, and owner. No purchase order is raised until the register entry is complete.\n4. Escalation and exceptions\nIf Legal and the vendor cannot close liability language within ten business days, the matter is escalated to the General Counsel with a one-page risk summary prepared by the requesting manager.\nEmergency purchases may proceed under a temporary letter of intent for a maximum of thirty days, provided Finance and Legal are notified the same day and a definitive agreement is routed immediately afterward."
+        "text": "| Entity | Metric | Period | Actual | Budget | Currency |\n| --- | --- | --- | --- | --- | --- |\n| Ternwick Northbay Retail LLC | Revenue | 2026-05-31 | 2150000 | 2000000 | AED |\n| Ternwick Northbay Retail LLC | Revenue | 2026-06-30 | 3280000 | 3100000 | AED |\n| Ternwick Northbay Retail LLC | Implementation services revenue | 2026-06-30 | 440000 | 410000 | AED |\n| Ternwick Northbay Retail LLC | Cash and cash equivalents | 2026-06-30 | 46203 | 48000 | AED |"
       }
     ],
-    "tables": [],
+    "tables": [
+      {
+        "rowCount": 5,
+        "columnCount": 6,
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Entity"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Metric"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 2,
+            "content": "Period"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 3,
+            "content": "Actual"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 4,
+            "content": "Budget"
+          },
+          {
+            "rowIndex": 0,
+            "columnIndex": 5,
+            "content": "Currency"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 0,
+            "content": "Ternwick Northbay Retail LLC"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "content": "2026-05-31"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 3,
+            "content": "2150000"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 4,
+            "content": "2000000"
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 5,
+            "content": "AED"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 0,
+            "content": "Ternwick Northbay Retail LLC"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 1,
+            "content": "Revenue"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 2,
+            "content": "2026-06-30"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 3,
+            "content": "3280000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 4,
+            "content": "3100000"
+          },
+          {
+            "rowIndex": 2,
+            "columnIndex": 5,
+            "content": "AED"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 0,
+            "content": "Ternwick Northbay Retail LLC"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 1,
+            "content": "Implementation services revenue"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 2,
+            "content": "2026-06-30"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 3,
+            "content": "440000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 4,
+            "content": "410000"
+          },
+          {
+            "rowIndex": 3,
+            "columnIndex": 5,
+            "content": "AED"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 0,
+            "content": "Ternwick Northbay Retail LLC"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 1,
+            "content": "Cash and cash equivalents"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 2,
+            "content": "2026-06-30"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 3,
+            "content": "46203"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 4,
+            "content": "48000"
+          },
+          {
+            "rowIndex": 4,
+            "columnIndex": 5,
+            "content": "AED"
+          }
+        ],
+        "sheetName": "Financial Facts",
+        "boundingRegions": [
+          {
+            "pageNumber": 1
+          }
+        ]
+      }
+    ],
     "paragraphs": [
       {
-        "content": "Standard Operating Procedure: Vendor Agreement Approval",
-        "heading": "Standard Operating Procedure: Vendor Agreement Approval",
-        "label": "section_header",
+        "content": "Sheet Financial Facts",
         "boundingRegions": [
           {
             "pageNumber": 1
           }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 787.63,
-          "r": 509.24,
-          "b": 772.83,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/0"
-      },
-      {
-        "content": "Document ID: SOP-PROC-017 | Audience: Department Managers, Procurement, Finance Controllers | Effective: 1 March 2026",
-        "heading": "Standard Operating Procedure: Vendor Agreement Approval",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 762.96,
-          "r": 505.76,
-          "b": 741.59,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/1"
-      },
-      {
-        "content": "1. Purpose",
-        "heading": "1. Purpose",
-        "label": "section_header",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 731.72,
-          "r": 115.1,
-          "b": 718.57,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/2"
-      },
-      {
-        "content": "This standard operating procedure defines how department managers request, review, negotiate, and approve vendor agreements before any commercial commitment is made. The objective is to ensure legal, financial, and operational controls are applied consistently across all business units.",
-        "heading": "1. Purpose",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 711.99,
-          "r": 541.8,
-          "b": 674.17,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/3"
-      },
-      {
-        "content": "The procedure applies to master service agreements, statements of work, software subscriptions, professional services engagements, and amendments that change price, term, liability, or data-processing obligations.",
-        "heading": "1. Purpose",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 664.3,
-          "r": 541.8,
-          "b": 628.13,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/4"
-      },
-      {
-        "content": "2. Scope and roles",
-        "heading": "2. Scope and roles",
-        "label": "section_header",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 614.97,
-          "r": 159.28,
-          "b": 601.82,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/5"
-      },
-      {
-        "content": "Requesting managers own the business case and confirm budget availability. Procurement owns vendor due diligence and commercial negotiation. Legal reviews liability, indemnity, termination, and data-protection clauses. Finance validates payment terms, currency exposure, and capitalization versus expense treatment.",
-        "heading": "2. Scope and roles",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 595.24,
-          "r": 541.8,
-          "b": 557.42,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/6"
-      },
-      {
-        "content": "Agreements above AED 250,000 annual value, or any agreement with unlimited liability or cross-border data transfer, require director-level countersignature. Agreements above AED 1,000,000 require executive sponsor approval before signature.",
-        "heading": "2. Scope and roles",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 547.56,
-          "r": 541.8,
-          "b": 511.38,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/7"
-      },
-      {
-        "content": "3. Process steps",
-        "heading": "3. Process steps",
-        "label": "section_header",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 498.23,
-          "r": 147.66,
-          "b": 485.07,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/8"
-      },
-      {
-        "content": "Step 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor. Incomplete intakes are returned within two business days.",
-        "heading": "3. Process steps",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 478.5,
-          "r": 541.8,
-          "b": 453.83,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/9"
-      },
-      {
-        "content": "Step 2: Procurement opens a sourcing record, checks existing preferred-vendor panels, and confirms whether a competitive quote is required. Single-source justifications must be documented and approved by the procurement lead.",
-        "heading": "3. Process steps",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 443.97,
-          "r": 541.8,
-          "b": 407.79,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/10"
-      },
-      {
-        "content": "Step 3: Legal issues a redline pack. Managers must not accept verbal concessions. All commercial changes are captured in the negotiation log attached to the agreement workspace.",
-        "heading": "3. Process steps",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 397.92,
-          "r": 541.8,
-          "b": 374.9,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/11"
-      },
-      {
-        "content": "Step 4: Finance performs a commercial control check covering payment schedule, advance payments, termination fees, and renewals. Auto-renewal clauses longer than twelve months require explicit manager acknowledgement.",
-        "heading": "3. Process steps",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 363.39,
-          "r": 541.8,
-          "b": 327.22,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/12"
-      },
-      {
-        "content": "Step 5: Final approval is recorded in the contract register with the signed PDF, effective date, renewal reminder, and owner. No purchase order is raised until the register entry is complete.",
-        "heading": "3. Process steps",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 317.35,
-          "r": 541.8,
-          "b": 294.33,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/13"
-      },
-      {
-        "content": "4. Escalation and exceptions",
-        "heading": "4. Escalation and exceptions",
-        "label": "section_header",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 279.53,
-          "r": 217.42,
-          "b": 268.02,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/14"
-      },
-      {
-        "content": "If Legal and the vendor cannot close liability language within ten business days, the matter is escalated to the General Counsel with a one-page risk summary prepared by the requesting manager.",
-        "heading": "4. Escalation and exceptions",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 261.45,
-          "r": 541.8,
-          "b": 236.78,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/15"
-      },
-      {
-        "content": "Emergency purchases may proceed under a temporary letter of intent for a maximum of thirty days, provided Finance and Legal are notified the same day and a definitive agreement is routed immediately afterward.",
-        "heading": "4. Escalation and exceptions",
-        "label": "text",
-        "boundingRegions": [
-          {
-            "pageNumber": 1
-          }
-        ],
-        "boundingBox": {
-          "l": 53.48,
-          "t": 226.92,
-          "r": 541.8,
-          "b": 203.9,
-          "coord_origin": "BOTTOMLEFT"
-        },
-        "selfRef": "#/texts/16"
+        ]
       }
     ],
-    "rawContent": "<!-- Page 1 -->\n\nStandard Operating Procedure: Vendor Agreement Approval\nDocument ID: SOP-PROC-017 | Audience: Department Managers, Procurement, Finance Controllers | Effective: 1 March 2026\n1. Purpose\nThis standard operating procedure defines how department managers request, review, negotiate, and approve vendor agreements before any commercial commitment is made. The objective is to ensure legal, financial, and operational controls are applied consistently across all business units.\nThe procedure applies to master service agreements, statements of work, software subscriptions, professional services engagements, and amendments that change price, term, liability, or data-processing obligations.\n2. Scope and roles\nRequesting managers own the business case and confirm budget availability. Procurement owns vendor due diligence and commercial negotiation. Legal reviews liability, indemnity, termination, and data-protection clauses. Finance validates payment terms, currency exposure, and capitalization versus expense treatment.\nAgreements above AED 250,000 annual value, or any agreement with unlimited liability or cross-border data transfer, require director-level countersignature. Agreements above AED 1,000,000 require executive sponsor approval before signature.\n3. Process steps\nStep 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor. Incomplete intakes are returned within two business days.\nStep 2: Procurement opens a sourcing record, checks existing preferred-vendor panels, and confirms whether a competitive quote is required. Single-source justifications must be documented and approved by the procurement lead.\nStep 3: Legal issues a redline pack. Managers must not accept verbal concessions. All commercial changes are captured in the negotiation log attached to the agreement workspace.\nStep 4: Finance performs a commercial control check covering payment schedule, advance payments, termination fees, and renewals. Auto-renewal clauses longer than twelve months require explicit manager acknowledgement.\nStep 5: Final approval is recorded in the contract register with the signed PDF, effective date, renewal reminder, and owner. No purchase order is raised until the register entry is complete.\n4. Escalation and exceptions\nIf Legal and the vendor cannot close liability language within ten business days, the matter is escalated to the General Counsel with a one-page risk summary prepared by the requesting manager.\nEmergency purchases may proceed under a temporary letter of intent for a maximum of thirty days, provided Finance and Legal are notified the same day and a definitive agreement is routed immediately afterward."
+    "rawContent": "## Sheet: Financial Facts\n\n| Entity | Metric | Period | Actual | Budget | Currency |\n| --- | --- | --- | --- | --- | --- |\n| Ternwick Northbay Retail LLC | Revenue | 2026-05-31 | 2150000 | 2000000 | AED |\n| Ternwick Northbay Retail LLC | Revenue | 2026-06-30 | 3280000 | 3100000 | AED |\n| Ternwick Northbay Retail LLC | Implementation services revenue | 2026-06-30 | 440000 | 410000 | AED |\n| Ternwick Northbay Retail LLC | Cash and cash equivalents | 2026-06-30 | 46203 | 48000 | AED |"
   },
   "normalizedContent": {
-    "document_id": "151",
-    "tables": [],
+    "document_id": "163",
+    "tables": [
+      {
+        "element_id": "doc_163_table_1",
+        "document_id": "163",
+        "element_type": "table",
+        "table_id": 1,
+        "row_count": 5,
+        "column_count": 6,
+        "headers": [
+          "Entity",
+          "Metric",
+          "Period",
+          "Actual",
+          "Budget",
+          "Currency"
+        ],
+        "rows": [
+          {
+            "rowIndex": 1,
+            "cells": {
+              "Entity": "Ternwick Northbay Retail LLC",
+              "Metric": "Revenue",
+              "Period": "2026-05-31",
+              "Actual": "2150000",
+              "Budget": "2000000",
+              "Currency": "AED"
+            },
+            "rawValues": [
+              "Ternwick Northbay Retail LLC",
+              "Revenue",
+              "2026-05-31",
+              "2150000",
+              "2000000",
+              "AED"
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "cells": {
+              "Entity": "Ternwick Northbay Retail LLC",
+              "Metric": "Revenue",
+              "Period": "2026-06-30",
+              "Actual": "3280000",
+              "Budget": "3100000",
+              "Currency": "AED"
+            },
+            "rawValues": [
+              "Ternwick Northbay Retail LLC",
+              "Revenue",
+              "2026-06-30",
+              "3280000",
+              "3100000",
+              "AED"
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "cells": {
+              "Entity": "Ternwick Northbay Retail LLC",
+              "Metric": "Implementation services revenue",
+              "Period": "2026-06-30",
+              "Actual": "440000",
+              "Budget": "410000",
+              "Currency": "AED"
+            },
+            "rawValues": [
+              "Ternwick Northbay Retail LLC",
+              "Implementation services revenue",
+              "2026-06-30",
+              "440000",
+              "410000",
+              "AED"
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "cells": {
+              "Entity": "Ternwick Northbay Retail LLC",
+              "Metric": "Cash and cash equivalents",
+              "Period": "2026-06-30",
+              "Actual": "46203",
+              "Budget": "48000",
+              "Currency": "AED"
+            },
+            "rawValues": [
+              "Ternwick Northbay Retail LLC",
+              "Cash and cash equivalents",
+              "2026-06-30",
+              "46203",
+              "48000",
+              "AED"
+            ]
+          }
+        ],
+        "page_number": 1,
+        "content": "| Entity | Metric | Period | Actual | Budget | Currency |\n| --- | --- | --- | --- | --- | --- |\n| Ternwick Northbay Retail LLC | Revenue | 2026-05-31 | 2150000 | 2000000 | AED |\n| Ternwick Northbay Retail LLC | Revenue | 2026-06-30 | 3280000 | 3100000 | AED |\n| Ternwick Northbay Retail LLC | Implementation services revenue | 2026-06-30 | 440000 | 410000 | AED |\n| Ternwick Northbay Retail LLC | Cash and cash equivalents | 2026-06-30 | 46203 | 48000 | AED |",
+        "caption": null,
+        "note": null,
+        "grid": [
+          [
+            "Entity",
+            "Metric",
+            "Period",
+            "Actual",
+            "Budget",
+            "Currency"
+          ],
+          [
+            "Ternwick Northbay Retail LLC",
+            "Revenue",
+            "2026-05-31",
+            "2150000",
+            "2000000",
+            "AED"
+          ],
+          [
+            "Ternwick Northbay Retail LLC",
+            "Revenue",
+            "2026-06-30",
+            "3280000",
+            "3100000",
+            "AED"
+          ],
+          [
+            "Ternwick Northbay Retail LLC",
+            "Implementation services revenue",
+            "2026-06-30",
+            "440000",
+            "410000",
+            "AED"
+          ],
+          [
+            "Ternwick Northbay Retail LLC",
+            "Cash and cash equivalents",
+            "2026-06-30",
+            "46203",
+            "48000",
+            "AED"
+          ]
+        ],
+        "isNonFinancial": false
+      }
+    ],
     "paragraphs": [
       {
-        "element_id": "doc_151_p_1",
-        "document_id": "151",
+        "element_id": "doc_163_p_1",
+        "document_id": "163",
         "element_type": "paragraph",
-        "content": "Standard Operating Procedure: Vendor Agreement Approval",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_2",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Document ID: SOP-PROC-017 | Audience: Department Managers, Procurement, Finance Controllers | Effective: 1 March 2026",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_3",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "1. Purpose",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_4",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "This standard operating procedure defines how department managers request, review, negotiate, and approve vendor agreements before any commercial commitment is made. The objective is to ensure legal, financial, and operational controls are applied consistently across all business units.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_5",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "The procedure applies to master service agreements, statements of work, software subscriptions, professional services engagements, and amendments that change price, term, liability, or data-processing obligations.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_6",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "2. Scope and roles",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_7",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Requesting managers own the business case and confirm budget availability. Procurement owns vendor due diligence and commercial negotiation. Legal reviews liability, indemnity, termination, and data-protection clauses. Finance validates payment terms, currency exposure, and capitalization versus expense treatment.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_8",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Agreements above AED 250,000 annual value, or any agreement with unlimited liability or cross-border data transfer, require director-level countersignature. Agreements above AED 1,000,000 require executive sponsor approval before signature.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_9",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "3. Process steps",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_10",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Step 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor. Incomplete intakes are returned within two business days.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_11",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Step 2: Procurement opens a sourcing record, checks existing preferred-vendor panels, and confirms whether a competitive quote is required. Single-source justifications must be documented and approved by the procurement lead.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_12",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Step 3: Legal issues a redline pack. Managers must not accept verbal concessions. All commercial changes are captured in the negotiation log attached to the agreement workspace.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_13",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Step 4: Finance performs a commercial control check covering payment schedule, advance payments, termination fees, and renewals. Auto-renewal clauses longer than twelve months require explicit manager acknowledgement.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_14",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Step 5: Final approval is recorded in the contract register with the signed PDF, effective date, renewal reminder, and owner. No purchase order is raised until the register entry is complete.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_15",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "4. Escalation and exceptions",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_16",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "If Legal and the vendor cannot close liability language within ten business days, the matter is escalated to the General Counsel with a one-page risk summary prepared by the requesting manager.",
-        "page_number": 1
-      },
-      {
-        "element_id": "doc_151_p_17",
-        "document_id": "151",
-        "element_type": "paragraph",
-        "content": "Emergency purchases may proceed under a temporary letter of intent for a maximum of thirty days, provided Finance and Legal are notified the same day and a definitive agreement is routed immediately afterward.",
+        "content": "Sheet Financial Facts",
         "page_number": 1
       }
     ],
-    "fullMarkdown": "<!-- Page 1 -->\n\nStandard Operating Procedure: Vendor Agreement Approval\nDocument ID: SOP-PROC-017 | Audience: Department Managers, Procurement, Finance Controllers | Effective: 1 March 2026\n1. Purpose\nThis standard operating procedure defines how department managers request, review, negotiate, and approve vendor agreements before any commercial commitment is made. The objective is to ensure legal, financial, and operational controls are applied consistently across all business units.\nThe procedure applies to master service agreements, statements of work, software subscriptions, professional services engagements, and amendments that change price, term, liability, or data-processing obligations.\n2. Scope and roles\nRequesting managers own the business case and confirm budget availability. Procurement owns vendor due diligence and commercial negotiation. Legal reviews liability, indemnity, termination, and data-protection clauses. Finance validates payment terms, currency exposure, and capitalization versus expense treatment.\nAgreements above AED 250,000 annual value, or any agreement with unlimited liability or cross-border data transfer, require director-level countersignature. Agreements above AED 1,000,000 require executive sponsor approval before signature.\n3. Process steps\nStep 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor. Incomplete intakes are returned within two business days.\nStep 2: Procurement opens a sourcing record, checks existing preferred-vendor panels, and confirms whether a competitive quote is required. Single-source justifications must be documented and approved by the procurement lead.\nStep 3: Legal issues a redline pack. Managers must not accept verbal concessions. All commercial changes are captured in the negotiation log attached to the agreement workspace.\nStep 4: Finance performs a commercial control check covering payment schedule, advance payments, termination fees, and renewals. Auto-renewal clauses longer than twelve months require explicit manager acknowledgement.\nStep 5: Final approval is recorded in the contract register with the signed PDF, effective date, renewal reminder, and owner. No purchase order is raised until the register entry is complete.\n4. Escalation and exceptions\nIf Legal and the vendor cannot close liability language within ten business days, the matter is escalated to the General Counsel with a one-page risk summary prepared by the requesting manager.\nEmergency purchases may proceed under a temporary letter of intent for a maximum of thirty days, provided Finance and Legal are notified the same day and a definitive agreement is routed immediately afterward."
+    "fullMarkdown": "## Sheet: Financial Facts\n\n| Entity | Metric | Period | Actual | Budget | Currency |\n| --- | --- | --- | --- | --- | --- |\n| Ternwick Northbay Retail LLC | Revenue | 2026-05-31 | 2150000 | 2000000 | AED |\n| Ternwick Northbay Retail LLC | Revenue | 2026-06-30 | 3280000 | 3100000 | AED |\n| Ternwick Northbay Retail LLC | Implementation services revenue | 2026-06-30 | 440000 | 410000 | AED |\n| Ternwick Northbay Retail LLC | Cash and cash equivalents | 2026-06-30 | 46203 | 48000 | AED |"
   },
   "extractedFacts": [
     {
-      "candidateId": "P1-Bdoc_151_p_8-S0-C0",
-      "metric": "Agreements above",
-      "originalMetricLabel": "Agreements above",
-      "originalLabel": "Agreements above",
+      "candidateId": "P1-TT1-R1-C3",
+      "metric": "Revenue",
+      "originalMetricLabel": "Revenue",
+      "originalLabel": "Revenue",
       "canonicalMetric": null,
       "mappingStatus": "NewMetric",
-      "entity": null,
+      "entity": "Ternwick Northbay Retail LLC",
       "entityRole": "ReportingEntity",
       "parentEntity": null,
       "isVerifiedReportingEntity": true,
       "entityType": "Company",
-      "entityMappingStatus": "Unmapped",
-      "periodLabel": "2026",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-05-31",
       "asOfDate": null,
-      "rawValue": "AED 250,000",
-      "numericValue": 250000,
-      "normalizedValue": 250000,
-      "exactDecimal": "250000",
+      "rawValue": "2150000",
+      "numericValue": 2150000,
+      "normalizedValue": 2150000,
+      "exactDecimal": "2150000",
       "currency": "AED",
       "unit": "Currency",
       "normalizedUnit": "Currency",
       "scaleMultiplier": 1,
       "reportingBasis": "Actual",
-      "reportingScope": null,
+      "reportingScope": "Entity",
       "dimensions": {},
-      "sourceType": "Paragraph",
+      "sourceType": "Table",
       "sourcePage": 1,
-      "sourceBlockId": "doc_151_p_8",
-      "sourceSentenceIndex": 0,
-      "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
-      "sourceLocationText": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+      "sourceTableId": "T1",
+      "sourceRow": 1,
+      "sourceColumn": 3,
+      "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
+      "sourceLocationText": "Page 1, Table T1, Row 2, Col 4",
       "sourceLocationJson": {
-        "sourceType": "Paragraph",
+        "sourceType": "Table",
         "pageNumber": 1,
-        "blockId": "doc_151_p_8",
-        "sentenceIndex": 0
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 1,
+        "columnIndex": 3,
+        "headerPath": [
+          "Actual"
+        ],
+        "dimensions": {}
       },
-      "sourceEvidence": "Agreements above AED 250,000 annual value, or any agreement with unlimited liability or cross-border data transfer, require director-level countersignature.",
+      "sourceEvidence": "Revenue | 2150000",
       "contextEvidenceIds": [
-        "doc_151_p_8-PERIOD-INHERITED"
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C3"
       ],
       "extractionMethod": "StructuredNLP",
-      "validationStatus": "NeedsReview",
-      "reviewReasons": [
-        "ENTITY_MISSING"
-      ],
+      "validationStatus": "Validated",
+      "reviewReasons": [],
       "validation": {
         "policyVersion": "financial-validation-v1",
-        "status": "NeedsReview",
+        "status": "Validated",
         "checks": {
           "financialRelevance": "PASS",
           "sourceEvidence": "PASS",
           "numericIntegrity": "PASS",
           "numericNormalization": "PASS",
           "metricAssociation": "PASS",
-          "entityAssociation": "UNKNOWN",
+          "entityAssociation": "PASS",
           "periodAssociation": "PASS",
           "currencyAssociation": "PASS",
           "unitAssociation": "PASS",
           "scaleAssociation": "NOT_APPLICABLE",
           "reportingBasis": "PASS",
-          "reportingScope": "NOT_APPLICABLE",
+          "reportingScope": "PASS",
           "sourceRelationship": "PASS"
         },
         "detailedChecks": [
@@ -531,9 +434,14 @@
             "reasonCode": null,
             "explanation": "Candidate represents a genuine financial or operational observation",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
             "actual": "Currency"
           },
@@ -543,13 +451,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph source block and raw token verified",
+            "explanation": "Table cell coordinates and raw content verified",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
-            "actual": "AED 250,000"
+            "actual": "2150000"
           },
           {
             "name": "numericIntegrity",
@@ -559,11 +472,16 @@
             "reasonCode": null,
             "explanation": "Source numeric token is independent and structurally intact",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
-            "actual": "AED 250,000"
+            "actual": "2150000"
           },
           {
             "name": "numericNormalization",
@@ -573,11 +491,16 @@
             "reasonCode": null,
             "explanation": "Normalized decimal value matches independent exact recalculation",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
-            "expected": "250000",
-            "actual": "250000"
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
+            "expected": "2150000",
+            "actual": "2150000"
           },
           {
             "name": "metricAssociation",
@@ -585,27 +508,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Metric \"Agreements above\" is a valid financial or operational label",
+            "explanation": "Metric \"Revenue\" is a valid financial or operational label",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
-            "actual": "Agreements above"
+            "actual": "Revenue"
           },
           {
             "name": "entityAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "ENTITY_MISSING",
-            "explanation": "Reporting entity could not be reliably resolved (ENTITY_MISSING)",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Ternwick Northbay Retail LLC"
           },
           {
             "name": "periodAssociation",
@@ -613,13 +546,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting period/date \"2026\" resolved",
+            "explanation": "Reporting period/date \"2026-05-31\" resolved",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
-            "actual": "2026"
+            "actual": "2026-05-31"
           },
           {
             "name": "currencyAssociation",
@@ -629,9 +567,14 @@
             "reasonCode": null,
             "explanation": "Currency \"AED\" is supported by source evidence",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
             "actual": "AED"
           },
@@ -643,9 +586,14 @@
             "reasonCode": null,
             "explanation": "Measurement unit \"Currency\" is valid",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
             "actual": "Currency"
           },
@@ -657,9 +605,14 @@
             "reasonCode": null,
             "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
             "actual": "1"
           },
@@ -671,25 +624,35 @@
             "reasonCode": null,
             "explanation": "Reporting basis \"Actual\" is resolved",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
             "actual": "Actual"
           },
           {
             "name": "reportingScope",
             "mandatory": false,
-            "applicable": false,
-            "outcome": "NOT_APPLICABLE",
+            "applicable": true,
+            "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Optional reporting scope not specified by source",
+            "explanation": "Reporting scope \"Entity\" is supported",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Entity"
           },
           {
             "name": "sourceRelationship",
@@ -697,84 +660,97 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph structural relationship coherently links metric and value",
+            "explanation": "Table structural relationship coherently links metric and value",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 4",
             "expected": null,
-            "actual": "Page 1, Paragraph doc_151_p_8, Sentence 1"
+            "actual": "Page 1, Table T1, Row 2, Col 4"
           }
         ],
-        "reviewReasons": [
-          "ENTITY_MISSING"
-        ]
+        "reviewReasons": []
       },
-      "extractionConfidence": 0.74
+      "extractionConfidence": 0.93
     },
     {
-      "candidateId": "P1-Bdoc_151_p_8-S1-C0",
-      "metric": "Agreements above",
-      "originalMetricLabel": "Agreements above",
-      "originalLabel": "Agreements above",
+      "candidateId": "P1-TT1-R1-C4",
+      "metric": "Revenue",
+      "originalMetricLabel": "Revenue",
+      "originalLabel": "Revenue",
       "canonicalMetric": null,
       "mappingStatus": "NewMetric",
-      "entity": null,
+      "entity": "Ternwick Northbay Retail LLC",
       "entityRole": "ReportingEntity",
       "parentEntity": null,
       "isVerifiedReportingEntity": true,
       "entityType": "Company",
-      "entityMappingStatus": "Unmapped",
-      "periodLabel": "2026",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-05-31",
       "asOfDate": null,
-      "rawValue": "AED 1,000,000",
-      "numericValue": 1000000,
-      "normalizedValue": 1000000,
-      "exactDecimal": "1000000",
+      "rawValue": "2000000",
+      "numericValue": 2000000,
+      "normalizedValue": 2000000,
+      "exactDecimal": "2000000",
       "currency": "AED",
       "unit": "Currency",
       "normalizedUnit": "Currency",
       "scaleMultiplier": 1,
-      "reportingBasis": "Actual",
-      "reportingScope": null,
+      "reportingBasis": "Budget",
+      "reportingScope": "Entity",
       "dimensions": {},
-      "sourceType": "Paragraph",
+      "sourceType": "Table",
       "sourcePage": 1,
-      "sourceBlockId": "doc_151_p_8",
-      "sourceSentenceIndex": 1,
-      "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
-      "sourceLocationText": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+      "sourceTableId": "T1",
+      "sourceRow": 1,
+      "sourceColumn": 4,
+      "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
+      "sourceLocationText": "Page 1, Table T1, Row 2, Col 5",
       "sourceLocationJson": {
-        "sourceType": "Paragraph",
+        "sourceType": "Table",
         "pageNumber": 1,
-        "blockId": "doc_151_p_8",
-        "sentenceIndex": 1
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 1,
+        "columnIndex": 4,
+        "headerPath": [
+          "Budget"
+        ],
+        "dimensions": {}
       },
-      "sourceEvidence": "Agreements above AED 1,000,000 require executive sponsor approval before signature.",
+      "sourceEvidence": "Revenue | 2000000",
       "contextEvidenceIds": [
-        "doc_151_p_8-PERIOD-INHERITED"
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C4"
       ],
       "extractionMethod": "StructuredNLP",
-      "validationStatus": "NeedsReview",
-      "reviewReasons": [
-        "ENTITY_MISSING"
-      ],
+      "validationStatus": "Validated",
+      "reviewReasons": [],
       "validation": {
         "policyVersion": "financial-validation-v1",
-        "status": "NeedsReview",
+        "status": "Validated",
         "checks": {
           "financialRelevance": "PASS",
           "sourceEvidence": "PASS",
           "numericIntegrity": "PASS",
           "numericNormalization": "PASS",
           "metricAssociation": "PASS",
-          "entityAssociation": "UNKNOWN",
+          "entityAssociation": "PASS",
           "periodAssociation": "PASS",
           "currencyAssociation": "PASS",
           "unitAssociation": "PASS",
           "scaleAssociation": "NOT_APPLICABLE",
           "reportingBasis": "PASS",
-          "reportingScope": "NOT_APPLICABLE",
+          "reportingScope": "PASS",
           "sourceRelationship": "PASS"
         },
         "detailedChecks": [
@@ -786,9 +762,14 @@
             "reasonCode": null,
             "explanation": "Candidate represents a genuine financial or operational observation",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
             "actual": "Currency"
           },
@@ -798,13 +779,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph source block and raw token verified",
+            "explanation": "Table cell coordinates and raw content verified",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": "AED 1,000,000"
+            "actual": "2000000"
           },
           {
             "name": "numericIntegrity",
@@ -814,11 +800,16 @@
             "reasonCode": null,
             "explanation": "Source numeric token is independent and structurally intact",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": "AED 1,000,000"
+            "actual": "2000000"
           },
           {
             "name": "numericNormalization",
@@ -828,11 +819,16 @@
             "reasonCode": null,
             "explanation": "Normalized decimal value matches independent exact recalculation",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
-            "expected": "1000000",
-            "actual": "1000000"
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
+            "expected": "2000000",
+            "actual": "2000000"
           },
           {
             "name": "metricAssociation",
@@ -840,27 +836,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Metric \"Agreements above\" is a valid financial or operational label",
+            "explanation": "Metric \"Revenue\" is a valid financial or operational label",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": "Agreements above"
+            "actual": "Revenue"
           },
           {
             "name": "entityAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "ENTITY_MISSING",
-            "explanation": "Reporting entity could not be reliably resolved (ENTITY_MISSING)",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "Ternwick Northbay Retail LLC"
           },
           {
             "name": "periodAssociation",
@@ -868,13 +874,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting period/date \"2026\" resolved",
+            "explanation": "Reporting period/date \"2026-05-31\" resolved",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": "2026"
+            "actual": "2026-05-31"
           },
           {
             "name": "currencyAssociation",
@@ -884,9 +895,14 @@
             "reasonCode": null,
             "explanation": "Currency \"AED\" is supported by source evidence",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
             "actual": "AED"
           },
@@ -898,9 +914,14 @@
             "reasonCode": null,
             "explanation": "Measurement unit \"Currency\" is valid",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
             "actual": "Currency"
           },
@@ -912,9 +933,14 @@
             "reasonCode": null,
             "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
             "actual": "1"
           },
@@ -924,27 +950,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting basis \"Actual\" is resolved",
+            "explanation": "Reporting basis \"Budget\" is resolved",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": "Actual"
+            "actual": "Budget"
           },
           {
             "name": "reportingScope",
             "mandatory": false,
-            "applicable": false,
-            "outcome": "NOT_APPLICABLE",
+            "applicable": true,
+            "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Optional reporting scope not specified by source",
+            "explanation": "Reporting scope \"Entity\" is supported",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "Entity"
           },
           {
             "name": "sourceRelationship",
@@ -952,85 +988,97 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph structural relationship coherently links metric and value",
+            "explanation": "Table structural relationship coherently links metric and value",
             "evidenceIds": [
-              "doc_151_p_8-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_8, Sentence 2",
+            "sourceLocation": "Page 1, Table T1, Row 2, Col 5",
             "expected": null,
-            "actual": "Page 1, Paragraph doc_151_p_8, Sentence 2"
+            "actual": "Page 1, Table T1, Row 2, Col 5"
           }
         ],
-        "reviewReasons": [
-          "ENTITY_MISSING"
-        ]
+        "reviewReasons": []
       },
-      "extractionConfidence": 0.74
+      "extractionConfidence": 0.93
     },
     {
-      "candidateId": "P1-Bdoc_151_p_10-S0-C0",
-      "metric": "Step",
-      "originalMetricLabel": "Step",
-      "originalLabel": "Step",
+      "candidateId": "P1-TT1-R2-C3",
+      "metric": "Revenue",
+      "originalMetricLabel": "Revenue",
+      "originalLabel": "Revenue",
       "canonicalMetric": null,
       "mappingStatus": "NewMetric",
-      "entity": null,
+      "entity": "Ternwick Northbay Retail LLC",
       "entityRole": "ReportingEntity",
       "parentEntity": null,
       "isVerifiedReportingEntity": true,
       "entityType": "Company",
-      "entityMappingStatus": "Unmapped",
-      "periodLabel": "2026",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-06-30",
       "asOfDate": null,
-      "rawValue": "1",
-      "numericValue": 1,
-      "normalizedValue": 1,
-      "exactDecimal": "1",
-      "currency": null,
-      "unit": "Amount",
-      "normalizedUnit": "Amount",
+      "rawValue": "3280000",
+      "numericValue": 3280000,
+      "normalizedValue": 3280000,
+      "exactDecimal": "3280000",
+      "currency": "AED",
+      "unit": "Currency",
+      "normalizedUnit": "Currency",
       "scaleMultiplier": 1,
       "reportingBasis": "Actual",
-      "reportingScope": null,
+      "reportingScope": "Entity",
       "dimensions": {},
-      "sourceType": "Paragraph",
+      "sourceType": "Table",
       "sourcePage": 1,
-      "sourceBlockId": "doc_151_p_10",
-      "sourceSentenceIndex": 0,
-      "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
-      "sourceLocationText": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+      "sourceTableId": "T1",
+      "sourceRow": 2,
+      "sourceColumn": 3,
+      "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
+      "sourceLocationText": "Page 1, Table T1, Row 3, Col 4",
       "sourceLocationJson": {
-        "sourceType": "Paragraph",
+        "sourceType": "Table",
         "pageNumber": 1,
-        "blockId": "doc_151_p_10",
-        "sentenceIndex": 0
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 2,
+        "columnIndex": 3,
+        "headerPath": [
+          "Actual"
+        ],
+        "dimensions": {}
       },
-      "sourceEvidence": "Step 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor.",
+      "sourceEvidence": "Revenue | 3280000",
       "contextEvidenceIds": [
-        "doc_151_p_10-PERIOD-INHERITED"
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C3"
       ],
       "extractionMethod": "StructuredNLP",
-      "validationStatus": "NeedsReview",
-      "reviewReasons": [
-        "ENTITY_MISSING",
-        "CURRENCY_MISSING"
-      ],
+      "validationStatus": "Validated",
+      "reviewReasons": [],
       "validation": {
         "policyVersion": "financial-validation-v1",
-        "status": "NeedsReview",
+        "status": "Validated",
         "checks": {
           "financialRelevance": "PASS",
           "sourceEvidence": "PASS",
           "numericIntegrity": "PASS",
           "numericNormalization": "PASS",
           "metricAssociation": "PASS",
-          "entityAssociation": "UNKNOWN",
+          "entityAssociation": "PASS",
           "periodAssociation": "PASS",
-          "currencyAssociation": "UNKNOWN",
+          "currencyAssociation": "PASS",
           "unitAssociation": "PASS",
           "scaleAssociation": "NOT_APPLICABLE",
           "reportingBasis": "PASS",
-          "reportingScope": "NOT_APPLICABLE",
+          "reportingScope": "PASS",
           "sourceRelationship": "PASS"
         },
         "detailedChecks": [
@@ -1042,11 +1090,16 @@
             "reasonCode": null,
             "explanation": "Candidate represents a genuine financial or operational observation",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "sourceEvidence",
@@ -1054,13 +1107,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph source block and raw token verified",
+            "explanation": "Table cell coordinates and raw content verified",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": "1"
+            "actual": "3280000"
           },
           {
             "name": "numericIntegrity",
@@ -1070,11 +1128,16 @@
             "reasonCode": null,
             "explanation": "Source numeric token is independent and structurally intact",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": "1"
+            "actual": "3280000"
           },
           {
             "name": "numericNormalization",
@@ -1084,11 +1147,16 @@
             "reasonCode": null,
             "explanation": "Normalized decimal value matches independent exact recalculation",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
-            "expected": "1",
-            "actual": "1"
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
+            "expected": "3280000",
+            "actual": "3280000"
           },
           {
             "name": "metricAssociation",
@@ -1096,27 +1164,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Metric \"Step\" is a valid financial or operational label",
+            "explanation": "Metric \"Revenue\" is a valid financial or operational label",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": "Step"
+            "actual": "Revenue"
           },
           {
             "name": "entityAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "ENTITY_MISSING",
-            "explanation": "Reporting entity could not be reliably resolved (ENTITY_MISSING)",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Ternwick Northbay Retail LLC"
           },
           {
             "name": "periodAssociation",
@@ -1124,27 +1202,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting period/date \"2026\" resolved",
+            "explanation": "Reporting period/date \"2026-06-30\" resolved",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": "2026"
+            "actual": "2026-06-30"
           },
           {
             "name": "currencyAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "CURRENCY_MISSING",
-            "explanation": "Currency is missing for monetary observation",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Currency \"AED\" is supported by source evidence",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "AED"
           },
           {
             "name": "unitAssociation",
@@ -1152,13 +1240,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Measurement unit \"Amount\" is valid",
+            "explanation": "Measurement unit \"Currency\" is valid",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "scaleAssociation",
@@ -1168,9 +1261,14 @@
             "reasonCode": null,
             "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
             "actual": "1"
           },
@@ -1182,25 +1280,35 @@
             "reasonCode": null,
             "explanation": "Reporting basis \"Actual\" is resolved",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
             "actual": "Actual"
           },
           {
             "name": "reportingScope",
             "mandatory": false,
-            "applicable": false,
-            "outcome": "NOT_APPLICABLE",
+            "applicable": true,
+            "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Optional reporting scope not specified by source",
+            "explanation": "Reporting scope \"Entity\" is supported",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Entity"
           },
           {
             "name": "sourceRelationship",
@@ -1208,86 +1316,97 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph structural relationship coherently links metric and value",
+            "explanation": "Table structural relationship coherently links metric and value",
             "evidenceIds": [
-              "doc_151_p_10-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_10, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 4",
             "expected": null,
-            "actual": "Page 1, Paragraph doc_151_p_10, Sentence 1"
+            "actual": "Page 1, Table T1, Row 3, Col 4"
           }
         ],
-        "reviewReasons": [
-          "ENTITY_MISSING",
-          "CURRENCY_MISSING"
-        ]
+        "reviewReasons": []
       },
-      "extractionConfidence": 0.52
+      "extractionConfidence": 0.93
     },
     {
-      "candidateId": "P1-Bdoc_151_p_11-S0-C0",
-      "metric": "Step",
-      "originalMetricLabel": "Step",
-      "originalLabel": "Step",
+      "candidateId": "P1-TT1-R2-C4",
+      "metric": "Revenue",
+      "originalMetricLabel": "Revenue",
+      "originalLabel": "Revenue",
       "canonicalMetric": null,
       "mappingStatus": "NewMetric",
-      "entity": null,
+      "entity": "Ternwick Northbay Retail LLC",
       "entityRole": "ReportingEntity",
       "parentEntity": null,
       "isVerifiedReportingEntity": true,
       "entityType": "Company",
-      "entityMappingStatus": "Unmapped",
-      "periodLabel": "2026",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-06-30",
       "asOfDate": null,
-      "rawValue": "2",
-      "numericValue": 2,
-      "normalizedValue": 2,
-      "exactDecimal": "2",
-      "currency": null,
-      "unit": "Amount",
-      "normalizedUnit": "Amount",
+      "rawValue": "3100000",
+      "numericValue": 3100000,
+      "normalizedValue": 3100000,
+      "exactDecimal": "3100000",
+      "currency": "AED",
+      "unit": "Currency",
+      "normalizedUnit": "Currency",
       "scaleMultiplier": 1,
-      "reportingBasis": "Actual",
-      "reportingScope": null,
+      "reportingBasis": "Budget",
+      "reportingScope": "Entity",
       "dimensions": {},
-      "sourceType": "Paragraph",
+      "sourceType": "Table",
       "sourcePage": 1,
-      "sourceBlockId": "doc_151_p_11",
-      "sourceSentenceIndex": 0,
-      "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
-      "sourceLocationText": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+      "sourceTableId": "T1",
+      "sourceRow": 2,
+      "sourceColumn": 4,
+      "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
+      "sourceLocationText": "Page 1, Table T1, Row 3, Col 5",
       "sourceLocationJson": {
-        "sourceType": "Paragraph",
+        "sourceType": "Table",
         "pageNumber": 1,
-        "blockId": "doc_151_p_11",
-        "sentenceIndex": 0
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 2,
+        "columnIndex": 4,
+        "headerPath": [
+          "Budget"
+        ],
+        "dimensions": {}
       },
-      "sourceEvidence": "Step 2: Procurement opens a sourcing record, checks existing preferred-vendor panels, and confirms whether a competitive quote is required.",
+      "sourceEvidence": "Revenue | 3100000",
       "contextEvidenceIds": [
-        "doc_151_p_11-PERIOD-INHERITED"
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C4"
       ],
       "extractionMethod": "StructuredNLP",
-      "validationStatus": "NeedsReview",
-      "reviewReasons": [
-        "ENTITY_MISSING",
-        "CURRENCY_MISSING"
-      ],
+      "validationStatus": "Validated",
+      "reviewReasons": [],
       "validation": {
         "policyVersion": "financial-validation-v1",
-        "status": "NeedsReview",
+        "status": "Validated",
         "checks": {
           "financialRelevance": "PASS",
           "sourceEvidence": "PASS",
           "numericIntegrity": "PASS",
           "numericNormalization": "PASS",
           "metricAssociation": "PASS",
-          "entityAssociation": "UNKNOWN",
+          "entityAssociation": "PASS",
           "periodAssociation": "PASS",
-          "currencyAssociation": "UNKNOWN",
+          "currencyAssociation": "PASS",
           "unitAssociation": "PASS",
           "scaleAssociation": "NOT_APPLICABLE",
           "reportingBasis": "PASS",
-          "reportingScope": "NOT_APPLICABLE",
+          "reportingScope": "PASS",
           "sourceRelationship": "PASS"
         },
         "detailedChecks": [
@@ -1299,11 +1418,16 @@
             "reasonCode": null,
             "explanation": "Candidate represents a genuine financial or operational observation",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "sourceEvidence",
@@ -1311,13 +1435,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph source block and raw token verified",
+            "explanation": "Table cell coordinates and raw content verified",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "2"
+            "actual": "3100000"
           },
           {
             "name": "numericIntegrity",
@@ -1327,11 +1456,16 @@
             "reasonCode": null,
             "explanation": "Source numeric token is independent and structurally intact",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "2"
+            "actual": "3100000"
           },
           {
             "name": "numericNormalization",
@@ -1341,11 +1475,16 @@
             "reasonCode": null,
             "explanation": "Normalized decimal value matches independent exact recalculation",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
-            "expected": "2",
-            "actual": "2"
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
+            "expected": "3100000",
+            "actual": "3100000"
           },
           {
             "name": "metricAssociation",
@@ -1353,27 +1492,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Metric \"Step\" is a valid financial or operational label",
+            "explanation": "Metric \"Revenue\" is a valid financial or operational label",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "Step"
+            "actual": "Revenue"
           },
           {
             "name": "entityAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "ENTITY_MISSING",
-            "explanation": "Reporting entity could not be reliably resolved (ENTITY_MISSING)",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "Ternwick Northbay Retail LLC"
           },
           {
             "name": "periodAssociation",
@@ -1381,27 +1530,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting period/date \"2026\" resolved",
+            "explanation": "Reporting period/date \"2026-06-30\" resolved",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "2026"
+            "actual": "2026-06-30"
           },
           {
             "name": "currencyAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "CURRENCY_MISSING",
-            "explanation": "Currency is missing for monetary observation",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Currency \"AED\" is supported by source evidence",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "AED"
           },
           {
             "name": "unitAssociation",
@@ -1409,13 +1568,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Measurement unit \"Amount\" is valid",
+            "explanation": "Measurement unit \"Currency\" is valid",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "scaleAssociation",
@@ -1425,9 +1589,14 @@
             "reasonCode": null,
             "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
             "actual": "1"
           },
@@ -1437,27 +1606,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting basis \"Actual\" is resolved",
+            "explanation": "Reporting basis \"Budget\" is resolved",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "Actual"
+            "actual": "Budget"
           },
           {
             "name": "reportingScope",
             "mandatory": false,
-            "applicable": false,
-            "outcome": "NOT_APPLICABLE",
+            "applicable": true,
+            "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Optional reporting scope not specified by source",
+            "explanation": "Reporting scope \"Entity\" is supported",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "Entity"
           },
           {
             "name": "sourceRelationship",
@@ -1465,86 +1644,97 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph structural relationship coherently links metric and value",
+            "explanation": "Table structural relationship coherently links metric and value",
             "evidenceIds": [
-              "doc_151_p_11-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_11, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 3, Col 5",
             "expected": null,
-            "actual": "Page 1, Paragraph doc_151_p_11, Sentence 1"
+            "actual": "Page 1, Table T1, Row 3, Col 5"
           }
         ],
-        "reviewReasons": [
-          "ENTITY_MISSING",
-          "CURRENCY_MISSING"
-        ]
+        "reviewReasons": []
       },
-      "extractionConfidence": 0.52
+      "extractionConfidence": 0.93
     },
     {
-      "candidateId": "P1-Bdoc_151_p_12-S0-C0",
-      "metric": "Step",
-      "originalMetricLabel": "Step",
-      "originalLabel": "Step",
+      "candidateId": "P1-TT1-R3-C3",
+      "metric": "Implementation services revenue",
+      "originalMetricLabel": "Implementation services revenue",
+      "originalLabel": "Implementation services revenue",
       "canonicalMetric": null,
       "mappingStatus": "NewMetric",
-      "entity": null,
+      "entity": "Ternwick Northbay Retail LLC",
       "entityRole": "ReportingEntity",
       "parentEntity": null,
       "isVerifiedReportingEntity": true,
       "entityType": "Company",
-      "entityMappingStatus": "Unmapped",
-      "periodLabel": "2026",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-06-30",
       "asOfDate": null,
-      "rawValue": "3",
-      "numericValue": 3,
-      "normalizedValue": 3,
-      "exactDecimal": "3",
-      "currency": null,
-      "unit": "Amount",
-      "normalizedUnit": "Amount",
+      "rawValue": "440000",
+      "numericValue": 440000,
+      "normalizedValue": 440000,
+      "exactDecimal": "440000",
+      "currency": "AED",
+      "unit": "Currency",
+      "normalizedUnit": "Currency",
       "scaleMultiplier": 1,
       "reportingBasis": "Actual",
-      "reportingScope": null,
+      "reportingScope": "Entity",
       "dimensions": {},
-      "sourceType": "Paragraph",
+      "sourceType": "Table",
       "sourcePage": 1,
-      "sourceBlockId": "doc_151_p_12",
-      "sourceSentenceIndex": 0,
-      "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
-      "sourceLocationText": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+      "sourceTableId": "T1",
+      "sourceRow": 3,
+      "sourceColumn": 3,
+      "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
+      "sourceLocationText": "Page 1, Table T1, Row 4, Col 4",
       "sourceLocationJson": {
-        "sourceType": "Paragraph",
+        "sourceType": "Table",
         "pageNumber": 1,
-        "blockId": "doc_151_p_12",
-        "sentenceIndex": 0
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 3,
+        "columnIndex": 3,
+        "headerPath": [
+          "Actual"
+        ],
+        "dimensions": {}
       },
-      "sourceEvidence": "Step 3: Legal issues a redline pack.",
+      "sourceEvidence": "Implementation services revenue | 440000",
       "contextEvidenceIds": [
-        "doc_151_p_12-PERIOD-INHERITED"
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C3"
       ],
       "extractionMethod": "StructuredNLP",
-      "validationStatus": "NeedsReview",
-      "reviewReasons": [
-        "ENTITY_MISSING",
-        "CURRENCY_MISSING"
-      ],
+      "validationStatus": "Validated",
+      "reviewReasons": [],
       "validation": {
         "policyVersion": "financial-validation-v1",
-        "status": "NeedsReview",
+        "status": "Validated",
         "checks": {
           "financialRelevance": "PASS",
           "sourceEvidence": "PASS",
           "numericIntegrity": "PASS",
           "numericNormalization": "PASS",
           "metricAssociation": "PASS",
-          "entityAssociation": "UNKNOWN",
+          "entityAssociation": "PASS",
           "periodAssociation": "PASS",
-          "currencyAssociation": "UNKNOWN",
+          "currencyAssociation": "PASS",
           "unitAssociation": "PASS",
           "scaleAssociation": "NOT_APPLICABLE",
           "reportingBasis": "PASS",
-          "reportingScope": "NOT_APPLICABLE",
+          "reportingScope": "PASS",
           "sourceRelationship": "PASS"
         },
         "detailedChecks": [
@@ -1556,11 +1746,16 @@
             "reasonCode": null,
             "explanation": "Candidate represents a genuine financial or operational observation",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "sourceEvidence",
@@ -1568,13 +1763,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph source block and raw token verified",
+            "explanation": "Table cell coordinates and raw content verified",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": "3"
+            "actual": "440000"
           },
           {
             "name": "numericIntegrity",
@@ -1584,11 +1784,16 @@
             "reasonCode": null,
             "explanation": "Source numeric token is independent and structurally intact",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": "3"
+            "actual": "440000"
           },
           {
             "name": "numericNormalization",
@@ -1598,11 +1803,16 @@
             "reasonCode": null,
             "explanation": "Normalized decimal value matches independent exact recalculation",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
-            "expected": "3",
-            "actual": "3"
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
+            "expected": "440000",
+            "actual": "440000"
           },
           {
             "name": "metricAssociation",
@@ -1610,27 +1820,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Metric \"Step\" is a valid financial or operational label",
+            "explanation": "Metric \"Implementation services revenue\" is a valid financial or operational label",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": "Step"
+            "actual": "Implementation services revenue"
           },
           {
             "name": "entityAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "ENTITY_MISSING",
-            "explanation": "Reporting entity could not be reliably resolved (ENTITY_MISSING)",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Ternwick Northbay Retail LLC"
           },
           {
             "name": "periodAssociation",
@@ -1638,27 +1858,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting period/date \"2026\" resolved",
+            "explanation": "Reporting period/date \"2026-06-30\" resolved",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": "2026"
+            "actual": "2026-06-30"
           },
           {
             "name": "currencyAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "CURRENCY_MISSING",
-            "explanation": "Currency is missing for monetary observation",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Currency \"AED\" is supported by source evidence",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "AED"
           },
           {
             "name": "unitAssociation",
@@ -1666,13 +1896,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Measurement unit \"Amount\" is valid",
+            "explanation": "Measurement unit \"Currency\" is valid",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "scaleAssociation",
@@ -1682,9 +1917,14 @@
             "reasonCode": null,
             "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
             "actual": "1"
           },
@@ -1696,25 +1936,35 @@
             "reasonCode": null,
             "explanation": "Reporting basis \"Actual\" is resolved",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
             "actual": "Actual"
           },
           {
             "name": "reportingScope",
             "mandatory": false,
-            "applicable": false,
-            "outcome": "NOT_APPLICABLE",
+            "applicable": true,
+            "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Optional reporting scope not specified by source",
+            "explanation": "Reporting scope \"Entity\" is supported",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Entity"
           },
           {
             "name": "sourceRelationship",
@@ -1722,86 +1972,97 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph structural relationship coherently links metric and value",
+            "explanation": "Table structural relationship coherently links metric and value",
             "evidenceIds": [
-              "doc_151_p_12-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_12, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 4",
             "expected": null,
-            "actual": "Page 1, Paragraph doc_151_p_12, Sentence 1"
+            "actual": "Page 1, Table T1, Row 4, Col 4"
           }
         ],
-        "reviewReasons": [
-          "ENTITY_MISSING",
-          "CURRENCY_MISSING"
-        ]
+        "reviewReasons": []
       },
-      "extractionConfidence": 0.52
+      "extractionConfidence": 0.93
     },
     {
-      "candidateId": "P1-Bdoc_151_p_13-S0-C0",
-      "metric": "Step",
-      "originalMetricLabel": "Step",
-      "originalLabel": "Step",
+      "candidateId": "P1-TT1-R3-C4",
+      "metric": "Implementation services revenue",
+      "originalMetricLabel": "Implementation services revenue",
+      "originalLabel": "Implementation services revenue",
       "canonicalMetric": null,
       "mappingStatus": "NewMetric",
-      "entity": null,
+      "entity": "Ternwick Northbay Retail LLC",
       "entityRole": "ReportingEntity",
       "parentEntity": null,
       "isVerifiedReportingEntity": true,
       "entityType": "Company",
-      "entityMappingStatus": "Unmapped",
-      "periodLabel": "2026",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-06-30",
       "asOfDate": null,
-      "rawValue": "4",
-      "numericValue": 4,
-      "normalizedValue": 4,
-      "exactDecimal": "4",
-      "currency": null,
-      "unit": "Amount",
-      "normalizedUnit": "Amount",
+      "rawValue": "410000",
+      "numericValue": 410000,
+      "normalizedValue": 410000,
+      "exactDecimal": "410000",
+      "currency": "AED",
+      "unit": "Currency",
+      "normalizedUnit": "Currency",
       "scaleMultiplier": 1,
-      "reportingBasis": "Actual",
-      "reportingScope": null,
+      "reportingBasis": "Budget",
+      "reportingScope": "Entity",
       "dimensions": {},
-      "sourceType": "Paragraph",
+      "sourceType": "Table",
       "sourcePage": 1,
-      "sourceBlockId": "doc_151_p_13",
-      "sourceSentenceIndex": 0,
-      "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
-      "sourceLocationText": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+      "sourceTableId": "T1",
+      "sourceRow": 3,
+      "sourceColumn": 4,
+      "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
+      "sourceLocationText": "Page 1, Table T1, Row 4, Col 5",
       "sourceLocationJson": {
-        "sourceType": "Paragraph",
+        "sourceType": "Table",
         "pageNumber": 1,
-        "blockId": "doc_151_p_13",
-        "sentenceIndex": 0
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 3,
+        "columnIndex": 4,
+        "headerPath": [
+          "Budget"
+        ],
+        "dimensions": {}
       },
-      "sourceEvidence": "Step 4: Finance performs a commercial control check covering payment schedule, advance payments, termination fees, and renewals.",
+      "sourceEvidence": "Implementation services revenue | 410000",
       "contextEvidenceIds": [
-        "doc_151_p_13-PERIOD-INHERITED"
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C4"
       ],
       "extractionMethod": "StructuredNLP",
-      "validationStatus": "NeedsReview",
-      "reviewReasons": [
-        "ENTITY_MISSING",
-        "CURRENCY_MISSING"
-      ],
+      "validationStatus": "Validated",
+      "reviewReasons": [],
       "validation": {
         "policyVersion": "financial-validation-v1",
-        "status": "NeedsReview",
+        "status": "Validated",
         "checks": {
           "financialRelevance": "PASS",
           "sourceEvidence": "PASS",
           "numericIntegrity": "PASS",
           "numericNormalization": "PASS",
           "metricAssociation": "PASS",
-          "entityAssociation": "UNKNOWN",
+          "entityAssociation": "PASS",
           "periodAssociation": "PASS",
-          "currencyAssociation": "UNKNOWN",
+          "currencyAssociation": "PASS",
           "unitAssociation": "PASS",
           "scaleAssociation": "NOT_APPLICABLE",
           "reportingBasis": "PASS",
-          "reportingScope": "NOT_APPLICABLE",
+          "reportingScope": "PASS",
           "sourceRelationship": "PASS"
         },
         "detailedChecks": [
@@ -1813,11 +2074,16 @@
             "reasonCode": null,
             "explanation": "Candidate represents a genuine financial or operational observation",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "sourceEvidence",
@@ -1825,13 +2091,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph source block and raw token verified",
+            "explanation": "Table cell coordinates and raw content verified",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "4"
+            "actual": "410000"
           },
           {
             "name": "numericIntegrity",
@@ -1841,11 +2112,16 @@
             "reasonCode": null,
             "explanation": "Source numeric token is independent and structurally intact",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "4"
+            "actual": "410000"
           },
           {
             "name": "numericNormalization",
@@ -1855,11 +2131,16 @@
             "reasonCode": null,
             "explanation": "Normalized decimal value matches independent exact recalculation",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
-            "expected": "4",
-            "actual": "4"
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
+            "expected": "410000",
+            "actual": "410000"
           },
           {
             "name": "metricAssociation",
@@ -1867,27 +2148,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Metric \"Step\" is a valid financial or operational label",
+            "explanation": "Metric \"Implementation services revenue\" is a valid financial or operational label",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "Step"
+            "actual": "Implementation services revenue"
           },
           {
             "name": "entityAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "ENTITY_MISSING",
-            "explanation": "Reporting entity could not be reliably resolved (ENTITY_MISSING)",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "Ternwick Northbay Retail LLC"
           },
           {
             "name": "periodAssociation",
@@ -1895,27 +2186,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting period/date \"2026\" resolved",
+            "explanation": "Reporting period/date \"2026-06-30\" resolved",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "2026"
+            "actual": "2026-06-30"
           },
           {
             "name": "currencyAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "CURRENCY_MISSING",
-            "explanation": "Currency is missing for monetary observation",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Currency \"AED\" is supported by source evidence",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "AED"
           },
           {
             "name": "unitAssociation",
@@ -1923,13 +2224,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Measurement unit \"Amount\" is valid",
+            "explanation": "Measurement unit \"Currency\" is valid",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "scaleAssociation",
@@ -1939,9 +2245,14 @@
             "reasonCode": null,
             "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
             "actual": "1"
           },
@@ -1951,27 +2262,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting basis \"Actual\" is resolved",
+            "explanation": "Reporting basis \"Budget\" is resolved",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "Actual"
+            "actual": "Budget"
           },
           {
             "name": "reportingScope",
             "mandatory": false,
-            "applicable": false,
-            "outcome": "NOT_APPLICABLE",
+            "applicable": true,
+            "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Optional reporting scope not specified by source",
+            "explanation": "Reporting scope \"Entity\" is supported",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": null
+            "actual": "Entity"
           },
           {
             "name": "sourceRelationship",
@@ -1979,86 +2300,97 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph structural relationship coherently links metric and value",
+            "explanation": "Table structural relationship coherently links metric and value",
             "evidenceIds": [
-              "doc_151_p_13-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_13, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 4, Col 5",
             "expected": null,
-            "actual": "Page 1, Paragraph doc_151_p_13, Sentence 1"
+            "actual": "Page 1, Table T1, Row 4, Col 5"
           }
         ],
-        "reviewReasons": [
-          "ENTITY_MISSING",
-          "CURRENCY_MISSING"
-        ]
+        "reviewReasons": []
       },
-      "extractionConfidence": 0.52
+      "extractionConfidence": 0.93
     },
     {
-      "candidateId": "P1-Bdoc_151_p_14-S0-C0",
-      "metric": "Step",
-      "originalMetricLabel": "Step",
-      "originalLabel": "Step",
+      "candidateId": "P1-TT1-R4-C3",
+      "metric": "Cash and cash equivalents",
+      "originalMetricLabel": "Cash and cash equivalents",
+      "originalLabel": "Cash and cash equivalents",
       "canonicalMetric": null,
       "mappingStatus": "NewMetric",
-      "entity": null,
+      "entity": "Ternwick Northbay Retail LLC",
       "entityRole": "ReportingEntity",
       "parentEntity": null,
       "isVerifiedReportingEntity": true,
       "entityType": "Company",
-      "entityMappingStatus": "Unmapped",
-      "periodLabel": "2026",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-06-30",
       "asOfDate": null,
-      "rawValue": "5",
-      "numericValue": 5,
-      "normalizedValue": 5,
-      "exactDecimal": "5",
-      "currency": null,
-      "unit": "Amount",
-      "normalizedUnit": "Amount",
+      "rawValue": "46203",
+      "numericValue": 46203,
+      "normalizedValue": 46203,
+      "exactDecimal": "46203",
+      "currency": "AED",
+      "unit": "Currency",
+      "normalizedUnit": "Currency",
       "scaleMultiplier": 1,
       "reportingBasis": "Actual",
-      "reportingScope": null,
+      "reportingScope": "Entity",
       "dimensions": {},
-      "sourceType": "Paragraph",
+      "sourceType": "Table",
       "sourcePage": 1,
-      "sourceBlockId": "doc_151_p_14",
-      "sourceSentenceIndex": 0,
-      "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
-      "sourceLocationText": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+      "sourceTableId": "T1",
+      "sourceRow": 4,
+      "sourceColumn": 3,
+      "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
+      "sourceLocationText": "Page 1, Table T1, Row 5, Col 4",
       "sourceLocationJson": {
-        "sourceType": "Paragraph",
+        "sourceType": "Table",
         "pageNumber": 1,
-        "blockId": "doc_151_p_14",
-        "sentenceIndex": 0
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 4,
+        "columnIndex": 3,
+        "headerPath": [
+          "Actual"
+        ],
+        "dimensions": {}
       },
-      "sourceEvidence": "Step 5: Final approval is recorded in the contract register with the signed PDF, effective date, renewal reminder, and owner.",
+      "sourceEvidence": "Cash and cash equivalents | 46203",
       "contextEvidenceIds": [
-        "doc_151_p_14-PERIOD-INHERITED"
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C3"
       ],
       "extractionMethod": "StructuredNLP",
-      "validationStatus": "NeedsReview",
-      "reviewReasons": [
-        "ENTITY_MISSING",
-        "CURRENCY_MISSING"
-      ],
+      "validationStatus": "Validated",
+      "reviewReasons": [],
       "validation": {
         "policyVersion": "financial-validation-v1",
-        "status": "NeedsReview",
+        "status": "Validated",
         "checks": {
           "financialRelevance": "PASS",
           "sourceEvidence": "PASS",
           "numericIntegrity": "PASS",
           "numericNormalization": "PASS",
           "metricAssociation": "PASS",
-          "entityAssociation": "UNKNOWN",
+          "entityAssociation": "PASS",
           "periodAssociation": "PASS",
-          "currencyAssociation": "UNKNOWN",
+          "currencyAssociation": "PASS",
           "unitAssociation": "PASS",
           "scaleAssociation": "NOT_APPLICABLE",
           "reportingBasis": "PASS",
-          "reportingScope": "NOT_APPLICABLE",
+          "reportingScope": "PASS",
           "sourceRelationship": "PASS"
         },
         "detailedChecks": [
@@ -2070,11 +2402,16 @@
             "reasonCode": null,
             "explanation": "Candidate represents a genuine financial or operational observation",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "sourceEvidence",
@@ -2082,13 +2419,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph source block and raw token verified",
+            "explanation": "Table cell coordinates and raw content verified",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": "5"
+            "actual": "46203"
           },
           {
             "name": "numericIntegrity",
@@ -2098,11 +2440,16 @@
             "reasonCode": null,
             "explanation": "Source numeric token is independent and structurally intact",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": "5"
+            "actual": "46203"
           },
           {
             "name": "numericNormalization",
@@ -2112,11 +2459,16 @@
             "reasonCode": null,
             "explanation": "Normalized decimal value matches independent exact recalculation",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
-            "expected": "5",
-            "actual": "5"
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
+            "expected": "46203",
+            "actual": "46203"
           },
           {
             "name": "metricAssociation",
@@ -2124,27 +2476,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Metric \"Step\" is a valid financial or operational label",
+            "explanation": "Metric \"Cash and cash equivalents\" is a valid financial or operational label",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": "Step"
+            "actual": "Cash and cash equivalents"
           },
           {
             "name": "entityAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "ENTITY_MISSING",
-            "explanation": "Reporting entity could not be reliably resolved (ENTITY_MISSING)",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Ternwick Northbay Retail LLC"
           },
           {
             "name": "periodAssociation",
@@ -2152,27 +2514,37 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Reporting period/date \"2026\" resolved",
+            "explanation": "Reporting period/date \"2026-06-30\" resolved",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": "2026"
+            "actual": "2026-06-30"
           },
           {
             "name": "currencyAssociation",
             "mandatory": true,
             "applicable": true,
-            "outcome": "UNKNOWN",
-            "reasonCode": "CURRENCY_MISSING",
-            "explanation": "Currency is missing for monetary observation",
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Currency \"AED\" is supported by source evidence",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "AED"
           },
           {
             "name": "unitAssociation",
@@ -2180,13 +2552,18 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Measurement unit \"Amount\" is valid",
+            "explanation": "Measurement unit \"Currency\" is valid",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": "Amount"
+            "actual": "Currency"
           },
           {
             "name": "scaleAssociation",
@@ -2196,9 +2573,14 @@
             "reasonCode": null,
             "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
             "actual": "1"
           },
@@ -2210,25 +2592,35 @@
             "reasonCode": null,
             "explanation": "Reporting basis \"Actual\" is resolved",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
             "actual": "Actual"
           },
           {
             "name": "reportingScope",
             "mandatory": false,
-            "applicable": false,
-            "outcome": "NOT_APPLICABLE",
+            "applicable": true,
+            "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Optional reporting scope not specified by source",
+            "explanation": "Reporting scope \"Entity\" is supported",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": null
+            "actual": "Entity"
           },
           {
             "name": "sourceRelationship",
@@ -2236,68 +2628,376 @@
             "applicable": true,
             "outcome": "PASS",
             "reasonCode": null,
-            "explanation": "Paragraph structural relationship coherently links metric and value",
+            "explanation": "Table structural relationship coherently links metric and value",
             "evidenceIds": [
-              "doc_151_p_14-PERIOD-INHERITED"
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C3"
             ],
-            "sourceLocation": "Page 1, Paragraph doc_151_p_14, Sentence 1",
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 4",
             "expected": null,
-            "actual": "Page 1, Paragraph doc_151_p_14, Sentence 1"
+            "actual": "Page 1, Table T1, Row 5, Col 4"
           }
         ],
-        "reviewReasons": [
-          "ENTITY_MISSING",
-          "CURRENCY_MISSING"
-        ]
+        "reviewReasons": []
       },
-      "extractionConfidence": 0.52
+      "extractionConfidence": 0.93
+    },
+    {
+      "candidateId": "P1-TT1-R4-C4",
+      "metric": "Cash and cash equivalents",
+      "originalMetricLabel": "Cash and cash equivalents",
+      "originalLabel": "Cash and cash equivalents",
+      "canonicalMetric": null,
+      "mappingStatus": "NewMetric",
+      "entity": "Ternwick Northbay Retail LLC",
+      "entityRole": "ReportingEntity",
+      "parentEntity": null,
+      "isVerifiedReportingEntity": true,
+      "entityType": "Company",
+      "entityMappingStatus": "NewEntity",
+      "periodLabel": "2026-06-30",
+      "asOfDate": null,
+      "rawValue": "48000",
+      "numericValue": 48000,
+      "normalizedValue": 48000,
+      "exactDecimal": "48000",
+      "currency": "AED",
+      "unit": "Currency",
+      "normalizedUnit": "Currency",
+      "scaleMultiplier": 1,
+      "reportingBasis": "Budget",
+      "reportingScope": "Entity",
+      "dimensions": {},
+      "sourceType": "Table",
+      "sourcePage": 1,
+      "sourceTableId": "T1",
+      "sourceRow": 4,
+      "sourceColumn": 4,
+      "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+      "sourceLocationText": "Page 1, Table T1, Row 5, Col 5",
+      "sourceLocationJson": {
+        "sourceType": "Table",
+        "pageNumber": 1,
+        "sheetName": null,
+        "tableId": "T1",
+        "rowIndex": 4,
+        "columnIndex": 4,
+        "headerPath": [
+          "Budget"
+        ],
+        "dimensions": {}
+      },
+      "sourceEvidence": "Cash and cash equivalents | 48000",
+      "contextEvidenceIds": [
+        "DOC-CURRENCY",
+        "DOC-PERIOD",
+        "DOC-BASIS",
+        "DOC-SCOPE",
+        "DOC-ENTITY",
+        "T1-HEADER-C4"
+      ],
+      "extractionMethod": "StructuredNLP",
+      "validationStatus": "Validated",
+      "reviewReasons": [],
+      "validation": {
+        "policyVersion": "financial-validation-v1",
+        "status": "Validated",
+        "checks": {
+          "financialRelevance": "PASS",
+          "sourceEvidence": "PASS",
+          "numericIntegrity": "PASS",
+          "numericNormalization": "PASS",
+          "metricAssociation": "PASS",
+          "entityAssociation": "PASS",
+          "periodAssociation": "PASS",
+          "currencyAssociation": "PASS",
+          "unitAssociation": "PASS",
+          "scaleAssociation": "NOT_APPLICABLE",
+          "reportingBasis": "PASS",
+          "reportingScope": "PASS",
+          "sourceRelationship": "PASS"
+        },
+        "detailedChecks": [
+          {
+            "name": "financialRelevance",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Candidate represents a genuine financial or operational observation",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "Currency"
+          },
+          {
+            "name": "sourceEvidence",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Table cell coordinates and raw content verified",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "48000"
+          },
+          {
+            "name": "numericIntegrity",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Source numeric token is independent and structurally intact",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "48000"
+          },
+          {
+            "name": "numericNormalization",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Normalized decimal value matches independent exact recalculation",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": "48000",
+            "actual": "48000"
+          },
+          {
+            "name": "metricAssociation",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Metric \"Cash and cash equivalents\" is a valid financial or operational label",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "Cash and cash equivalents"
+          },
+          {
+            "name": "entityAssociation",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Entity \"Ternwick Northbay Retail LLC\" is supported by document or local context",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "Ternwick Northbay Retail LLC"
+          },
+          {
+            "name": "periodAssociation",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Reporting period/date \"2026-06-30\" resolved",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "2026-06-30"
+          },
+          {
+            "name": "currencyAssociation",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Currency \"AED\" is supported by source evidence",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "AED"
+          },
+          {
+            "name": "unitAssociation",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Measurement unit \"Currency\" is valid",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "Currency"
+          },
+          {
+            "name": "scaleAssociation",
+            "mandatory": true,
+            "applicable": false,
+            "outcome": "NOT_APPLICABLE",
+            "reasonCode": null,
+            "explanation": "Unscaled actual unit (scaleMultiplier = 1)",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "1"
+          },
+          {
+            "name": "reportingBasis",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Reporting basis \"Budget\" is resolved",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "Budget"
+          },
+          {
+            "name": "reportingScope",
+            "mandatory": false,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Reporting scope \"Entity\" is supported",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "Entity"
+          },
+          {
+            "name": "sourceRelationship",
+            "mandatory": true,
+            "applicable": true,
+            "outcome": "PASS",
+            "reasonCode": null,
+            "explanation": "Table structural relationship coherently links metric and value",
+            "evidenceIds": [
+              "DOC-CURRENCY",
+              "DOC-PERIOD",
+              "DOC-BASIS",
+              "DOC-SCOPE",
+              "DOC-ENTITY",
+              "T1-HEADER-C4"
+            ],
+            "sourceLocation": "Page 1, Table T1, Row 5, Col 5",
+            "expected": null,
+            "actual": "Page 1, Table T1, Row 5, Col 5"
+          }
+        ],
+        "reviewReasons": []
+      },
+      "extractionConfidence": 0.93
     }
   ],
   "conflicts": [],
   "chunks": [
     {
-      "title": "SOP_Vendor_Agreement_Approval_Process_v3.pdf - Section 1 (Part 1)",
-      "content": "<!-- Page 1 -->\n\nStandard Operating Procedure: Vendor Agreement Approval\nDocument ID: SOP-PROC-017 | Audience: Department Managers, Procurement, Finance Controllers | Effective: 1 March 2026\n1. Purpose\nThis standard operating procedure defines how department managers request, review, negotiate, and approve vendor agreements before any commercial commitment is made. The objective is to ensure legal, financial, and operational controls are applied consistently across all business units.\nThe procedure applies to master service agreements, statements of work, software subscriptions, professional services engagements, and amendments that change price, term, liability, or data-processing obligations.\n2. Scope and roles",
-      "heading": "Section 1",
-      "pageNumber": 1,
-      "sectionTitle": "Section 1",
-      "id": "doc_151_chunk_0",
+      "title": "Northbay_Financials.xlsx - Sheet: Financial Facts",
+      "content": "## Sheet: Financial Facts\n\n| Entity | Metric | Period | Actual | Budget | Currency |\n| --- | --- | --- | --- | --- | --- |\n| Ternwick Northbay Retail LLC | Revenue | 2026-05-31 | 2150000 | 2000000 | AED |\n| Ternwick Northbay Retail LLC | Revenue | 2026-06-30 | 3280000 | 3100000 | AED |\n| Ternwick Northbay Retail LLC | Implementation services revenue | 2026-06-30 | 440000 | 410000 | AED |\n| Ternwick Northbay Retail LLC | Cash and cash equivalents | 2026-06-30 | 46203 | 48000 | AED |",
+      "heading": "Sheet: Financial Facts",
+      "pageNumber": null,
+      "sectionTitle": "Sheet: Financial Facts",
+      "id": "doc_163_chunk_0",
       "chunkIndex": 0,
-      "documentId": "151",
-      "source": "SOP_Vendor_Agreement_Approval_Process_v3.pdf"
+      "documentId": "163",
+      "source": "Northbay_Financials.xlsx"
     },
     {
-      "title": "SOP_Vendor_Agreement_Approval_Process_v3.pdf - Section 1 (Part 2)",
-      "content": "service agreements, statements of work, software subscriptions, professional services engagements, and amendments that change price, term, liability, or data-processing obligations.\n2. Scope and roles\nRequesting managers own the business case and confirm budget availability. Procurement owns vendor due diligence and commercial negotiation. Legal reviews liability, indemnity, termination, and data-protection clauses. Finance validates payment terms, currency exposure, and capitalization versus expense treatment.\nAgreements above AED 250,000 annual value, or any agreement with unlimited liability or cross-border data transfer, require director-level countersignature. Agreements above AED 1,000,000 require executive sponsor approval before signature.\n3. Process steps\nStep 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor. Incomplete intakes are returned within two business days.",
-      "heading": "Section 1",
+      "title": "Northbay_Financials.xlsx - Table 1 (Page 1)",
+      "content": "| Entity | Metric | Period | Actual | Budget | Currency |\n| --- | --- | --- | --- | --- | --- |\n| Ternwick Northbay Retail LLC | Revenue | 2026-05-31 | 2150000 | 2000000 | AED |\n| Ternwick Northbay Retail LLC | Revenue | 2026-06-30 | 3280000 | 3100000 | AED |\n| Ternwick Northbay Retail LLC | Implementation services revenue | 2026-06-30 | 440000 | 410000 | AED |\n| Ternwick Northbay Retail LLC | Cash and cash equivalents | 2026-06-30 | 46203 | 48000 | AED |",
+      "heading": "Table 1",
       "pageNumber": 1,
-      "sectionTitle": "Section 1",
-      "id": "doc_151_chunk_1",
+      "sectionTitle": "Table 1",
+      "id": "doc_163_chunk_1",
       "chunkIndex": 1,
-      "documentId": "151",
-      "source": "SOP_Vendor_Agreement_Approval_Process_v3.pdf"
-    },
-    {
-      "title": "SOP_Vendor_Agreement_Approval_Process_v3.pdf - Section 1 (Part 3)",
-      "content": "Process steps\nStep 1: The requesting manager submits the Vendor Agreement Intake Form with scope, term, estimated spend, and preferred vendor. Incomplete intakes are returned within two business days.\nStep 2: Procurement opens a sourcing record, checks existing preferred-vendor panels, and confirms whether a competitive quote is required. Single-source justifications must be documented and approved by the procurement lead.\nStep 3: Legal issues a redline pack. Managers must not accept verbal concessions. All commercial changes are captured in the negotiation log attached to the agreement workspace.\nStep 4: Finance performs a commercial control check covering payment schedule, advance payments, termination fees, and renewals. Auto-renewal clauses longer than twelve months require explicit manager acknowledgement.",
-      "heading": "Section 1",
-      "pageNumber": 1,
-      "sectionTitle": "Section 1",
-      "id": "doc_151_chunk_2",
-      "chunkIndex": 2,
-      "documentId": "151",
-      "source": "SOP_Vendor_Agreement_Approval_Process_v3.pdf"
-    },
-    {
-      "title": "SOP_Vendor_Agreement_Approval_Process_v3.pdf - Section 1 (Part 4)",
-      "content": "erforms a commercial control check covering payment schedule, advance payments, termination fees, and renewals. Auto-renewal clauses longer than twelve months require explicit manager acknowledgement.\nStep 5: Final approval is recorded in the contract register with the signed PDF, effective date, renewal reminder, and owner. No purchase order is raised until the register entry is complete.\n4. Escalation and exceptions\nIf Legal and the vendor cannot close liability language within ten business days, the matter is escalated to the General Counsel with a one-page risk summary prepared by the requesting manager.\nEmergency purchases may proceed under a temporary letter of intent for a maximum of thirty days, provided Finance and Legal are notified the same day and a definitive agreement is routed immediately afterward.",
-      "heading": "Section 1",
-      "pageNumber": 1,
-      "sectionTitle": "Section 1",
-      "id": "doc_151_chunk_3",
-      "chunkIndex": 3,
-      "documentId": "151",
-      "source": "SOP_Vendor_Agreement_Approval_Process_v3.pdf"
+      "documentId": "163",
+      "source": "Northbay_Financials.xlsx"
     }
   ]
 }
