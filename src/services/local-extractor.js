@@ -216,7 +216,6 @@ async function extractFromPdf(pdfBuffer) {
 function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
     try {
         const workbook = xlsx.read(excelBuffer, { type: 'buffer', cellNF: true });
-        const date1904 = workbook.Workbook?.WBProps?.date1904 === true;
         const pages = [];
         const tables = [];
         const paragraphs = [];
@@ -236,6 +235,14 @@ function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
             }));
 
             if (jsonData.length === 0) return;
+            const range = xlsx.utils.decode_range(worksheet['!ref']);
+            jsonData.forEach((row, r) => row.forEach((value, c) => {
+                const cell = worksheet[xlsx.utils.encode_cell({ r: range.s.r + r, c: range.s.c + c })];
+                if (cell?.t === 'n' && cell.z && xlsx.SSF.is_date(cell.z)) {
+                    const date = xlsx.SSF.parse_date_code(value, { date1904: workbook.Workbook?.WBProps?.date1904 });
+                    if (date) row[c] = [date.y, String(date.m).padStart(2, '0'), String(date.d).padStart(2, '0')].join('-');
+                }
+            }));
 
             const colCount = Math.max(...jsonData.map(row => row.length), 1);
             const cells = [];
@@ -264,7 +271,7 @@ function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
             markdownLines.push(`\n## Sheet: ${sheetName}\n\n${tableMarkdown}\n`);
             pages.push({ pageNumber, text: tableMarkdown });
             paragraphs.push({
-                content: `Sheet ${sheetName} data table with ${dataRows.length} records.`,
+                content: `Sheet ${sheetName}`,
                 boundingRegions: [{ pageNumber }]
             });
         });

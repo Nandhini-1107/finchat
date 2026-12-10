@@ -72,20 +72,11 @@ function classifyEntityRole(entityName, contextText = '') {
     return { role: 'ReportingEntity', isReportingEntity: true };
 }
 
-function normalizeCalendarDate(raw) {
-    if (!raw) return null;
-    const text = String(raw).trim();
-    const isIso = /^\d{4}-\d{2}-\d{2}$/.test(text);
-    const longDate = text.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+\d{4}$/);
-    if (!isIso && (!longDate || !MONTH_FULL_RE.test(longDate[2]))) return null;
-    const timestamp = Date.parse(text + (isIso ? 'T00:00:00Z' : ' UTC'));
-    if (!Number.isFinite(timestamp)) return null;
-    const date = new Date(timestamp);
-    const iso = date.toISOString().slice(0, 10);
-    return (isIso ? iso === text : date.getUTCDate() === Number(longDate[1])) ? iso : null;
-}
+const { normalizeNumericDate } = require('../../../utils/reporting-date');
 
 function normalizePeriodLabel(raw) {
+    const date = normalizeNumericDate(raw);
+    if (date) return date;
     if (!raw) return null;
     const s = String(raw).trim();
     const date = normalizeCalendarDate(s);
@@ -178,6 +169,8 @@ function resolveHierarchicalPeriod(segmentsOrText) {
 }
 
 function combinePeriodWithContext(localPeriod, contextPeriod) {
+    const date = normalizeNumericDate(localPeriod);
+    if (date) return date;
     if (!localPeriod) return contextPeriod || null;
     if (!contextPeriod) return localPeriod;
     const date = normalizeCalendarDate(localPeriod);

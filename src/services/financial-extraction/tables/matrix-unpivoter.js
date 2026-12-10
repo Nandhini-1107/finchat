@@ -1,7 +1,6 @@
 'use strict';
 
-const { analyzeTableColumns } = require('./role-classifier');
-const { detectTableOrientation } = require('./orientation-detector');
+const { planTableExtraction } = require('./orientation-detector');
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
 const { normalizePeriodLabel, combinePeriodWithContext, normalizeBasisLabel, normalizeCalendarDate } = require('../context/context-graph');
 
@@ -21,8 +20,7 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
         if (grid.length < 2) continue;
 
         const tblCtx = (contextGraph && contextGraph.tables.get(table.tableId)) || contextGraph?.document || {};
-        const { dataStartRow, columnRoles } = analyzeTableColumns(table);
-        const plan = detectTableOrientation(columnRoles, tblCtx);
+        const { dataStartRow, plan } = planTableExtraction(table, tblCtx);
 
         let activeGroupLabel = null; // For Format F nested row hierarchies (e.g. "UAE Division")
 

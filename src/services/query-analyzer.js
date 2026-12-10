@@ -7,6 +7,7 @@
  */
 
 const { normalizeArabicText, isArabicText } = require('./arabic-normalizer');
+const { NUMERIC_DATE_PATTERN, normalizeNumericDate } = require('../utils/reporting-date');
 
 
 
@@ -23,6 +24,13 @@ const OPERATION_PATTERNS = {
 const ALL_ENTITIES_PHRASE_RE = /\b(?:all\s+(?:entities|companies|subsidiaries|divisions)|consolidated|group[- ]wide|combined|overall|total\s+across)\b|(?:جميع\s+الشركات|المجمعة|الإجمالي\s+العام)/i;
 
 const MONTH_PATTERN = '(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)';
+const MONTH_NAME_RE = new RegExp(`^${MONTH_PATTERN}$`, 'i');
+const ENTITY_SHORT_NAME_STOP_WORDS = new Set([
+    'what', 'which', 'show', 'give', 'find', 'from', 'with', 'were', 'have', 'tell', 'than',
+    'that', 'this', 'compare', 'between', 'across', 'actual', 'budget', 'forecast', 'target',
+    'company', 'entity', 'group', 'holdings', 'limited', 'corporation', 'financial', 'reporting',
+    'total', 'overall', 'latest', 'quarter', 'year', 'month', ...GENERIC_AMBIGUOUS_METRIC_HEADS
+]);
 
 function escapeRegex(str) {
     return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -40,6 +48,8 @@ function normalizeForMatch(text) {
 function normalizePeriodToken(token) {
     const raw = normalizeArabicText(String(token || '')).trim();
     if (!raw) return '';
+    const date = normalizeNumericDate(raw);
+    if (date) return date;
 
     const fyQ = raw.match(/^(?:FY\s*)?(20\d{2}|19\d{2})\s*[-/]?\s*(Q[1-4])$/i);
     if (fyQ) return `FY ${fyQ[1]} ${fyQ[2].toUpperCase()}`;
@@ -94,8 +104,8 @@ function extractPeriodsFromQuestion(question) {
     };
 
     const patterns = [
-        // ISO date: 2025-12-31
-        /\b(?:20\d{2}|19\d{2})-\d{2}-\d{2}\b/g,
+        // Fully specified ISO and month-first dates take precedence over bare years.
+        new RegExp(NUMERIC_DATE_PATTERN.source, 'g'),
         // Compound FY + Quarter / Half: FY 2025 Q1, FY2025-Q2, 2025 Q1
         /\b(?:FY\s*)?(?:20\d{2}|19\d{2})\s*[-/]?\s*(?:Q[1-4]|H[12])\b/gi,
         // Quarter / Half + FY / Year: Q1 2026, Q2 FY 2025, Q1 of 2026
@@ -234,6 +244,22 @@ function matchTermsAgainstEntries(normQuestion, entries) {
         rawTerms: Array.from(new Set(matchedRawTerms)),
         spans: matchedSpans
     };
+}
+
+function findShortEntityMatch(question, entities, metricSpans) {
+    for (const token of question.matchAll(/[\p{L}][\p{L}\p{N}]+/gu)) {
+        const [term] = token;
+        const start = token.index;
+        const end = start + term.length;
+        if (term.length < 4 || ENTITY_SHORT_NAME_STOP_WORDS.has(term) ||
+            (MONTH_NAME_RE.test(term) && /^\s+\d{4}\b/.test(question.slice(end))) ||
+            metricSpans.some(span => start < span.end && end > span.start)) continue;
+        const matches = [...new Set(entities.filter(entity =>
+            normalizeForMatch(entity).match(/[\p{L}\p{N}]+/gu)?.includes(term)
+        ))];
+        if (matches.length) return { term, start, end, matches };
+    }
+    return null;
 }
 
 /**
@@ -404,12 +430,33 @@ function analyzeQuery(question, {
 
     const entityMatches = matchTermsAgainstEntries(normQ, entityEntries);
     const metricMatches = matchTermsAgainstEntries(normQ, metricEntries);
+    const shortEntity = entityMatches.canonicals.length === 0 && !ALL_ENTITIES_PHRASE_RE.test(normQ)
+        ? findShortEntityMatch(normQ, cat.entities || [], metricMatches.spans)
+        : null;
+    if (shortEntity?.matches.length === 1) {
+        const [canonical] = shortEntity.matches;
+        entityMatches.canonicals.push(canonical);
+        entityMatches.spans.push({ ...shortEntity, canonical });
+    }
     const { periods, partialPeriods, isRelative } = extractPeriodsFromQuestion(rawQ);
     const bases = extractReportingBasesFromQuestion(rawQ);
 
+    const namedDay = rawQ.match(new RegExp(`\\b(${MONTH_PATTERN})\\s+([12]?\\d|3[01])(?:st|nd|rd|th)?\\b`, 'i'));
+    let matchingDays = [];
+    if (namedDay && periods.length === 0) {
+        const month = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(namedDay[1].slice(0, 3).toLowerCase()) + 1;
+        const suffix = `-${String(month).padStart(2, '0')}-${namedDay[2].padStart(2, '0')}`;
+        const rows = (cat.factsSummary || []).filter(row =>
+            (!entityMatches.canonicals.length || entityMatches.canonicals.includes(row.Entity)) &&
+            (!metricMatches.canonicals.length || metricMatches.canonicals.includes(row.Metric)) &&
+            (!bases.length || !row.ReportingBasis || bases.some(b => b.toLowerCase() === row.ReportingBasis.toLowerCase())));
+        matchingDays = [...new Set(rows.map(row => normalizeNumericDate(row.PeriodLabel)).filter(date => date?.endsWith(suffix)))];
+        if (matchingDays.length === 1) periods.push(matchingDays[0]);
+    }
+
     // Combine periods with LLM-extracted periods only if regex missed any valid ones
     const allPeriods = [...periods];
-    if (llmIntent && Array.isArray(llmIntent.periods)) {
+    if (!namedDay && llmIntent && Array.isArray(llmIntent.periods)) {
         for (const lp of llmIntent.periods) {
             const np = normalizePeriodToken(lp);
             if (np && !allPeriods.some(p => p.toLowerCase() === np.toLowerCase())) {
@@ -442,7 +489,7 @@ function analyzeQuery(question, {
     const sqlEntities = Array.from(new Set([
         ...entityMatches.canonicals,
         ...entityMatches.rawTerms,
-        ...((llmIntent && Array.isArray(llmIntent.entities)) ? llmIntent.entities : [])
+        ...(!shortEntity && Array.isArray(llmIntent?.entities) ? llmIntent.entities : [])
     ].map(e => String(e).trim()).filter(Boolean)));
 
     // Check qualitative/quantitative routing
@@ -470,7 +517,12 @@ function analyzeQuery(question, {
     const hasCatalogFacts = Array.isArray(cat.factsSummary) && cat.factsSummary.length > 0;
     const explicitAmbiguousRe = /(clarify|unclear|ambiguous|which company|what period|غير واضح|توضيح|أي شركة|أي فترة)/i;
 
-    if (explicitAmbiguousRe.test(rawQ)) {
+    if (namedDay && !periods.length && (route === 'DIRECT_SQL' || route === 'MIXED')) {
+        needsClarification = true;
+        candidateOptions.periods = matchingDays;
+        clarificationReason = `A year is needed to resolve "${namedDay[0]}".`;
+        clarificationQuestion = `Which year do you mean for ${namedDay[0]}?${matchingDays.length ? ' Choose ' + matchingDays.join(' or ') + '.' : ' Please specify the full date.'}`;
+    } else if (explicitAmbiguousRe.test(rawQ)) {
         needsClarification = true;
         clarificationReason = 'Explicit ambiguity request';
     } else if ((route === 'DIRECT_SQL' || route === 'MIXED') && hasCatalogFacts) {
@@ -494,23 +546,22 @@ function analyzeQuery(question, {
             }
         }
 
-        // 2. Partial entity name matching multiple entities (e.g., "Contoso" -> Contoso Retail LLC, Contoso Logistics LLC)
-        if (!needsClarification && entityMatches.canonicals.length === 0 &&
-            operation !== 'TOTAL' && operation !== 'CROSS_ENTITY_COMPARISON' &&
-            !ALL_ENTITIES_PHRASE_RE.test(normQ)) {
-            const qTokens = normQ.split(/[\s,?;:()"]+/).filter(t => t.length >= 4);
-            for (const tok of qTokens) {
-                const matchingEnts = cat.entities.filter(e => normalizeForMatch(e).includes(tok));
-                if (matchingEnts.length >= 2) {
-                    needsClarification = true;
-                    candidateOptions.entities = matchingEnts;
-                    clarificationReason = `Partial entity name "${tok}" matches multiple stored entities.`;
-                    clarificationQuestion = isArabic
-                        ? `يشير "${tok}" إلى عدة كيانات (${matchingEnts.join('، ')}). يرجى تحديد اسم الكيان بدقة.`
-                        : `"${tok}" matches multiple entities (${matchingEnts.join(', ')}). Please clarify which entity you are asking about.`;
-                    break;
-                }
-            }
+        if (!needsClarification && !documentId && !entityMatches.canonicals.length && /\b(?:its|their)\b/i.test(rawQ)) {
+            needsClarification = true;
+            candidateOptions.entities = cat.entities;
+            clarificationReason = 'The question refers to an entity without a resolved name.';
+            clarificationQuestion = 'Which entity do you mean?';
+        }
+
+        // A shared short name needs a choice even when the requested metric is a total.
+        if (!needsClarification && shortEntity?.matches.length > 1) {
+            const { term, matches } = shortEntity;
+            needsClarification = true;
+            candidateOptions.entities = matches;
+            clarificationReason = `Partial entity name "${term}" matches multiple stored entities.`;
+            clarificationQuestion = isArabic
+                ? `يشير "${term}" إلى عدة كيانات (${matches.join('، ')}). يرجى تحديد اسم الكيان بدقة.`
+                : `"${term}" matches multiple entities (${matches.join(', ')}). Which entity do you mean?`;
         }
 
         // 3. Scope matched facts in catalog to check missing entity / ambiguous period

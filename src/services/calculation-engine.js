@@ -1,6 +1,7 @@
 const { areValuesEqual } = require('./unit-normalizer');
 const { Decimal } = require('../utils/decimal');
-const { normalizePeriodToken } = require('./query-analyzer');
+const { normalizeNumericDate } = require('../utils/reporting-date');
+const { extractPeriodsFromQuestion, normalizePeriodToken } = require('./query-analyzer');
 const { buildPeriodMatchPatterns } = require('./conflict-resolver');
 
 /**
@@ -189,6 +190,8 @@ function computeReconciliationDiscrepancy(gatewayFact, settlementFact) {
  */
 function parsePeriodSortKey(periodStr, factDate = null) {
     const raw = String(periodStr || '').trim();
+    const date = normalizeNumericDate(raw);
+    if (date) return Number(date.replaceAll('-', ''));
     const qMatch = raw.match(/(?:FY\s*)?(20\d{2}|19\d{2}).*?\bQ([1-4])\b|\bQ([1-4])\b.*?(20\d{2}|19\d{2})/i);
     if (qMatch) {
         const year = Number(qMatch[1] || qMatch[4]);
@@ -234,6 +237,7 @@ function periodMatchesTarget(factPeriodLabel, targetPeriod) {
     if (patterns.includes(fLower)) return true;
     const tNorm = normalizePeriodToken(targetPeriod).toLowerCase();
     const fNorm = normalizePeriodToken(factPeriodLabel).toLowerCase();
+    if (normalizeNumericDate(targetPeriod)) return fNorm === tNorm;
     return fNorm === tNorm || fLower.includes(tNorm) || tNorm.includes(fLower);
 }
 
