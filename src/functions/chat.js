@@ -20,6 +20,7 @@ const {
 const { generateAnswer, formatSourcesFooter } = require('../services/answer-generation');
 const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
+const { continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
 
 
 const chatHandler = async (request, context) => {
@@ -33,7 +34,10 @@ const chatHandler = async (request, context) => {
         // STEP 0: Parse request, validate permissions, and resolve active LLM
         currentStep = 'STEP 0: REQUEST PARSING & VALIDATION';
         const body = await request.json().catch(() => null);
-        const { question, documentId } = validateChatRequest(body);
+        const requestInput = validateChatRequest(body);
+        const { question, documentId } = continueQuestion(
+            requestInput.question, requestInput.documentId, body.conversationContext
+        );
         const userGroupsHeader = request.headers.get('x-user-groups') || (body && body.userGroups) || null;
         const isArabic = isArabicText(question);
 
@@ -288,6 +292,7 @@ const chatHandler = async (request, context) => {
                         reason: intent.reasoning || null,
                         candidateOptions: intent.candidateOptions || null
                     },
+                    conversationContext: buildClarificationContext(question, targetDoc?.DocumentId ?? null, intent),
                     documentId: targetDoc ? targetDoc.DocumentId : null,
                     sources: [],
                     sqlSources: [],
@@ -557,6 +562,7 @@ const chatHandler = async (request, context) => {
                 intentType: intent.intentType,
                 operation: intent.operation || 'SINGLE_FACT',
                 answer: finalAnswer,
+                conversationContext: isNoEvidence ? undefined : buildFactContext(relevantFacts, targetDoc?.DocumentId ?? null),
                 documentId: targetDoc ? targetDoc.DocumentId : (relevantFacts[0]?.DocumentId || null),
                 sources: formattedSources,
                 sqlSources,

@@ -410,6 +410,8 @@ The primary conversational answering endpoint. Accepts user questions, executes 
   }
   ```
 
+For follow-ups, pass the previous response's `conversationContext` back to `POST /api/chat` with the new `question`. “What about Budget?” reuses the last lookup's entity, metric, and period. “What was its Implementation services revenue?” changes the metric and reuses the company and period unless you specify a new period. After `NEEDS_CLARIFICATION`, reply with one of the returned choices and its context to continue the original question. Teams carries this context automatically for the same user and conversation.
+
 ---
 
 ### 2. `POST /api/ingestDocument`
