@@ -9,6 +9,7 @@ const MAX_FACTS_COUNT = 25;
 const MAX_TOTAL_EVIDENCE_CHARS = 8000;
 
 const SYSTEM_PROMPT = `You are Finora AI, an enterprise financial and HR document intelligence assistant.
+When the evidence does not support the requested subject and topic, reply exactly NO_APPROVED_EVIDENCE.
 Your answers must be grounded STRICTLY and ONLY in the provided evidence (verified SQL database facts labeled [SQL-#], deterministic calculations, conflict registers, and retrieved narrative document excerpts labeled [TEXT-#]).
 
 CRITICAL OPERATIONAL RULES:
@@ -201,8 +202,8 @@ async function generateAnswer(question, chunks = [], facts = [], calculations = 
         });
 
         let answerText = response.text || '';
-        const insufficientPattern = /do not contain|not provided|not mentioned|insufficient information|no relevant information|cannot be found/i;
-        const insufficientEvidence = insufficientPattern.test(answerText);
+        const insufficientPattern = /do not contain|not provided|not mentioned|insufficient information|no (?:relevant )?information (?:regarding|about|on)|no relevant information|not present in the provided evidence|no relevant sources found|cannot be found/i;
+        const insufficientEvidence = /^NO_APPROVED_EVIDENCE[.!]?$/i.test(answerText.trim()) || insufficientPattern.test(answerText);
 
         const { usedSqlIndices, usedChunkIndices } = detectUsedEvidenceIndices(answerText, facts, chunks);
 

@@ -535,6 +535,7 @@ const chatHandler = async (request, context) => {
             }
 
             if (insufficientEvidence) {
+                finalAnswer = '';
                 formattedSources = [];
                 sqlSources = [];
                 ragSources = [];

@@ -58,6 +58,16 @@ function classifyParagraphSpan(raw, sentence, startIdx) {
     const hasScale = /(?:trillion|billion|crore|million|lakh|lac|thousand|bn|mn|cr|tn|مليار|مليون|ألف|الف)/i.test(normRaw);
     const isPct = /%|٪|\bpercent\b/i.test(normRaw);
 
+    // A number inherits its meaning from the surrounding clause. Leave identifiers,
+    // times and unqualified quantities in the original searchable paragraph.
+    const nearby = prefix.split(/[;!?]/).pop() + ' ' + suffix.split(/[;!?]/)[0];
+    const financialContext = /\b(?:revenues?|turnover|sales|profits?|loss(?:es)?|income|expenses?|costs?|fees?|tax(?:es)?|cash|balances?|assets?|liabilit(?:y|ies)|equity|debt|earnings|ebitda|budgets?|forecasts?|dividends?|investments?|receivables?|payables?|rates?|yield|capital|reported|recorded|posted|earned|incurred)\b/i.test(nearby) ||
+        /إيراد|ربح|أرباح|مبيعات|تكاليف|مصروفات|بلغت|سجلت/.test(nearby);
+    const attachedCode = /[\p{L}_]$/u.test(prefix) || /^:\d/.test(suffix) || /\d:$/.test(prefix);
+    if (!hasCurrency && (attachedCode || !(financialContext || RATIO_CUE_RE.test(nearby) || OPERATIONAL_CUE_RE.test(nearby)))) {
+        return { candidateType: 'NonFinancial', isFinancial: false, resolved: true };
+    }
+
     if (isPct) {
         return { candidateType: 'PercentageCandidate', isFinancial: true, resolved: false };
     }
