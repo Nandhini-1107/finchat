@@ -118,6 +118,9 @@ function extractUserIdentity(context) {
 class FinchatTeamsBot extends ActivityHandler {
     constructor() {
         super();
+        const followUpContexts = new Map();
+        const followUpTtlMs = 30 * 60 * 1000;
+        const maxFollowUpContexts = 1000;
 
         // Handle user message activities
         this.onMessage(async (context, next) => {
@@ -151,6 +154,12 @@ class FinchatTeamsBot extends ActivityHandler {
                 }
 
                 const identity = extractUserIdentity(context);
+                const activity = context.activity;
+                const conversationKey = activity.channelId === 'msteams' && activity.conversation?.id &&
+                    identity.tenantId && activity.from?.aadObjectId
+                    ? JSON.stringify([identity.tenantId, activity.conversation.id, identity.aadObjectId])
+                    : null;
+                const previous = followUpContexts.get(conversationKey);
                 const chatUrl = getFinoraChatUrl();
                 const timeoutMs = Number(process.env.FINORA_CHAT_TIMEOUT_MS) || 60000;
 
@@ -177,7 +186,8 @@ class FinchatTeamsBot extends ActivityHandler {
                     userEmail: identity.userEmail || null,
                     tenantId: identity.tenantId || null,
                     userGroups: identity.userGroups || null,
-                    correlationId
+                    correlationId,
+                    conversationContext: previous?.expiresAt > Date.now() ? previous.value : undefined
                 };
 
                 // Forward question to existing /api/chat endpoint strictly as a communication bridge
@@ -240,6 +250,19 @@ class FinchatTeamsBot extends ActivityHandler {
                 if (!result || typeof result.answer !== 'string' || !result.answer.trim()) {
                     console.error(`[finchat-teams] [${correlationId}] Invalid backend response format:`, JSON.stringify(result).slice(0, 500));
                     throw new Error('No valid answer returned from Finora backend.');
+                }
+                if (conversationKey) {
+                    followUpContexts.delete(conversationKey);
+                    if (result.conversationContext) {
+                        const now = Date.now();
+                        for (const [key, entry] of followUpContexts) {
+                            if (entry.expiresAt <= now) followUpContexts.delete(key);
+                        }
+                        if (followUpContexts.size >= maxFollowUpContexts) {
+                            followUpContexts.delete(followUpContexts.keys().next().value);
+                        }
+                        followUpContexts.set(conversationKey, { value: result.conversationContext, expiresAt: now + followUpTtlMs });
+                    }
                 }
 
                 // Preserve answer verbatim without regenerating, summarizing, or modifying financial content

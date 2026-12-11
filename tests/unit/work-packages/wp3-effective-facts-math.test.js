@@ -266,96 +266,38 @@ test('WP3: Pure SQL Fact Store, Effective Facts & Decimal Math Engine', async (t
         assert.equal(resNeg.percentChangeExplanation, 'Base value is zero; percentage change undefined.');
     });
 
-    await t.test('13. WP3 Question Resolution: Metric Aliases (English & Arabic)', () => {
-        const { resolveQuestionToDimensions } = require('../../../src/services/calculation-engine');
-        assert.equal(resolveQuestionToDimensions('What was the total revenue?').metric, 'Revenue');
-        assert.equal(resolveQuestionToDimensions('ما هي إيرادات الشركة؟').metric, 'Revenue');
-        assert.equal(resolveQuestionToDimensions('كم كان صافي الربح؟').metric, 'Net Profit');
-        assert.equal(resolveQuestionToDimensions('ما هو عدد الموظفين؟').metric, 'Headcount');
-        assert.equal(resolveQuestionToDimensions('ما هي الأرباح التشغيلية؟').metric, 'Operating Profit');
+    await t.test('Canonical and source-label lookups work without alias tables', async () => {
+        const { getApprovedDimensionCatalog } = require('../../../src/services/sql');
+        const { classifyIntentByRules } = require('../../../src/services/intent-classifier');
+        const { findRelevantStructuredFacts } = require('../../../src/services/evidence-validation');
+        const entity = 'Cedarweave Marine LLC';
+        const facts = ['Actual', 'Budget'].map((ReportingBasis, index) => ({
+            Entity: entity, Metric: 'Revenue', OriginalLabel: 'Turnover',
+            PeriodLabel: 'FY 2026 Q3', ReportingBasis, NumericValue: [8240000, 7900000][index]
+        }));
+        const queries = [];
+        const pool = { request: () => ({ query: async sql => {
+            queries.push(sql);
+            return { recordset: facts };
+        } }) };
+        const catalog = await getApprovedDimensionCatalog({ pool });
+        assert.equal(queries.length, 1);
+        assert.doesNotMatch(queries[0], /dbo\.(?:Entity|Metric)Aliases/);
+
+        for (const [metric, value] of [['Actual Revenue', 8240000], ['Budget Turnover', 7900000]]) {
+            const question = `What was ${metric} for ${entity} in FY 2026 Q3?`;
+            const intent = classifyIntentByRules(question, { catalog });
+            assert.equal(intent.route, 'DIRECT_SQL');
+            assert.deepEqual(findRelevantStructuredFacts(question, facts, intent).map(f => f.NumericValue), [value]);
+            assert.deepEqual(findRelevantStructuredFacts(question, facts).map(f => f.NumericValue), [value]);
+        }
     });
 
-    await t.test('14. WP3 Question Resolution: Entity Aliases (English & Arabic)', () => {
-        const { resolveQuestionToDimensions } = require('../../../src/services/calculation-engine');
-        assert.equal(resolveQuestionToDimensions('Revenue for Contoso Retail LLC').entity, 'Contoso Retail LLC');
-        assert.equal(resolveQuestionToDimensions('إيرادات شركة كونتوسو للتجزئة').entity, 'Contoso Retail LLC');
-        assert.equal(resolveQuestionToDimensions('أرباح كونتوسو اللوجستية').entity, 'Contoso Logistics LLC');
-        assert.equal(resolveQuestionToDimensions('مصروفات كونتوسو العقارية').entity, 'Contoso Properties LLC');
-        assert.equal(resolveQuestionToDimensions('نتائج مجموعة كونتوسو القابضة').entity, 'Contoso Holdings');
-    });
-
-    await t.test('15. WP3 Question Resolution: Arabic & Relative Periods', () => {
-        const { resolveQuestionToDimensions } = require('../../../src/services/calculation-engine');
-        assert.equal(resolveQuestionToDimensions('Revenue in Q1 2026').period, 'Q1 2026');
-        assert.equal(resolveQuestionToDimensions('إيرادات الربع الأول 2026').period, 'Q1 2026');
-        assert.equal(resolveQuestionToDimensions('أرباح الربع الثاني ٢٠٢٦').period, 'Q2 2026');
-        assert.equal(resolveQuestionToDimensions('نتائج السنة المالية 2026').period, 'FY2026');
-        const relativeQ = resolveQuestionToDimensions('ما هو التغير مقارنة بالربع الماضي؟');
-        assert.equal(relativeQ.period, 'PriorQuarter');
-        assert.equal(relativeQ.isRelative, true);
-    });
-
-    await t.test('16. WP3 Question Resolution: Reporting Basis (Actual vs Budget vs Forecast)', () => {
-        const { resolveQuestionToDimensions } = require('../../../src/services/calculation-engine');
-        assert.equal(resolveQuestionToDimensions('Actual Q1 revenue').basis, 'Actual');
-        assert.equal(resolveQuestionToDimensions('FY2026 budget operating expenses').basis, 'Budget');
-        assert.equal(resolveQuestionToDimensions('الميزانية التقديرية لعام 2026').basis, 'Budget');
-        assert.equal(resolveQuestionToDimensions('توقعات الأرباح').basis, 'Forecast');
-    });
-
-    await t.test('17. WP3 Question Resolution: Dynamic Entity Aliases from Database & Non-Contoso Entity Resolution', async () => {
-        const {
-            resolveQuestionToDimensions,
-            loadAliasesFromDatabase,
-            registerEntityAlias,
-            resetAliasesCache
-        } = require('../../../src/services/calculation-engine');
-
-        // Test non-Contoso entity pre-seeded in cache
-        const resApex = resolveQuestionToDimensions('What was the Q1 2026 revenue for Apex Global Logistics?');
-        assert.equal(resApex.entity, 'Apex Global Logistics LLC', 'Must resolve non-Contoso entity');
-        assert.equal(resApex.metric, 'Revenue');
-        assert.equal(resApex.period, 'Q1 2026');
-
-        // Test dynamically loading non-Contoso entity from dbo.EntityAliases via mock pool
-        const mockEntityRows = [
-            { AliasText: 'Acme Industrial', LanguageCode: 'en', EntityName: 'Acme Industrial Corp' },
-            { AliasText: 'شركة أكمي الصناعية', LanguageCode: 'ar', EntityName: 'Acme Industrial Corp' }
-        ];
-        const mockMetricRows = [
-            { AliasText: 'Gross Margin', LanguageCode: 'en', CanonicalMetric: 'Gross Margin' }
-        ];
-
-        const mockPool = {
-            connected: true,
-            request: () => ({
-                query: async (q) => {
-                    if (q.includes('FROM dbo.EntityAliases')) {
-                        return { recordset: mockEntityRows };
-                    }
-                    if (q.includes('FROM dbo.MetricAliases')) {
-                        return { recordset: mockMetricRows };
-                    }
-                    return { recordset: [] };
-                }
-            })
-        };
-
-        const loaded = await loadAliasesFromDatabase(mockPool);
-        assert.equal(loaded, true, 'Must load aliases from database');
-
-        // Resolve newly loaded non-Contoso entity in English and Arabic
-        const resAcmeEn = resolveQuestionToDimensions('What was the Gross Margin for Acme Industrial in Q1 2026?');
-        assert.equal(resAcmeEn.entity, 'Acme Industrial Corp', 'Must resolve dynamically loaded non-Contoso entity');
-        assert.equal(resAcmeEn.metric, 'Gross Margin');
-        assert.equal(resAcmeEn.period, 'Q1 2026');
-
-        const resAcmeAr = resolveQuestionToDimensions('ما هي نتائج شركة أكمي الصناعية في الربع الأول ٢٠٢٦؟');
-        assert.equal(resAcmeAr.entity, 'Acme Industrial Corp');
-        assert.equal(resAcmeAr.period, 'Q1 2026');
-
-        // Restore default cache
-        resetAliasesCache();
+    await t.test('Question analysis preserves Arabic periods and reporting bases', () => {
+        const { analyzeQuery } = require('../../../src/services/query-analyzer');
+        assert.deepEqual(analyzeQuery('إيرادات الربع الأول 2026').periods, ['Q1 2026']);
+        assert.equal(analyzeQuery('ما هو التغير مقارنة بالربع الماضي؟').isRelative, true);
+        assert.deepEqual(analyzeQuery('FY2026 budget operating expenses').reportingBases, ['Budget']);
+        assert.deepEqual(analyzeQuery('توقعات الأرباح').reportingBases, ['Forecast']);
     });
 });
-

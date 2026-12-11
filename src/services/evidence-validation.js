@@ -1,6 +1,5 @@
 const { buildPeriodMatchPatterns } = require('./conflict-resolver');
 const { analyzeQuery, normalizePeriodToken, normalizeForMatch } = require('./query-analyzer');
-const { getEntityAliases, getMetricAliases } = require('./calculation-engine');
 
 const BRAND_STOP_WORDS = new Set([
     'llc', 'ltd', 'inc', 'corp', 'corporation', 'co', 'company', 'group', 'holdings', 'limited', 'the', 'and', 'of'
@@ -37,9 +36,7 @@ function buildCatalogFromFacts(facts = []) {
         metrics: Array.from(metrics),
         entities: Array.from(entities),
         periods: Array.from(periods),
-        bases: Array.from(bases),
-        entityAliases: [],
-        metricAliases: []
+        bases: Array.from(bases)
     };
 }
 
@@ -125,12 +122,8 @@ function findRelevantStructuredFacts(question, facts = [], intent = null) {
     // Derive constraints from provided intent or analyze against the local facts catalog
     let constraints = intent;
     if (!constraints || (!constraints.sqlMetrics?.length && !constraints.metrics?.length && !constraints.entities?.length && !constraints.periods?.length)) {
-        const localCatalog = buildCatalogFromFacts(facts);
-        constraints = analyzeQuery(question, {
-            catalog: localCatalog,
-            entityAliases: getEntityAliases(),
-            metricAliases: getMetricAliases()
-        });
+        const catalog = buildCatalogFromFacts(facts);
+        constraints = analyzeQuery(question, { catalog });
     }
 
     const targetMetrics = (constraints.sqlMetrics && constraints.sqlMetrics.length > 0)

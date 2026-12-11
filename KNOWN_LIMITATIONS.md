@@ -39,9 +39,9 @@ This document formalizes known limitations, architectural boundaries, and deferr
 - **Impact & Disclosure**: Any non-conflicting facts in the older document are no longer active if they were not repeated in the incoming file. The conflict email and review page explicitly disclose figures that will be lost before the reviewer confirms "Keep Incoming".
 - **Phase 2 Consideration**: Optional sub-document or line-item level fact reconciliation where non-conflicting facts can be selectively retained across document versions.
 
-### 3.2 In-Memory & Single-Turn Chat Context
-- **Current Behavior (Phase 1)**: Each chat turn is independent with zero multi-turn conversational context retention. Conflict hold checks and allow-list leak checks execute fresh per request.
-- **Phase 2 Consideration**: Conversational session state with audit tracking.
+### 3.2 Follow-up context
+- API clients pass back the previous response's `conversationContext` to continue a supported follow-up. Each request reruns document and evidence checks.
+- Teams keeps context per tenant, conversation, and user in the bot process for up to 30 minutes. Context can be lost after a restart or when another instance handles the next message.
 
 ---
 
