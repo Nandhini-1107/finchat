@@ -3,13 +3,16 @@ const assert = require('node:assert/strict');
 const { chatHandler } = require('../../../src/functions/chat');
 const { setPool, resetPool } = require('../../../src/services/sql');
 const model = require('../../../src/services/model-client');
-const { continueQuestion, buildFactContext } = require('../../../src/services/chat-follow-up');
+const { continueQuestion, stripLeadingGreeting, buildFactContext } = require('../../../src/services/chat-follow-up');
 
 test('Follow-up context only changes supported replies and preserves explicit document scope', () => {
     const previous = { documentId: 12, fact: { entity: 'BlueOak LLC', metric: 'Revenue', period: 'FY 2026 Q2' } };
     assert.deepEqual(continueQuestion('What about Budget?', null, previous), {
         question: 'What was budget Revenue for BlueOak LLC in FY 2026 Q2?', documentId: 12
     });
+    assert.equal(stripLeadingGreeting('Hi, what about Budget?'), 'what about Budget?');
+    assert.equal(stripLeadingGreeting('Good morning! What was Q2 revenue?'), 'What was Q2 revenue?');
+    assert.equal(stripLeadingGreeting('Hi!'), 'Hi!');
     assert.deepEqual(continueQuestion('What about Budget?', 22, previous), { question: 'What about Budget?', documentId: 22 });
     assert.deepEqual(continueQuestion('Who approved the budget policy?', null, previous), {
         question: 'Who approved the budget policy?', documentId: null
@@ -74,6 +77,11 @@ test('Chat carries dimensions into Budget and continues the original query after
     assert.equal(budget.factsUsed[0].value, 7900000);
     assert.equal(budget.factsUsed[0].reportingBasis, 'Budget');
     assert.equal(factQueries.at(-1).Basis0, 'Budget');
+
+    const budgetAfterGreeting = await ask('Hi, what about Budget?', actual.conversationContext);
+    assert.equal(budgetAfterGreeting.status, 'SUCCESS');
+    assert.equal(budgetAfterGreeting.factsUsed[0].value, 7900000);
+    assert.equal(budgetAfterGreeting.factsUsed[0].reportingBasis, 'Budget');
 
     const queryCount = factQueries.length;
     const clarification = await ask('What was Actual Revenue for Retail in FY 2026 Q3?');

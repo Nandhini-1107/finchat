@@ -9,6 +9,8 @@ const context = { log() {}, warn() {}, error() {} };
 test('File metadata intent leaves financial questions on the existing route', () => {
     assert.deepEqual(getFileHistoryIntent('What is the latest SharePoint file?', null),
         { documentId: null, sourceType: 'SharePoint' });
+    assert.deepEqual(getFileHistoryIntent('What is the latest file by modification time?', null),
+        { documentId: null });
     for (const question of ['When was Report.xlsx last modified?', 'Creation date for "Report.xlsx"?']) {
         assert.equal(getFileHistoryIntent(question, null)?.fileName, 'Report.xlsx');
     }
@@ -26,10 +28,15 @@ test('HTTP upload records duplicate and rejected attempts, and chat returns SQL 
     const { chatHandler } = require('../../../src/functions/chat');
 
     const queries = [];
-    const file = {
+    const latestFile = {
         FileName: 'Sample.xlsx', FileVersion: null, SourceCreatedAt: new Date('2026-07-01T00:00:00Z'),
         SourceModifiedAt: new Date('2026-07-02T00:00:00Z'), StartedAt: new Date('2026-07-03T00:00:00Z'),
-        Status: 'Duplicate'
+        FinishedAt: new Date('2026-07-03T00:01:00Z'), Status: 'Duplicate', VersionRank: 1
+    };
+    const previousFile = {
+        FileName: 'Sample.xlsx', FileVersion: '1.0', SourceCreatedAt: new Date('2026-06-01T00:00:00Z'),
+        SourceModifiedAt: new Date('2026-06-15T00:00:00Z'), StartedAt: new Date('2026-06-16T00:00:00Z'),
+        FinishedAt: new Date('2026-06-16T00:01:00Z'), Status: 'Succeeded', VersionRank: 2
     };
     setPool({
         connected: true,
@@ -41,7 +48,7 @@ test('HTTP upload records duplicate and rejected attempts, and chat returns SQL 
                     queries.push({ statement, inputs });
                     if (statement.includes('INSERT INTO dbo.FileProcessingAttempts')) return { recordset: [{ AttemptId: 301 }] };
                     if (statement.includes('WHERE ContentHash = @ContentHash')) return { recordset: [{ DocumentId: 12, FileName: 'Sample.xlsx', IngestionStatus: 'Succeeded' }] };
-                    if (statement.includes('FROM dbo.FileProcessingAttempts')) return { recordset: [file] };
+                    if (statement.includes('FROM dbo.FileProcessingAttempts')) return { recordset: [latestFile, previousFile] };
                     assert.match(statement, /UPDATE dbo\.FileProcessingAttempts/);
                     return { recordset: [] };
                 }
@@ -78,7 +85,13 @@ test('HTTP upload records duplicate and rejected attempts, and chat returns SQL 
     const body = JSON.parse(result.body);
     assert.equal(body.status, 'SUCCESS');
     assert.equal(body.fileMetadata.Status, 'Duplicate');
+    assert.equal(body.previousFileMetadata.FileVersion, '1.0');
     assert.match(body.answer, /2026-07-02T00:00:00.000Z/);
+    assert.match(body.answer, /Previous version: Sample\.xlsx \(version 1\.0\)/);
+    assert.match(body.answer, /2026-06-15T00:00:00.000Z/);
     assert.equal(queries.at(-1).inputs.FileName, 'Sample.xlsx');
-    assert.match(queries.at(-1).statement, /ORDER BY COALESCE\(a.SourceModifiedAt, a.SourceCreatedAt, a.StartedAt\) DESC/);
+    assert.match(queries.at(-1).statement, /a\.SourceModifiedAt IS NOT NULL/);
+    assert.match(queries.at(-1).statement, /ORDER BY SourceModifiedAt DESC, StartedAt DESC, AttemptId DESC/);
+    assert.match(queries.at(-1).statement, /WHERE r\.VersionRank <= 2/);
+    assert.doesNotMatch(queries.at(-1).statement, /ORDER BY COALESCE\(a\.SourceModifiedAt/);
 });

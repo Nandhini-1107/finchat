@@ -3,6 +3,11 @@ const { extractPeriodsFromQuestion, normalizeForMatch } = require('./query-analy
 const BASIS_REPLY = /^(?:(?:what|how) about\s+|and\s+)?(?:the\s+)?(actuals?|budget|forecast|target)[?.!\s]*$/i;
 const ENTITY_REPLY = /^(?:(?:what (?:was|is|were|are)|what about|how about|and)\s+)?(?:its|their)\s+(.+?)[?.!\s]*$/i;
 const DIMENSIONS = ['entities', 'metrics', 'periods'];
+const LEADING_GREETING = /^(?:(?:hi|hello|hey|hiya|howdy)(?:\s+there)?|good\s+(?:morning|afternoon|evening)|السلام عليكم(?: ورحمة الله وبركاته)?|مرحبا|مرحباً|أهلا|أهلًا|صباح الخير|مساء الخير)[\s,،!?.؟؛:—-]+(?=\S)\s*/iu;
+
+function stripLeadingGreeting(question) {
+    return typeof question === 'string' ? question.replace(LEADING_GREETING, '').trim() : question;
+}
 
 function isReportingBasisFollowUp(question) {
     return BASIS_REPLY.test(question);
@@ -89,4 +94,4 @@ function buildFactContext(facts, documentId) {
     return { documentId, fact: { entity, metric, period } };
 }
 
-module.exports = { isReportingBasisFollowUp, continueQuestion, buildClarificationContext, buildFactContext };
+module.exports = { isReportingBasisFollowUp, stripLeadingGreeting, continueQuestion, buildClarificationContext, buildFactContext };

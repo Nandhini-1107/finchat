@@ -204,13 +204,16 @@ function filterRelevantChunks(question, chunks = [], intent = null) {
 
     const targetEntities = (intent && Array.isArray(intent.entities)) ? intent.entities : [];
 
+    const entityWords = new Set(targetEntities.flatMap(entity => normalizeForMatch(entity).split(/\s+/)));
+    const topicTokens = queryTokens.filter(token => !entityWords.has(token));
+
     const scored = chunks.map(chunk => {
         const haystack = normalizeForMatch(
             `${chunk.title || ''} ${chunk.heading || ''} ${chunk.source || ''} ${chunk.fileName || ''} ${chunk.content || ''}`
         );
 
         let tokenHits = 0;
-        for (const t of queryTokens) {
+        for (const t of topicTokens) {
             if (haystack.includes(t)) tokenHits++;
         }
 
@@ -228,14 +231,7 @@ function filterRelevantChunks(question, chunks = [], intent = null) {
         return { chunk, tokenHits, entityMatch };
     });
 
-    // Enforce entity scoping if at least one chunk matched the requested entity
-    const anyEntityMatch = targetEntities.length > 0 && scored.some(s => s.entityMatch);
-    let kept = anyEntityMatch ? scored.filter(s => s.entityMatch) : scored;
-
-    // Require at least 1 meaningful query token overlap if any chunk achieves it (avoid unrelated noise)
-    if (queryTokens.length > 0 && kept.some(s => s.tokenHits > 0)) {
-        kept = kept.filter(s => s.tokenHits > 0);
-    }
+    const kept = scored.filter(s => s.entityMatch && (!topicTokens.length || s.tokenHits > 0));
 
     // Deduplicate by chunk id or content+source
     const seen = new Set();

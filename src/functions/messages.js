@@ -5,6 +5,7 @@ const {
     ConfigurationBotFrameworkAuthentication,
     TurnContext
 } = require('botbuilder');
+const { isStandaloneGreeting, generateGreetingResponse } = require('../services/greeting-handler');
 
 // ============================================================================
 // BOT FRAMEWORK AUTHENTICATION & ADAPTER CONFIGURATION
@@ -147,6 +148,33 @@ class FinchatTeamsBot extends ActivityHandler {
                             status: 'success',
                             answer: greetingMsg,
                             correlationId
+                        });
+                    }
+                    await next();
+                    return;
+                }
+
+                // Standalone greetings use a short LLM-only path. This returns before
+                // reading or changing follow-up context and never calls /api/chat.
+                if (isStandaloneGreeting(question)) {
+                    let greetingAnswer;
+                    try {
+                        greetingAnswer = await generateGreetingResponse(question, correlationId);
+                    } catch (greetingError) {
+                        context.warn?.(`[finchat-teams] [${correlationId}] Greeting response generation failed: ${greetingError.message}`);
+                        greetingAnswer = /[\u0600-\u06FF]/u.test(question)
+                            ? 'مرحبًا! كيف يمكنني مساعدتك؟'
+                            : 'Hello! How can I help you?';
+                    }
+
+                    if (context.activity.serviceUrl) {
+                        await context.sendActivity({ type: 'message', text: greetingAnswer });
+                    }
+                    const httpResponse = context.turnState && context.turnState.get('httpResponse');
+                    if (httpResponse) {
+                        httpResponse.send({
+                            status: 'success', answer: greetingAnswer, sources: [],
+                            insufficientEvidence: false, correlationId
                         });
                     }
                     await next();
