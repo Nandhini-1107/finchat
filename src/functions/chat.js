@@ -19,7 +19,7 @@ const {
 const { generateAnswer, formatSourcesFooter } = require('../services/answer-generation');
 const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
-const { isReportingBasisFollowUp, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
+const { isReportingBasisFollowUp, stripLeadingGreeting, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
 
 
 const chatHandler = async (request, context) => {
@@ -34,11 +34,12 @@ const chatHandler = async (request, context) => {
         currentStep = 'STEP 0: REQUEST PARSING & VALIDATION';
         const body = await request.json().catch(() => null);
         const requestInput = validateChatRequest(body);
+        const questionWithoutGreeting = stripLeadingGreeting(requestInput.question);
         const { question, documentId } = continueQuestion(
-            requestInput.question, requestInput.documentId, body.conversationContext
+            questionWithoutGreeting, requestInput.documentId, body.conversationContext
         );
-        const basisFollowUp = isReportingBasisFollowUp(requestInput.question);
-        if (basisFollowUp && question === requestInput.question) {
+        const basisFollowUp = isReportingBasisFollowUp(questionWithoutGreeting);
+        if (basisFollowUp && question === questionWithoutGreeting) {
             return {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' },
@@ -79,20 +80,28 @@ const chatHandler = async (request, context) => {
         const historyIntent = getFileHistoryIntent(question, documentId);
         if (historyIntent) {
             currentStep = 'FILE PROCESSING HISTORY';
-            const record = await getLatestFileAttempt(historyIntent);
+            const history = await getLatestFileAttempt(historyIntent);
+            const latest = history?.latest || null;
+            const previous = history?.previous || null;
             const displayDate = value => value ? new Date(value).toISOString() : 'unavailable';
-            const answer = record
-                ? `${record.FileName}${record.FileVersion ? ` (version ${record.FileVersion})` : ''}. ` +
-                  `Source created ${displayDate(record.SourceCreatedAt)}. Source modified ${displayDate(record.SourceModifiedAt)}. ` +
-                  `Processing status ${record.Status}. Attempt started ${displayDate(record.StartedAt)}.`
-                : 'No accessible file processing record matched your question.';
-            const status = record ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE';
+            const describeVersion = (record, label) =>
+                `${label}: ${record.FileName}${record.FileVersion ? ` (version ${record.FileVersion})` : ''}. ` +
+                `Source created ${displayDate(record.SourceCreatedAt)}. Source modified ${displayDate(record.SourceModifiedAt)}. ` +
+                `Processing status ${record.Status}. Attempt started ${displayDate(record.StartedAt)}. ` +
+                `Attempt finished ${displayDate(record.FinishedAt)}.`;
+            const answer = latest
+                ? `${describeVersion(latest, 'Latest version')}${previous
+                    ? ` ${describeVersion(previous, 'Previous version')}`
+                    : ' No previous version with a source modification timestamp is available.'}`
+                : 'No accessible matching file version with a source modification timestamp was found.';
+            const status = latest ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE';
             return {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     status, governanceStatus: status, routeUsed: 'DIRECT_SQL', answer,
-                    documentId, fileMetadata: record, insufficientEvidence: !record, correlationId
+                    documentId, fileMetadata: latest, previousFileMetadata: previous,
+                    insufficientEvidence: !latest, correlationId
                 })
             };
         }

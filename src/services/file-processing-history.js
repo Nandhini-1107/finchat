@@ -72,7 +72,12 @@ function getFileHistoryIntent(question, documentId) {
         || question.match(/\b(?:for|of)\s+([^?:"“”]+?\.(?:xlsx?|pdf))\b/i)?.[1]?.trim()
         || question.match(/\bwhen\s+(?:was|is)\s+([^?:"“”]+?\.(?:xlsx?|pdf))\b/i)?.[1]?.trim();
     const timeQuestion = /\b(?:when|date|dates|timestamp|timestamps|created|modified|updated)\b/i.test(question);
-    const latestFile = /^(?:what (?:is|was) |show me |show |which (?:is|was) )?(?:the )?(?:latest|most recent) (?:processed |uploaded |ingested )?(?:sharepoint )?(?:file|document|upload)[?.!\s]*$/i.test(question);
+    const latestFile = (
+        /^(?:what (?:is|was) |show me |show |which (?:is|was) )?(?:the )?(?:latest|most recent) (?:processed |uploaded |ingested )?(?:sharepoint )?(?:file|document|upload)(?:\s+(?:by|based on|according to)\s+(?:(?:source|last|most recent)\s+)?(?:modified|modification|updated)(?:\s+(?:date|time))?)?[?.!\s]*$/i.test(question)
+        || (/(?:latest|most recent|newest)/i.test(question)
+            && /\b(?:file|document|upload)\b/i.test(question)
+            && /\b(?:modified|modification|updated|changed)\b/i.test(question))
+    );
     const historyQuestion = /\b(?:processing history|processing status|ingestion status|duplicate|latest version|most recent version)\b/i.test(question);
     if (latestFile) return /\bsharepoint\b/i.test(question) ? { documentId, sourceType: 'SharePoint' } : { documentId };
     if ((file || (documentId && /\b(?:file|document|upload)\b/i.test(question))) && (timeQuestion || historyQuestion)) {
@@ -88,20 +93,74 @@ async function getLatestFileAttempt({ documentId = null, fileName = null, source
         .input('FileName', sql.NVarChar(260), fileName)
         .input('SourceType', sql.NVarChar(50), sourceType)
         .query(`
-            SELECT TOP 1 a.FileName, a.FileVersion, a.SourceCreatedAt, a.SourceModifiedAt,
-                   a.StartedAt, a.FinishedAt, a.Status, a.SourceType
-            FROM dbo.FileProcessingAttempts a
-            LEFT JOIN dbo.Documents d ON d.DocumentId = COALESCE(a.DocumentId, a.DuplicateOfDocumentId)
-            WHERE NULLIF(LTRIM(RTRIM(a.AllowedUserGroups)), '') IS NULL
-              AND NULLIF(LTRIM(RTRIM(d.AllowedUserGroups)), '') IS NULL
-              AND a.FileName IS NOT NULL
-              AND (@DocumentId IS NULL OR a.DocumentId = @DocumentId OR a.DuplicateOfDocumentId = @DocumentId)
-              AND (@FileName IS NULL OR LOWER(a.FileName) = LOWER(@FileName))
-              AND (@SourceType IS NULL OR a.SourceType = @SourceType)
-            ORDER BY COALESCE(a.SourceModifiedAt, a.SourceCreatedAt, a.StartedAt) DESC,
-                     a.StartedAt DESC, a.AttemptId DESC;
+            ;WITH Eligible AS (
+                SELECT a.AttemptId, a.DocumentId, a.DuplicateOfDocumentId,
+                       a.SharePointDriveId, a.SharePointFileId,
+                       a.FileName, a.FileVersion, a.SourceCreatedAt, a.SourceModifiedAt,
+                       a.StartedAt, a.FinishedAt, a.Status, a.SourceType,
+                       CASE
+                           WHEN NULLIF(a.SharePointFileId, '') IS NOT NULL
+                               THEN CONCAT(N'SP:', COALESCE(NULLIF(a.SharePointDriveId, ''), N''), N'|', a.SharePointFileId)
+                           ELSE CONCAT(N'FILE:', a.SourceType, N'|', LOWER(LTRIM(RTRIM(a.FileName))))
+                       END AS FileIdentity,
+                       COALESCE(NULLIF(a.FileVersion, ''), N'<no-version>') AS VersionKey
+                FROM dbo.FileProcessingAttempts a
+                LEFT JOIN dbo.Documents d ON d.DocumentId = COALESCE(a.DocumentId, a.DuplicateOfDocumentId)
+                WHERE NULLIF(LTRIM(RTRIM(a.AllowedUserGroups)), '') IS NULL
+                  AND NULLIF(LTRIM(RTRIM(d.AllowedUserGroups)), '') IS NULL
+                  AND a.FileName IS NOT NULL
+                  AND a.SourceModifiedAt IS NOT NULL
+                  AND (
+                       @DocumentId IS NULL
+                       OR a.DocumentId = @DocumentId
+                       OR a.DuplicateOfDocumentId = @DocumentId
+                       OR EXISTS (
+                           SELECT 1
+                           FROM dbo.FileProcessingAttempts anchor
+                           WHERE (anchor.DocumentId = @DocumentId OR anchor.DuplicateOfDocumentId = @DocumentId)
+                             AND (
+                                 (NULLIF(anchor.SharePointFileId, '') IS NOT NULL
+                                  AND anchor.SharePointFileId = a.SharePointFileId
+                                  AND ISNULL(anchor.SharePointDriveId, '') = ISNULL(a.SharePointDriveId, ''))
+                                 OR (NULLIF(anchor.SharePointFileId, '') IS NULL
+                                     AND NULLIF(a.SharePointFileId, '') IS NULL
+                                     AND anchor.SourceType = a.SourceType
+                                     AND LOWER(anchor.FileName) = LOWER(a.FileName))
+                             )
+                       )
+                  )
+                  AND (@FileName IS NULL OR LOWER(a.FileName) = LOWER(@FileName))
+                  AND (@SourceType IS NULL OR a.SourceType = @SourceType)
+            ), Deduplicated AS (
+                SELECT *, ROW_NUMBER() OVER (
+                    PARTITION BY FileIdentity, VersionKey, SourceModifiedAt
+                    ORDER BY StartedAt DESC, AttemptId DESC
+                ) AS AttemptRank
+                FROM Eligible
+            ), RankedVersions AS (
+                SELECT *, ROW_NUMBER() OVER (
+                    PARTITION BY FileIdentity
+                    ORDER BY SourceModifiedAt DESC, StartedAt DESC, AttemptId DESC
+                ) AS VersionRank
+                FROM Deduplicated
+                WHERE AttemptRank = 1
+            ), LatestIdentity AS (
+                SELECT TOP 1 FileIdentity
+                FROM RankedVersions
+                ORDER BY SourceModifiedAt DESC, StartedAt DESC, AttemptId DESC
+            )
+            SELECT r.FileName, r.FileVersion, r.SourceCreatedAt, r.SourceModifiedAt,
+                   r.StartedAt, r.FinishedAt, r.Status, r.SourceType, r.VersionRank
+            FROM RankedVersions r
+            INNER JOIN LatestIdentity i ON i.FileIdentity = r.FileIdentity
+            WHERE r.VersionRank <= 2
+            ORDER BY r.VersionRank ASC;
         `);
-    return result.recordset[0] || null;
+    const records = result.recordset || [];
+    return {
+        latest: records.find(record => Number(record.VersionRank) === 1) || records[0] || null,
+        previous: records.find(record => Number(record.VersionRank) === 2) || null
+    };
 }
 
 module.exports = { startFileAttempt, updateFileAttempt, getFileHistoryIntent, getLatestFileAttempt };
