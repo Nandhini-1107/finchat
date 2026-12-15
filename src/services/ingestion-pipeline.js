@@ -6,6 +6,7 @@ const { validateDocumentBuffer } = require('../utils/validation');
 const { ValidationError, sanitizeErrorMessage } = require('../utils/errors');
 const { analyzeDocument } = require('./document-intelligence');
 const { normalizeContent } = require('./content-normalizer');
+const { saveWorkbookSheets } = require('./workbook-storage');
 const { startFileAttempt, updateFileAttempt } = require('./file-processing-history');
 const { extractFinancialFactsUnified, isStorableFinancialFact } = require('./financial-extraction-client');
 const { createChunks } = require('./chunking');
@@ -254,6 +255,13 @@ async function processDocumentIngestion({
         log(`=== ${currentStep} ===`);
 
         const normalized = normalizeContent(docIntelResult, documentId, { log });
+        const nonFinancialWorkbookPages = await saveWorkbookSheets(documentId, extractedTables, corrId).catch(error => {
+            log(`Workbook source storage unavailable for DocumentId=${documentId}: ${error.code || error.name}`);
+            return [];
+        });
+        const financialInput = nonFinancialWorkbookPages.length
+            ? { ...normalized, tables: normalized.tables.filter(table => !nonFinancialWorkbookPages.includes(table.page_number)) }
+            : normalized;
         const normMarkdownLen = (normalized.fullMarkdown || normalized.content || '').length;
 
         log(`Step 4 Output: Normalized ${normalized.tables.length} table(s), ${normalized.paragraphs.length} paragraph(s) (${normMarkdownLen} chars markdown).`);
@@ -299,7 +307,7 @@ async function processDocumentIngestion({
         currentStep = 'STEP 5: STRUCTURED FACT EXTRACTION';
         log(`=== ${currentStep} ===`);
 
-        const rawExtractedFacts = await extractFinancialFactsUnified(normalized, {
+        const rawExtractedFacts = await extractFinancialFactsUnified(financialInput, {
             documentId,
             fileName,
             authorityRank,

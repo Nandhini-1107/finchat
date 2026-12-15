@@ -3,6 +3,7 @@ const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
 const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
 const { getFileHistoryIntent, getLatestFileAttempt } = require('../services/file-processing-history');
+const { answerCatalogQuestion, lookupWorkbookCell } = require('../services/workbook-storage');
 const { classifyIntent } = require('../services/intent-classifier');
 const embeddingsService = require('../services/embeddings');
 const azureSearchService = require('../services/azure-search');
@@ -273,6 +274,33 @@ const chatHandler = async (request, context) => {
             }
 
             searchFilter = `source eq '${targetDoc.FileName.replace(/'/g, "''")}'`;
+        }
+
+        if ((!targetDoc || /\.xlsx?$/i.test(targetDoc.FileName)) && !basisFollowUp) {
+            try {
+                const match = await lookupWorkbookCell(targetDoc?.DocumentId ?? null, question);
+                if (match) {
+                    const status = match.needsClarification ? 'NEEDS_CLARIFICATION'
+                        : match.insufficientEvidence ? 'NO_APPROVED_EVIDENCE' : 'SUCCESS';
+                    const resolvedDocumentId = match.documentId ?? targetDoc?.DocumentId ?? null;
+                    return {
+                        status: 200,
+                        jsonBody: {
+                            status,
+                            governanceStatus: status,
+                            routeUsed: 'WORKBOOK_SQL',
+                            answer: match.answer,
+                            sources: match.source ? [{ documentId: resolvedDocumentId, fileName: match.fileName, sourceLocation: match.source }] : [],
+                            documentId: resolvedDocumentId,
+                            insufficientEvidence: Boolean(match.insufficientEvidence || match.needsClarification),
+                            ...(match.needsClarification ? { clarificationDetails: { candidateOptions: { workbooks: match.choices } } } : {}),
+                            correlationId
+                        }
+                    };
+                }
+            } catch (error) {
+                context.warn(`[${correlationId}] Direct workbook lookup unavailable: ${error.code || error.name}`);
+            }
         }
 
         // STEP 1: Dynamic catalog load + Intent classification & disambiguation
@@ -572,6 +600,29 @@ const chatHandler = async (request, context) => {
             formattedSources = [];
             sqlSources = [];
             ragSources = [];
+        }
+
+        if (targetDoc && /\.xlsx?$/i.test(targetDoc.FileName) && !basisFollowUp && insufficientEvidence
+            && !hasSqlEvidence && ['SINGLE_FACT', 'NARRATIVE'].includes(intent.operation)) {
+            try {
+                const catalogAnswer = await answerCatalogQuestion(targetDoc.DocumentId, question, correlationId);
+                if (catalogAnswer) {
+                    return {
+                        status: 200,
+                        jsonBody: {
+                            status: 'SUCCESS',
+                            governanceStatus: 'SUCCESS',
+                            routeUsed: 'WORKBOOK_SQL',
+                            answer: catalogAnswer,
+                            documentId: targetDoc.DocumentId,
+                            insufficientEvidence: false,
+                            correlationId
+                        }
+                    };
+                }
+            } catch (error) {
+                context.warn(`[${correlationId}] Workbook lookup unavailable: ${error.message}`);
+            }
         }
 
         const tokenUsage = {

@@ -229,6 +229,12 @@ function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
 
             if (jsonData.length === 0) return;
             const range = xlsx.utils.decode_range(worksheet['!ref']);
+            const sourceCells = Object.entries(worksheet)
+                .filter(([address]) => /^[A-Z]+\d+$/.test(address))
+                .map(([address, cell]) => ({
+                    address, type: cell.t, value: cell.v ?? null,
+                    display: cell.w ?? null, formula: cell.f ?? null, numberFormat: cell.z ?? null
+                }));
             jsonData.forEach((row, r) => row.forEach((value, c) => {
                 const cell = worksheet[xlsx.utils.encode_cell({ r: range.s.r + r, c: range.s.c + c })];
                 if (cell?.t === 'n' && cell.z && xlsx.SSF.is_date(cell.z)) {
@@ -251,6 +257,8 @@ function extractFromExcel(excelBuffer, fileName = 'workbook.xlsx') {
                 columnCount: colCount,
                 cells,
                 sheetName,
+                usedRange: worksheet['!ref'],
+                sourceCells,
                 boundingRegions: [{ pageNumber }]
             });
 
