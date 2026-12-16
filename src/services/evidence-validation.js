@@ -1,6 +1,5 @@
 const { buildPeriodMatchPatterns } = require('./conflict-resolver');
 const { analyzeQuery, normalizePeriodToken, normalizeForMatch } = require('./query-analyzer');
-const { getEntityAliases, getMetricAliases } = require('./calculation-engine');
 
 const BRAND_STOP_WORDS = new Set([
     'llc', 'ltd', 'inc', 'corp', 'corporation', 'co', 'company', 'group', 'holdings', 'limited', 'the', 'and', 'of'
@@ -37,9 +36,7 @@ function buildCatalogFromFacts(facts = []) {
         metrics: Array.from(metrics),
         entities: Array.from(entities),
         periods: Array.from(periods),
-        bases: Array.from(bases),
-        entityAliases: [],
-        metricAliases: []
+        bases: Array.from(bases)
     };
 }
 
@@ -125,12 +122,8 @@ function findRelevantStructuredFacts(question, facts = [], intent = null) {
     // Derive constraints from provided intent or analyze against the local facts catalog
     let constraints = intent;
     if (!constraints || (!constraints.sqlMetrics?.length && !constraints.metrics?.length && !constraints.entities?.length && !constraints.periods?.length)) {
-        const localCatalog = buildCatalogFromFacts(facts);
-        constraints = analyzeQuery(question, {
-            catalog: localCatalog,
-            entityAliases: getEntityAliases(),
-            metricAliases: getMetricAliases()
-        });
+        const catalog = buildCatalogFromFacts(facts);
+        constraints = analyzeQuery(question, { catalog });
     }
 
     const targetMetrics = (constraints.sqlMetrics && constraints.sqlMetrics.length > 0)
@@ -211,13 +204,16 @@ function filterRelevantChunks(question, chunks = [], intent = null) {
 
     const targetEntities = (intent && Array.isArray(intent.entities)) ? intent.entities : [];
 
+    const entityWords = new Set(targetEntities.flatMap(entity => normalizeForMatch(entity).split(/\s+/)));
+    const topicTokens = queryTokens.filter(token => !entityWords.has(token));
+
     const scored = chunks.map(chunk => {
         const haystack = normalizeForMatch(
             `${chunk.title || ''} ${chunk.heading || ''} ${chunk.source || ''} ${chunk.fileName || ''} ${chunk.content || ''}`
         );
 
         let tokenHits = 0;
-        for (const t of queryTokens) {
+        for (const t of topicTokens) {
             if (haystack.includes(t)) tokenHits++;
         }
 
@@ -235,14 +231,7 @@ function filterRelevantChunks(question, chunks = [], intent = null) {
         return { chunk, tokenHits, entityMatch };
     });
 
-    // Enforce entity scoping if at least one chunk matched the requested entity
-    const anyEntityMatch = targetEntities.length > 0 && scored.some(s => s.entityMatch);
-    let kept = anyEntityMatch ? scored.filter(s => s.entityMatch) : scored;
-
-    // Require at least 1 meaningful query token overlap if any chunk achieves it (avoid unrelated noise)
-    if (queryTokens.length > 0 && kept.some(s => s.tokenHits > 0)) {
-        kept = kept.filter(s => s.tokenHits > 0);
-    }
+    const kept = scored.filter(s => s.entityMatch && (!topicTokens.length || s.tokenHits > 0));
 
     // Deduplicate by chunk id or content+source
     const seen = new Set();

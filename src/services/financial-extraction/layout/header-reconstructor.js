@@ -7,6 +7,7 @@ const {
     SCOPE_RE,
     AS_OF_RE,
     normalizePeriodLabel,
+    normalizeCalendarDate,
     normalizeBasisLabel,
     resolveHierarchicalPeriod
 } = require('../context/context-graph');
@@ -105,9 +106,9 @@ function reconstructTableHeaders(table) {
             columnIndex: c,
             headerPath,
             rawHeader: headerPath[headerPath.length - 1] || `Column_${c + 1}`,
-            periodLabel: (!isPureAsOfYear && resolvedPeriod.periodLabel)
+            periodLabel: normalizeCalendarDate(combined) || ((!isPureAsOfYear && resolvedPeriod.periodLabel)
                 ? resolvedPeriod.periodLabel
-                : ((periodMatch && !isPureAsOfYear) ? normalizePeriodLabel(periodMatch[1]) : null),
+                : ((periodMatch && !isPureAsOfYear) ? normalizePeriodLabel(periodMatch[1]) : null)),
             periodType: resolvedPeriod.periodType || null,
             asOfDate: asOfMatch ? asOfMatch[1].trim() : null,
             reportingBasis: basisMatch ? normalizeBasisLabel(basisMatch[1]) : null,

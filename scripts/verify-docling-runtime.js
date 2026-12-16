@@ -3,6 +3,7 @@
 require('../src/utils/config');
 const fs = require('fs');
 const path = require('path');
+const { resolveModelsHomeDir } = require('../src/services/docling-extractor');
 
 function verifyDoclingRuntime(options = {}) {
     let docling;
@@ -18,9 +19,7 @@ function verifyDoclingRuntime(options = {}) {
         };
     }
 
-    const modelsHome = options.dir || process.env.DOCLING_RS_HOME || (
-        process.env.DOCLING_MODELS_DIR ? path.dirname(path.resolve(process.env.DOCLING_MODELS_DIR)) : undefined
-    );
+    const modelsHome = options.dir || resolveModelsHomeDir();
 
     const status = docling.checkDependencies(modelsHome ? { dir: modelsHome } : undefined);
 

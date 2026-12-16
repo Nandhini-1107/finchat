@@ -6,6 +6,7 @@
 require('../utils/config');
 const crypto = require('crypto');
 const sql = require('mssql');
+const { normalizeNumericDate } = require('../utils/reporting-date');
 const { areValuesEqual } = require('./unit-normalizer');
 const { getPool, createFactConflict } = require('./sql');
 
@@ -389,6 +390,20 @@ function buildPeriodMatchPatterns(periodStr) {
     const raw = String(periodStr || '').trim();
     if (!raw) return [];
     const variants = new Set([raw.toLowerCase()]);
+    const date = normalizeNumericDate(raw);
+    if (date) {
+        const [year, month, day] = date.split('-');
+        variants.add(date);
+        variants.add(`${year}/${month}/${day}`);
+        for (const separator of ['-', '/']) {
+            for (const m of new Set([month, String(Number(month))])) {
+                for (const d of new Set([day, String(Number(day))])) {
+                    variants.add([m, d, year].join(separator));
+                }
+            }
+        }
+        return [...variants];
+    }
 
     const fyQuarter = raw.match(/^(?:FY\s*)?(20\d{2}|19\d{2})\s*[-/]?\s*(Q[1-4])$/i);
     const qFirst = raw.match(/^(Q[1-4])\s*(?:of\s*|[-/]\s*)?(?:FY\s*)?(20\d{2}|19\d{2})$/i);

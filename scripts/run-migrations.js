@@ -4,10 +4,26 @@
 require('../src/utils/config');
 const fs = require('fs');
 const path = require('path');
+const { parseArgs } = require('node:util');
 const sql = require('mssql');
 
 async function runMigrations() {
-    const force = process.argv.includes('--force');
+    const { values: { force, only, plan } } = parseArgs({
+        options: { force: { type: 'boolean' }, only: { type: 'string' }, plan: { type: 'boolean' } }
+    });
+    const migrationsDir = path.resolve(__dirname, '../database/migrations');
+    const allMigrations = fs.readdirSync(migrationsDir).filter(file => file.endsWith('.sql')).sort();
+    const migrationFiles = only === undefined
+        ? allMigrations
+        : allMigrations.filter(file => file === only || file.startsWith(`${only}_`));
+    if (only !== undefined && migrationFiles.length !== 1) {
+        throw new Error(`--only must match one migration number or filename. Available: ${allMigrations.join(', ')}`);
+    }
+    if (plan) {
+        console.log('Selected migrations (no database connection):');
+        migrationFiles.forEach(file => console.log(file));
+        return;
+    }
 
     console.log('================================================================');
     console.log('       FINORA AI — AZURE SQL DATABASE MIGRATION RUNNER          ');
@@ -43,17 +59,6 @@ async function runMigrations() {
         process.exit(1);
     }
 
-    const migrationsDir = path.resolve(__dirname, '../database/migrations');
-    if (!fs.existsSync(migrationsDir)) {
-        console.error(`Error: Migrations directory not found at ${migrationsDir}`);
-        await pool.close();
-        process.exit(1);
-    }
-
-    const migrationFiles = fs.readdirSync(migrationsDir)
-        .filter(f => f.endsWith('.sql'))
-        .sort();
-
     // Check existing SchemaMigrations history if table exists
     const appliedSet = new Set();
     try {
@@ -68,7 +73,7 @@ async function runMigrations() {
         // Ignore if SchemaMigrations does not exist yet
     }
 
-    console.log(`Discovered ${migrationFiles.length} migration file(s) in database/migrations/:\n`);
+    console.log(`Selected ${migrationFiles.length} migration file(s) in database/migrations/:\n`);
 
     for (const file of migrationFiles) {
         if (!force && appliedSet.has(file)) {

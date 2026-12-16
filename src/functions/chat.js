@@ -2,15 +2,15 @@
 const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
 const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
+const { getFileHistoryIntent, getLatestFileAttempt } = require('../services/file-processing-history');
+const { answerCatalogQuestion, lookupWorkbookCell } = require('../services/workbook-storage');
 const { classifyIntent } = require('../services/intent-classifier');
 const embeddingsService = require('../services/embeddings');
 const azureSearchService = require('../services/azure-search');
 const { getFactsWithConflictContext } = require('../services/conflict-resolver');
 const {
     evaluateDeterministicCalculations,
-    computePeriodComparison,
-    getEntityAliases,
-    getMetricAliases
+    computePeriodComparison
 } = require('../services/calculation-engine');
 const {
     findRelevantStructuredFacts,
@@ -20,6 +20,7 @@ const {
 const { generateAnswer, formatSourcesFooter } = require('../services/answer-generation');
 const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
+const { isReportingBasisFollowUp, stripLeadingGreeting, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
 
 
 const chatHandler = async (request, context) => {
@@ -33,7 +34,30 @@ const chatHandler = async (request, context) => {
         // STEP 0: Parse request, validate permissions, and resolve active LLM
         currentStep = 'STEP 0: REQUEST PARSING & VALIDATION';
         const body = await request.json().catch(() => null);
-        const { question, documentId } = validateChatRequest(body);
+        const requestInput = validateChatRequest(body);
+        const questionWithoutGreeting = stripLeadingGreeting(requestInput.question);
+        const { question, documentId } = continueQuestion(
+            questionWithoutGreeting, requestInput.documentId, body.conversationContext
+        );
+        const basisFollowUp = isReportingBasisFollowUp(questionWithoutGreeting);
+        if (basisFollowUp && question === questionWithoutGreeting) {
+            return {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: 'NEEDS_CLARIFICATION',
+                    governanceStatus: 'NEEDS_CLARIFICATION',
+                    answer: 'Which entity, metric, and period do you mean?',
+                    documentId,
+                    sources: [],
+                    sqlSources: [],
+                    ragSources: [],
+                    factsUsed: [],
+                    insufficientEvidence: true,
+                    correlationId
+                })
+            };
+        }
         const userGroupsHeader = request.headers.get('x-user-groups') || (body && body.userGroups) || null;
         const isArabic = isArabicText(question);
 
@@ -53,6 +77,35 @@ const chatHandler = async (request, context) => {
         }
 
         context.log(`[${correlationId}] Step 0 Output: Question="${question}", TargetDocument=${documentId || 'ALL'}, UserGroups=${userGroupsHeader || 'Public'}`);
+
+        const historyIntent = getFileHistoryIntent(question, documentId);
+        if (historyIntent) {
+            currentStep = 'FILE PROCESSING HISTORY';
+            const history = await getLatestFileAttempt(historyIntent);
+            const latest = history?.latest || null;
+            const previous = history?.previous || null;
+            const displayDate = value => value ? new Date(value).toISOString() : 'unavailable';
+            const describeVersion = (record, label) =>
+                `${label}: ${record.FileName}${record.FileVersion ? ` (version ${record.FileVersion})` : ''}. ` +
+                `Source created ${displayDate(record.SourceCreatedAt)}. Source modified ${displayDate(record.SourceModifiedAt)}. ` +
+                `Processing status ${record.Status}. Attempt started ${displayDate(record.StartedAt)}. ` +
+                `Attempt finished ${displayDate(record.FinishedAt)}.`;
+            const answer = latest
+                ? `${describeVersion(latest, 'Latest version')}${previous
+                    ? ` ${describeVersion(previous, 'Previous version')}`
+                    : ' No previous version with a source modification timestamp is available.'}`
+                : 'No accessible matching file version with a source modification timestamp was found.';
+            const status = latest ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE';
+            return {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status, governanceStatus: status, routeUsed: 'DIRECT_SQL', answer,
+                    documentId, fileMetadata: latest, previousFileMetadata: previous,
+                    insufficientEvidence: !latest, correlationId
+                })
+            };
+        }
 
         let targetDoc = null;
         let searchFilter = null;
@@ -223,6 +276,33 @@ const chatHandler = async (request, context) => {
             searchFilter = `source eq '${targetDoc.FileName.replace(/'/g, "''")}'`;
         }
 
+        if ((!targetDoc || /\.xlsx?$/i.test(targetDoc.FileName)) && !basisFollowUp) {
+            try {
+                const match = await lookupWorkbookCell(targetDoc?.DocumentId ?? null, question);
+                if (match) {
+                    const status = match.needsClarification ? 'NEEDS_CLARIFICATION'
+                        : match.insufficientEvidence ? 'NO_APPROVED_EVIDENCE' : 'SUCCESS';
+                    const resolvedDocumentId = match.documentId ?? targetDoc?.DocumentId ?? null;
+                    return {
+                        status: 200,
+                        jsonBody: {
+                            status,
+                            governanceStatus: status,
+                            routeUsed: 'WORKBOOK_SQL',
+                            answer: match.answer,
+                            sources: match.source ? [{ documentId: resolvedDocumentId, fileName: match.fileName, sourceLocation: match.source }] : [],
+                            documentId: resolvedDocumentId,
+                            insufficientEvidence: Boolean(match.insufficientEvidence || match.needsClarification),
+                            ...(match.needsClarification ? { clarificationDetails: { candidateOptions: { workbooks: match.choices } } } : {}),
+                            correlationId
+                        }
+                    };
+                }
+            } catch (error) {
+                context.warn(`[${correlationId}] Direct workbook lookup unavailable: ${error.code || error.name}`);
+            }
+        }
+
         // STEP 1: Dynamic catalog load + Intent classification & disambiguation
         currentStep = 'STEP 1: INTENT CLASSIFICATION';
         context.log(`[${correlationId}] === ${currentStep} ===`);
@@ -236,8 +316,6 @@ const chatHandler = async (request, context) => {
         const intent = await classifyIntent(question, {
             correlationId,
             catalog,
-            entityAliases: getEntityAliases(),
-            metricAliases: getMetricAliases(),
             documentId: targetDoc ? targetDoc.DocumentId : null
         });
         context.log(`[${correlationId}] Step 1 Output (Intent Routing):`);
@@ -273,7 +351,7 @@ const chatHandler = async (request, context) => {
             };
         }
 
-        if (intent.intentType === 'NEEDS_CLARIFICATION' || intent.route === 'NEEDS_CLARIFICATION') {
+        if (intent.needsClarification || intent.intentType === 'NEEDS_CLARIFICATION' || intent.route === 'NEEDS_CLARIFICATION') {
             const clarificationAnswer = intent.clarificationQuestion || (isArabic
                 ? 'يرجى توضيح سؤالك: حدد اسم الكيان بدقة، أو الفترة المالية، أو المؤشر المالي المطلوب.'
                 : 'Please clarify your question: specify the exact entity, period (e.g., Q1 2026), or metric you are referring to.');
@@ -288,6 +366,7 @@ const chatHandler = async (request, context) => {
                         reason: intent.reasoning || null,
                         candidateOptions: intent.candidateOptions || null
                     },
+                    conversationContext: buildClarificationContext(question, targetDoc?.DocumentId ?? null, intent),
                     documentId: targetDoc ? targetDoc.DocumentId : null,
                     sources: [],
                     sqlSources: [],
@@ -299,7 +378,7 @@ const chatHandler = async (request, context) => {
             };
         }
 
-        const routeUsed = intent.route;
+        const routeUsed = basisFollowUp ? 'DIRECT_SQL' : intent.route;
         const needSql = routeUsed === 'DIRECT_SQL' || routeUsed === 'MIXED';
         const needRag = routeUsed === 'AZURE_SEARCH' || routeUsed === 'MIXED';
 
@@ -493,6 +572,7 @@ const chatHandler = async (request, context) => {
             }
 
             if (insufficientEvidence) {
+                finalAnswer = '';
                 formattedSources = [];
                 sqlSources = [];
                 ragSources = [];
@@ -520,6 +600,29 @@ const chatHandler = async (request, context) => {
             formattedSources = [];
             sqlSources = [];
             ragSources = [];
+        }
+
+        if (targetDoc && /\.xlsx?$/i.test(targetDoc.FileName) && !basisFollowUp && insufficientEvidence
+            && !hasSqlEvidence && ['SINGLE_FACT', 'NARRATIVE'].includes(intent.operation)) {
+            try {
+                const catalogAnswer = await answerCatalogQuestion(targetDoc.DocumentId, question, correlationId);
+                if (catalogAnswer) {
+                    return {
+                        status: 200,
+                        jsonBody: {
+                            status: 'SUCCESS',
+                            governanceStatus: 'SUCCESS',
+                            routeUsed: 'WORKBOOK_SQL',
+                            answer: catalogAnswer,
+                            documentId: targetDoc.DocumentId,
+                            insufficientEvidence: false,
+                            correlationId
+                        }
+                    };
+                }
+            } catch (error) {
+                context.warn(`[${correlationId}] Workbook lookup unavailable: ${error.message}`);
+            }
         }
 
         const tokenUsage = {
@@ -557,6 +660,7 @@ const chatHandler = async (request, context) => {
                 intentType: intent.intentType,
                 operation: intent.operation || 'SINGLE_FACT',
                 answer: finalAnswer,
+                conversationContext: isNoEvidence ? undefined : buildFactContext(relevantFacts, targetDoc?.DocumentId ?? null),
                 documentId: targetDoc ? targetDoc.DocumentId : (relevantFacts[0]?.DocumentId || null),
                 sources: formattedSources,
                 sqlSources,

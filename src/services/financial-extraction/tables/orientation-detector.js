@@ -1,6 +1,8 @@
 'use strict';
 
 const { ORG_RE } = require('../context/context-graph');
+const { reconstructTableHeaders } = require('../layout/header-reconstructor');
+const { classifyColumnRoles } = require('./role-classifier');
 
 /**
  * Dynamic Table Orientation Detection (Section 11).
@@ -20,10 +22,12 @@ function detectTableOrientation(columnRoles, tableContext) {
     const dimCols = columnRoles.filter(c => c.role === 'ReportingDimension');
     const currencyCols = columnRoles.filter(c => c.role === 'Currency');
     const unitCols = columnRoles.filter(c => c.role === 'Unit');
+    const basisCol = columnRoles.find(c => c.role === 'ReportingBasis');
 
     const commonCols = {
         currencyColumnIndex: currencyCols[0] ? currencyCols[0].columnIndex : null,
-        unitColumnIndex: unitCols[0] ? unitCols[0].columnIndex : null
+        unitColumnIndex: unitCols[0] ? unitCols[0].columnIndex : null,
+        reportingBasisColumnIndex: basisCol?.columnIndex ?? null
     };
 
     // Format C: Record-based table (has explicit Metric column + Value column + optional Entity/Period columns)
@@ -82,4 +86,11 @@ function detectTableOrientation(columnRoles, tableContext) {
     };
 }
 
-module.exports = { detectTableOrientation };
+function planTableExtraction(table, context) {
+    const { dataStartRow, columnHeaders } = reconstructTableHeaders(table);
+    const roles = classifyColumnRoles(table.grid || [], dataStartRow, columnHeaders);
+    const periodColumns = new Set(roles.filter(column => column.role === 'ReportingPeriod').map(column => column.columnIndex));
+    return { dataStartRow, periodColumns, plan: detectTableOrientation(roles, context) };
+}
+
+module.exports = { detectTableOrientation, planTableExtraction };

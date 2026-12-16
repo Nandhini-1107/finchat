@@ -7,8 +7,18 @@
 
 const xlsx = require('xlsx');
 
+function readExcelCellDate(cell, date1904) {
+    if (cell?.t !== 'n' || cell.v < 1 || !cell.z || !xlsx.SSF.is_date(cell.z)) return null;
+    const format = cell.z.replace(/"[^"]*"|\\.|\[[^\]]*\]/g, '');
+    if (!/y|d|m{3,}/i.test(format)) return null;
+    const date = xlsx.SSF.parse_date_code(cell.v, { date1904 });
+    if (!date) return null;
+    return [date.y, date.m, date.d].map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0')).join('-');
+}
+
 function extractExcelLayout(excelBuffer, options = {}) {
-    const workbook = xlsx.read(excelBuffer, { type: 'buffer', cellDates: true });
+    const workbook = xlsx.read(excelBuffer, { type: 'buffer', cellNF: true });
+    const date1904 = workbook.Workbook?.WBProps?.date1904 === true;
     const tables = [];
     const paragraphs = [];
     const pages = [];
@@ -25,7 +35,7 @@ function extractExcelLayout(excelBuffer, options = {}) {
             for (let C = range.s.c; C <= range.e.c; C++) {
                 const cellAddress = xlsx.utils.encode_cell({ r: R, c: C });
                 const cell = sheet[cellAddress];
-                row.push(cell ? String(cell.w ?? cell.v ?? '').trim() : '');
+                row.push(readExcelCellDate(cell, date1904) || String(cell?.w ?? cell?.v ?? '').trim());
             }
             rawGrid.push(row);
         }
@@ -66,4 +76,4 @@ function extractExcelLayout(excelBuffer, options = {}) {
     };
 }
 
-module.exports = { extractExcelLayout };
+module.exports = { extractExcelLayout, readExcelCellDate };

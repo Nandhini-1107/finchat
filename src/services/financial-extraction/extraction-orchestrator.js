@@ -38,7 +38,7 @@ async function extractStructuredFinancialFacts(payload) {
     tracker.endStage('contextMs', tCtx);
 
     const tCand = tracker.startStage();
-    const candidates = detectNumericCandidates(layout);
+    const candidates = detectNumericCandidates(layout, contextGraph);
     const candidateIndex = buildCandidateIndex(candidates);
     tracker.endStage('candidateDetectionMs', tCand);
 

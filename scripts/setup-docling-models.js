@@ -19,7 +19,7 @@ function resolveTargetModelsDir() {
     if (process.env.DOCLING_RS_HOME) {
         return path.join(path.resolve(process.env.DOCLING_RS_HOME), '.models');
     }
-    return path.resolve(process.cwd(), '.models');
+    return path.resolve(__dirname, '..', '.models');
 }
 
 function downloadFile(url, destPath, redirectsLeft = 5) {
@@ -95,6 +95,12 @@ function findExpectedSha256(manifest, assetName) {
         return found ? (found.sha256 || found.digest || null) : null;
     }
     if (typeof manifest === 'object') {
+        if (Array.isArray(manifest.artifacts)) {
+            for (const artifact of manifest.artifacts) {
+                const hash = findExpectedSha256(artifact.files, assetName);
+                if (hash) return hash;
+            }
+        }
         if (manifest.assets && typeof manifest.assets === 'object') {
             if (Array.isArray(manifest.assets)) {
                 return findExpectedSha256(manifest.assets, assetName);

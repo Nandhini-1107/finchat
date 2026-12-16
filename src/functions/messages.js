@@ -5,6 +5,7 @@ const {
     ConfigurationBotFrameworkAuthentication,
     TurnContext
 } = require('botbuilder');
+const { isStandaloneGreeting, generateGreetingResponse } = require('../services/greeting-handler');
 
 // ============================================================================
 // BOT FRAMEWORK AUTHENTICATION & ADAPTER CONFIGURATION
@@ -118,6 +119,9 @@ function extractUserIdentity(context) {
 class FinchatTeamsBot extends ActivityHandler {
     constructor() {
         super();
+        const followUpContexts = new Map();
+        const followUpTtlMs = 30 * 60 * 1000;
+        const maxFollowUpContexts = 1000;
 
         // Handle user message activities
         this.onMessage(async (context, next) => {
@@ -150,7 +154,40 @@ class FinchatTeamsBot extends ActivityHandler {
                     return;
                 }
 
+                // Standalone greetings use a short LLM-only path. This returns before
+                // reading or changing follow-up context and never calls /api/chat.
+                if (isStandaloneGreeting(question)) {
+                    let greetingAnswer;
+                    try {
+                        greetingAnswer = await generateGreetingResponse(question, correlationId);
+                    } catch (greetingError) {
+                        context.warn?.(`[finchat-teams] [${correlationId}] Greeting response generation failed: ${greetingError.message}`);
+                        greetingAnswer = /[\u0600-\u06FF]/u.test(question)
+                            ? 'مرحبًا! كيف يمكنني مساعدتك؟'
+                            : 'Hello! How can I help you?';
+                    }
+
+                    if (context.activity.serviceUrl) {
+                        await context.sendActivity({ type: 'message', text: greetingAnswer });
+                    }
+                    const httpResponse = context.turnState && context.turnState.get('httpResponse');
+                    if (httpResponse) {
+                        httpResponse.send({
+                            status: 'success', answer: greetingAnswer, sources: [],
+                            insufficientEvidence: false, correlationId
+                        });
+                    }
+                    await next();
+                    return;
+                }
+
                 const identity = extractUserIdentity(context);
+                const activity = context.activity;
+                const conversationKey = activity.channelId === 'msteams' && activity.conversation?.id &&
+                    identity.tenantId && activity.from?.aadObjectId
+                    ? JSON.stringify([identity.tenantId, activity.conversation.id, identity.aadObjectId])
+                    : null;
+                const previous = followUpContexts.get(conversationKey);
                 const chatUrl = getFinoraChatUrl();
                 const timeoutMs = Number(process.env.FINORA_CHAT_TIMEOUT_MS) || 60000;
 
@@ -177,7 +214,8 @@ class FinchatTeamsBot extends ActivityHandler {
                     userEmail: identity.userEmail || null,
                     tenantId: identity.tenantId || null,
                     userGroups: identity.userGroups || null,
-                    correlationId
+                    correlationId,
+                    conversationContext: previous?.expiresAt > Date.now() ? previous.value : undefined
                 };
 
                 // Forward question to existing /api/chat endpoint strictly as a communication bridge
@@ -240,6 +278,19 @@ class FinchatTeamsBot extends ActivityHandler {
                 if (!result || typeof result.answer !== 'string' || !result.answer.trim()) {
                     console.error(`[finchat-teams] [${correlationId}] Invalid backend response format:`, JSON.stringify(result).slice(0, 500));
                     throw new Error('No valid answer returned from Finora backend.');
+                }
+                if (conversationKey) {
+                    followUpContexts.delete(conversationKey);
+                    if (result.conversationContext) {
+                        const now = Date.now();
+                        for (const [key, entry] of followUpContexts) {
+                            if (entry.expiresAt <= now) followUpContexts.delete(key);
+                        }
+                        if (followUpContexts.size >= maxFollowUpContexts) {
+                            followUpContexts.delete(followUpContexts.keys().next().value);
+                        }
+                        followUpContexts.set(conversationKey, { value: result.conversationContext, expiresAt: now + followUpTtlMs });
+                    }
                 }
 
                 // Preserve answer verbatim without regenerating, summarizing, or modifying financial content

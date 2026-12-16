@@ -2,7 +2,7 @@
  * Metric-Agnostic Financial Query Analyzer & Disambiguator
  *
  * Identifies requested metrics, entities, periods, reporting bases, and operations
- * dynamically from database catalogs and extensible alias registries—without
+ * dynamically from database catalogs—without
  * hardcoding particular entities, metrics, periods, or questions.
  */
 
@@ -17,6 +17,8 @@ const GENERIC_AMBIGUOUS_METRIC_HEADS = new Set([
     'أصول', 'اصول', 'التزامات', 'نقد', 'نسبة', 'نسب', 'رصيد', 'ايرادات', 'إيرادات'
 ]);
 
+const { NUMERIC_DATE_PATTERN, normalizeNumericDate } = require('../utils/reporting-date');
+
 const NARRATIVE_CUES_RE = /\b(?:policy|policies|guideline|guidelines|procedure|procedures|handbook|commentary|notes?|remarks?|management|audit\s+observations?|observation|observations|driver|drivers|reason|reasons|why|explain|explanation|overview|summary|summarize|background|context|terms|eligibility|rules|regulations?|instructions|process|qualitative|disclosure|disclosures|md\s*&\s*a|mda|footnote|footnotes|additional\s+information)\b|(?:شروط|سياسة|سياسات|دليل|إجراءات|ملاحظات|تعليق|الإدارة|لماذا|سبب|أسباب|شرح|ملخص|نظرة\s+عامة|إفصاح|افصاح|إفصاحات|افصاحات)/i;
 const OPERATION_PATTERNS = {
     CONFLICT_CHECK: /\b(?:conflict|conflicts|conflicting|mismatch|mismatches|discrepanc(?:y|ies)|dispute|disputed|reconcile|agree|disagree)\b|(?:تعارض|تناقض|تضارب|اختلاف\s+المصادر)/i,
@@ -30,6 +32,13 @@ const OPERATION_PATTERNS = {
 const ALL_ENTITIES_PHRASE_RE = /\b(?:all\s+(?:entities|companies|subsidiaries|divisions)|consolidated|group[- ]wide|combined|overall|total\s+across)\b|(?:جميع\s+الشركات|المجمعة|الإجمالي\s+العام)/i;
 
 const MONTH_PATTERN = '(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)';
+const MONTH_NAME_RE = new RegExp(`^${MONTH_PATTERN}$`, 'i');
+const ENTITY_SHORT_NAME_STOP_WORDS = new Set([
+    'what', 'which', 'show', 'give', 'find', 'from', 'with', 'were', 'have', 'tell', 'than',
+    'that', 'this', 'compare', 'between', 'across', 'actual', 'budget', 'forecast', 'target',
+    'company', 'entity', 'group', 'holdings', 'limited', 'corporation', 'financial', 'reporting',
+    'total', 'overall', 'latest', 'quarter', 'year', 'month', ...GENERIC_AMBIGUOUS_METRIC_HEADS
+]);
 
 function escapeRegex(str) {
     return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -47,6 +56,8 @@ function normalizeForMatch(text) {
 function normalizePeriodToken(token) {
     const raw = normalizeArabicText(String(token || '')).trim();
     if (!raw) return '';
+    const date = normalizeNumericDate(raw);
+    if (date) return date;
 
     const fyQ = raw.match(/^(?:FY\s*)?(20\d{2}|19\d{2})\s*[-/]?\s*(Q[1-4])$/i);
     if (fyQ) return `FY ${fyQ[1]} ${fyQ[2].toUpperCase()}`;
@@ -101,8 +112,8 @@ function extractPeriodsFromQuestion(question) {
     };
 
     const patterns = [
-        // ISO date: 2025-12-31
-        /\b(?:20\d{2}|19\d{2})-\d{2}-\d{2}\b/g,
+        // Fully specified ISO and month-first dates take precedence over bare years.
+        new RegExp(NUMERIC_DATE_PATTERN.source, 'g'),
         // Compound FY + Quarter / Half: FY 2025 Q1, FY2025-Q2, 2025 Q1
         /\b(?:FY\s*)?(?:20\d{2}|19\d{2})\s*[-/]?\s*(?:Q[1-4]|H[12])\b/gi,
         // Quarter / Half + FY / Year: Q1 2026, Q2 FY 2025, Q1 of 2026
@@ -184,22 +195,22 @@ function extractReportingBasesFromQuestion(question) {
     return Array.from(new Set(bases));
 }
 
-function matchAliasTermInText(normQuestion, aliasStr) {
-    if (!normQuestion || !aliasStr) return false;
-    const isAscii = /^[a-z0-9\s&.'\-/]+$/i.test(aliasStr);
+function matchTermInText(normQuestion, term) {
+    if (!normQuestion || !term) return false;
+    const isAscii = /^[a-z0-9\s&.'\-/]+$/i.test(term);
     if (isAscii) {
-        const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(aliasStr)}(?:$|[^a-z0-9])`, 'i');
+        const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(term)}(?:$|[^a-z0-9])`, 'i');
         return re.test(normQuestion);
     }
-    return normQuestion.includes(aliasStr);
+    return normQuestion.includes(term);
 }
 
 /**
- * Resolves terms in question against combined catalog + alias registries.
+ * Resolves terms in question against catalog names and source labels.
  * Tracks longest non-overlapping matches to prevent substring pollution (e.g., "Profit" inside "Net Profit").
  */
 function matchTermsAgainstEntries(normQuestion, entries) {
-    // entries: [{ term: lowerStr, canonical: string, source: 'alias'|'canonical'|'originalLabel' }]
+    // entries: [{ term: lowerStr, canonical: string, source: 'canonical'|'originalLabel' }]
     const sorted = [...entries].sort((a, b) => b.term.length - a.term.length);
     const matchedSpans = [];
     const matchedCanonicals = [];
@@ -241,6 +252,22 @@ function matchTermsAgainstEntries(normQuestion, entries) {
         rawTerms: Array.from(new Set(matchedRawTerms)),
         spans: matchedSpans
     };
+}
+
+function findShortEntityMatch(question, entities, metricSpans) {
+    for (const token of question.matchAll(/[\p{L}][\p{L}\p{N}]+/gu)) {
+        const [term] = token;
+        const start = token.index;
+        const end = start + term.length;
+        if (term.length < 4 || ENTITY_SHORT_NAME_STOP_WORDS.has(term) ||
+            (MONTH_NAME_RE.test(term) && /^\s+\d{4}\b/.test(question.slice(end))) ||
+            metricSpans.some(span => start < span.end && end > span.start)) continue;
+        const matches = [...new Set(entities.filter(entity =>
+            normalizeForMatch(entity).match(/[\p{L}\p{N}]+/gu)?.includes(term)
+        ))];
+        if (matches.length) return { term, start, end, matches };
+    }
+    return null;
 }
 
 /**
@@ -353,8 +380,6 @@ function classifyRouteFromSignals({ question, hasMetricSignal, hasEntitySignal, 
  */
 function analyzeQuery(question, {
     catalog = null,
-    entityAliases = [],
-    metricAliases = [],
     llmIntent = null,
     documentId = null
 } = {}) {
@@ -367,12 +392,10 @@ function analyzeQuery(question, {
         metrics: [],
         entities: [],
         periods: [],
-        bases: [],
-        entityAliases: [],
-        metricAliases: []
+        bases: []
     };
 
-    // Build combined entity entries (DB aliases + registered aliases + dynamic DB entity names)
+    // Build entity entries from the catalog
     const entityEntries = [];
     const seenEntEntry = new Set();
     const addEntEntry = (term, canonical) => {
@@ -385,8 +408,6 @@ function analyzeQuery(question, {
         entityEntries.push({ term: t, canonical: c });
     };
 
-    for (const a of (cat.entityAliases || [])) addEntEntry(a.alias, a.canonical);
-    for (const a of (entityAliases || [])) addEntEntry(a.alias, a.canonical);
     for (const e of (cat.entities || [])) addEntEntry(e, e);
     if (llmIntent && Array.isArray(llmIntent.entities)) {
         for (const e of llmIntent.entities) {
@@ -395,7 +416,7 @@ function analyzeQuery(question, {
         }
     }
 
-    // Build combined metric entries (DB aliases + registered aliases + dynamic DB metrics & OriginalLabels)
+    // Build metric entries from canonical names and source labels
     const metricEntries = [];
     const seenMetEntry = new Set();
     const addMetEntry = (term, canonical) => {
@@ -408,8 +429,6 @@ function analyzeQuery(question, {
         metricEntries.push({ term: t, canonical: c });
     };
 
-    for (const a of (cat.metricAliases || [])) addMetEntry(a.alias, a.canonical);
-    for (const a of (metricAliases || [])) addMetEntry(a.alias, a.canonical);
     for (const m of (cat.metrics || [])) addMetEntry(m, m);
     for (const row of (cat.factsSummary || [])) {
         if (row.OriginalLabel && row.Metric) {
@@ -419,12 +438,33 @@ function analyzeQuery(question, {
 
     const entityMatches = matchTermsAgainstEntries(normQ, entityEntries);
     const metricMatches = matchTermsAgainstEntries(normQ, metricEntries);
+    const shortEntity = entityMatches.canonicals.length === 0 && !ALL_ENTITIES_PHRASE_RE.test(normQ)
+        ? findShortEntityMatch(normQ, cat.entities || [], metricMatches.spans)
+        : null;
+    if (shortEntity?.matches.length === 1) {
+        const [canonical] = shortEntity.matches;
+        entityMatches.canonicals.push(canonical);
+        entityMatches.spans.push({ ...shortEntity, canonical });
+    }
     const { periods, partialPeriods, isRelative } = extractPeriodsFromQuestion(rawQ);
     const bases = extractReportingBasesFromQuestion(rawQ);
 
+    const namedDay = rawQ.match(new RegExp(`\\b(${MONTH_PATTERN})\\s+([12]?\\d|3[01])(?:st|nd|rd|th)?\\b`, 'i'));
+    let matchingDays = [];
+    if (namedDay && periods.length === 0) {
+        const month = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(namedDay[1].slice(0, 3).toLowerCase()) + 1;
+        const suffix = `-${String(month).padStart(2, '0')}-${namedDay[2].padStart(2, '0')}`;
+        const rows = (cat.factsSummary || []).filter(row =>
+            (!entityMatches.canonicals.length || entityMatches.canonicals.includes(row.Entity)) &&
+            (!metricMatches.canonicals.length || metricMatches.canonicals.includes(row.Metric)) &&
+            (!bases.length || !row.ReportingBasis || bases.some(b => b.toLowerCase() === row.ReportingBasis.toLowerCase())));
+        matchingDays = [...new Set(rows.map(row => normalizeNumericDate(row.PeriodLabel)).filter(date => date?.endsWith(suffix)))];
+        if (matchingDays.length === 1) periods.push(matchingDays[0]);
+    }
+
     // Combine periods with LLM-extracted periods only if regex missed any valid ones
     const allPeriods = [...periods];
-    if (llmIntent && Array.isArray(llmIntent.periods)) {
+    if (!namedDay && llmIntent && Array.isArray(llmIntent.periods)) {
         for (const lp of llmIntent.periods) {
             const np = normalizePeriodToken(lp);
             if (np && !allPeriods.some(p => p.toLowerCase() === np.toLowerCase())) {
@@ -446,7 +486,7 @@ function analyzeQuery(question, {
         ? extractUnmatchedMetricPhrase(rawQ, entityMatches.spans, allPeriods)
         : null;
 
-    // Collect metric filter terms (canonical names + matched aliases + LLM metrics + unmatched phrase)
+    // Collect metric filter terms (canonical names + source labels + LLM metrics + unmatched phrase)
     const sqlMetrics = Array.from(new Set([
         ...metricMatches.canonicals,
         ...metricMatches.rawTerms,
@@ -457,7 +497,7 @@ function analyzeQuery(question, {
     const sqlEntities = Array.from(new Set([
         ...entityMatches.canonicals,
         ...entityMatches.rawTerms,
-        ...((llmIntent && Array.isArray(llmIntent.entities)) ? llmIntent.entities : [])
+        ...(!shortEntity && Array.isArray(llmIntent?.entities) ? llmIntent.entities : [])
     ].map(e => String(e).trim()).filter(Boolean)));
 
     // Check qualitative/quantitative routing
@@ -485,13 +525,18 @@ function analyzeQuery(question, {
     const hasCatalogFacts = Array.isArray(cat.factsSummary) && cat.factsSummary.length > 0;
     const explicitAmbiguousRe = /(clarify|unclear|ambiguous|which company|what period|غير واضح|توضيح|أي شركة|أي فترة)/i;
 
-    if (explicitAmbiguousRe.test(rawQ)) {
+    if (namedDay && !periods.length && (route === 'DIRECT_SQL' || route === 'MIXED')) {
+        needsClarification = true;
+        candidateOptions.periods = matchingDays;
+        clarificationReason = `A year is needed to resolve "${namedDay[0]}".`;
+        clarificationQuestion = `Which year do you mean for ${namedDay[0]}?${matchingDays.length ? ' Choose ' + matchingDays.join(' or ') + '.' : ' Please specify the full date.'}`;
+    } else if (explicitAmbiguousRe.test(rawQ)) {
         needsClarification = true;
         clarificationReason = 'Explicit ambiguity request';
     } else if ((route === 'DIRECT_SQL' || route === 'MIXED') && hasCatalogFacts) {
         // 1. Ambiguous broad metric term (e.g., user asked "profit" when Gross/Operating/Net Profit exist and no exact "Profit" metric exists)
         if (metricMatches.canonicals.length === 0) {
-            const broadHeadTokens = Array.from(GENERIC_AMBIGUOUS_METRIC_HEADS).filter(head => matchAliasTermInText(normQ, head));
+            const broadHeadTokens = Array.from(GENERIC_AMBIGUOUS_METRIC_HEADS).filter(head => matchTermInText(normQ, head));
             for (const head of broadHeadTokens) {
                 const candidateMetrics = cat.metrics.filter(m => {
                     const nm = normalizeForMatch(m);

@@ -3,6 +3,7 @@
 const { normalizeArabicDigits } = require('../../arabic-normalizer');
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
 const { segmentSentences } = require('../narrative/sentence-segmenter');
+const { planTableExtraction } = require('../tables/orientation-detector');
 
 /**
  * Independent Numerical Candidate Detection & Contextual Classification (Sections 17 & 26).
@@ -57,6 +58,16 @@ function classifyParagraphSpan(raw, sentence, startIdx) {
     const hasScale = /(?:trillion|billion|crore|million|lakh|lac|thousand|bn|mn|cr|tn|مليار|مليون|ألف|الف)/i.test(normRaw);
     const isPct = /%|٪|\bpercent\b/i.test(normRaw);
 
+    // A number inherits its meaning from the surrounding clause. Leave identifiers,
+    // times and unqualified quantities in the original searchable paragraph.
+    const nearby = prefix.split(/[;!?]/).pop() + ' ' + suffix.split(/[;!?]/)[0];
+    const financialContext = /\b(?:revenues?|turnover|sales|profits?|loss(?:es)?|income|expenses?|costs?|fees?|tax(?:es)?|cash|balances?|assets?|liabilit(?:y|ies)|equity|debt|earnings|ebitda|budgets?|forecasts?|dividends?|investments?|receivables?|payables?|rates?|yield|capital|reported|recorded|posted|earned|incurred)\b/i.test(nearby) ||
+        /إيراد|ربح|أرباح|مبيعات|تكاليف|مصروفات|بلغت|سجلت/.test(nearby);
+    const attachedCode = /[\p{L}_]$/u.test(prefix) || /^:\d/.test(suffix) || /\d:$/.test(prefix);
+    if (!hasCurrency && (attachedCode || !(financialContext || RATIO_CUE_RE.test(nearby) || OPERATIONAL_CUE_RE.test(nearby)))) {
+        return { candidateType: 'NonFinancial', isFinancial: false, resolved: true };
+    }
+
     if (isPct) {
         return { candidateType: 'PercentageCandidate', isFinancial: true, resolved: false };
     }
@@ -92,25 +103,33 @@ function classifyParagraphSpan(raw, sentence, startIdx) {
     return { candidateType: 'FinancialCandidate', isFinancial: true, resolved: false };
 }
 
-function detectNumericCandidates(layout) {
+function detectNumericCandidates(layout, contextGraph) {
     const candidates = [];
 
     // 1. Table cell candidates
     for (const table of (layout.tables || [])) {
         const grid = table.grid || [];
+        if (grid.length === 0) continue;
         const headerRow = grid[0] || [];
+        const context = contextGraph?.tables.get(table.tableId) || contextGraph?.document || {};
+        const { dataStartRow, periodColumns, plan } = planTableExtraction(table, context);
         for (let r = 0; r < grid.length; r++) {
             const row = grid[r] || [];
             for (let c = 0; c < row.length; c++) {
+                if (/^(?:reporting period|period|date)$/i.test(String(headerRow[c]).trim())) continue;
                 const raw = String(row[c] ?? '').trim();
                 if (!raw) continue;
+                // Numbers embedded in a metric label describe the row, not a value cell.
+                if (r >= dataStartRow && c === plan.metricColumnIndex && /\p{L}/u.test(raw)) continue;
 
                 const origRow = (table.rowOffset || 0) + r;
                 const origCol = (table.colOffset || 0) + c;
                 const tLabel = String(table.tableId).startsWith('T') ? `T${table.tableId}` : `TT${table.tableId}`;
                 const candidateId = `P${table.pageNumber || 1}-${tLabel}-R${origRow}-C${origCol}`;
 
-                if (/^(?:FY|Q[1-4]|H[12])\s*\d{2,4}/i.test(raw) || (r === 0 && /^(?:19|20)\d{2}$/.test(raw))) {
+                if ((r >= dataStartRow && periodColumns.has(c)) ||
+                    /^(?:FY|Q[1-4]|H[12])\s*\d{2,4}/i.test(raw) ||
+                    (r === 0 && /^(?:19|20)\d{2}$/.test(raw))) {
                     candidates.push({
                         candidateId,
                         rawValue: raw,

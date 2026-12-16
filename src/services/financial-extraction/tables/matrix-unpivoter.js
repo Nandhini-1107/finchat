@@ -1,10 +1,8 @@
 'use strict';
 
-const { reconstructTableHeaders } = require('../layout/header-reconstructor');
-const { classifyColumnRoles } = require('./role-classifier');
-const { detectTableOrientation } = require('./orientation-detector');
+const { planTableExtraction } = require('./orientation-detector');
 const { normalizeFinancialNumber } = require('../numeric-normalizer');
-const { normalizePeriodLabel, combinePeriodWithContext } = require('../context/context-graph');
+const { normalizePeriodLabel, combinePeriodWithContext, normalizeBasisLabel, normalizeCalendarDate } = require('../context/context-graph');
 
 /**
  * Dynamic Financial Table Unpivoting Engine (Section 19).
@@ -22,13 +20,11 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
         if (grid.length < 2) continue;
 
         const tblCtx = (contextGraph && contextGraph.tables.get(table.tableId)) || contextGraph?.document || {};
-        const headerInfo = reconstructTableHeaders(table);
-        const colRoles = classifyColumnRoles(grid, headerInfo.dataStartRow, headerInfo.columnHeaders);
-        const plan = detectTableOrientation(colRoles, tblCtx);
+        const { dataStartRow, plan } = planTableExtraction(table, tblCtx);
 
         let activeGroupLabel = null; // For Format F nested row hierarchies (e.g. "UAE Division")
 
-        for (let r = headerInfo.dataStartRow; r < grid.length; r++) {
+        for (let r = dataStartRow; r < grid.length; r++) {
             const row = grid[r] || [];
             if (row.every(c => String(c ?? '').trim() === '')) continue;
 
@@ -44,6 +40,7 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
             const rowPeriodRaw = plan.periodColumnIndex !== null ? String(row[plan.periodColumnIndex] ?? '').trim() : '';
             const rowPeriod = rowPeriodRaw ? normalizePeriodLabel(rowPeriodRaw) : null;
             const rowCurrency = plan.currencyColumnIndex !== null ? String(row[plan.currencyColumnIndex] ?? '').trim() : null;
+            const rowBasis = normalizeBasisLabel(String(row[plan.reportingBasisColumnIndex] ?? '').trim());
 
             const rowDims = {};
             if (activeGroupLabel) rowDims.division = activeGroupLabel;
@@ -104,7 +101,7 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
                 const currency = (norm.unit === 'Percentage' || norm.unit === 'Ratio' || isRatioMetric || isCountMetric)
                     ? null
                     : (norm.currency || rowCurrency || valCol.currency || tblCtx.currency || null);
-                const reportingBasis = valCol.reportingBasis || tblCtx.reportingBasis || 'Actual';
+                const reportingBasis = rowBasis || valCol.reportingBasis || tblCtx.reportingBasis || 'Actual';
                 const reportingScope = valCol.reportingScope || (colDims.division ? 'Division' : (colDims.region ? 'Regional' : (colDims.segment ? 'Segment' : tblCtx.reportingScope))) || null;
 
                 // Collect context evidence IDs
@@ -136,7 +133,7 @@ function extractTableFacts({ tables = [], contextGraph, candidateIndex }) {
                     entityType: 'Company',
                     entityMappingStatus: entity ? 'NewEntity' : 'Unmapped',
                     periodLabel,
-                    asOfDate: valCol.asOfDate || tblCtx.asOfDate || null,
+                    asOfDate: normalizeCalendarDate(periodLabel) || valCol.asOfDate || tblCtx.asOfDate || null,
                     rawValue: rawCell,
                     numericValue: norm.numericValue,
                     normalizedValue: norm.numericValue,
