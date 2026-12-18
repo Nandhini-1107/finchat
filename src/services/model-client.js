@@ -109,6 +109,7 @@ async function chatCompletion({
     temperature,
     responseFormat,
     timeoutMs,
+    signal,
     jobId,
     correlationId,
     tier = 'fast'
@@ -128,8 +129,8 @@ async function chatCompletion({
         `${jobTag}[LLM Selection] Model="${model}" (Provider: ${provider}, Tier: ${selectedTier})`
     );
 
-    const requestOptions = Number.isInteger(timeoutMs)
-        ? { timeout: timeoutMs }
+    const requestOptions = Number.isInteger(timeoutMs) || signal
+        ? { ...(Number.isInteger(timeoutMs) && { timeout: timeoutMs }), ...(signal && { signal }) }
         : undefined;
 
     const payload = {

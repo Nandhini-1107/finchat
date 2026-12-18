@@ -1,4 +1,4 @@
-﻿const { app } = require('@azure/functions');
+const { app } = require('@azure/functions');
 const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
 const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
@@ -20,7 +20,9 @@ const {
 const { generateAnswer, formatSourcesFooter } = require('../services/answer-generation');
 const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
-const { isReportingBasisFollowUp, stripLeadingGreeting, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
+const { preprocessQuery } = require('../services/query-preprocessor');
+const { isConversationLlmEnabled, interpretConversation } = require('../services/conversation-interpreter');
+const { canUseContext, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
 
 
 const chatHandler = async (request, context) => {
@@ -35,19 +37,40 @@ const chatHandler = async (request, context) => {
         currentStep = 'STEP 0: REQUEST PARSING & VALIDATION';
         const body = await request.json().catch(() => null);
         const requestInput = validateChatRequest(body);
-        const questionWithoutGreeting = stripLeadingGreeting(requestInput.question);
-        const { question, documentId } = continueQuestion(
-            questionWithoutGreeting, requestInput.documentId, body.conversationContext
-        );
-        const basisFollowUp = isReportingBasisFollowUp(questionWithoutGreeting);
-        if (basisFollowUp && question === questionWithoutGreeting) {
+        const useConversationLlm = isConversationLlmEnabled();
+        const previous = body.conversationContext;
+        const originalQuestion = requestInput.question;
+        const compatibleContext = canUseContext(requestInput.documentId, previous);
+        const interpreted = useConversationLlm
+            ? await interpretConversation(preprocessQuery(originalQuestion).preprocessedQuestion,
+                compatibleContext ? previous : null, correlationId)
+            : null;
+        if (interpreted?.answer) {
+            return {
+                status: 200,
+                jsonBody: {
+                    status: 'SUCCESS',
+                    governanceStatus: 'SUCCESS',
+                    routeUsed: 'SOCIAL',
+                    answer: interpreted.answer,
+                    sources: [],
+                    insufficientEvidence: false,
+                    correlationId
+                }
+            };
+        }
+        const acknowledge = answer => interpreted?.acknowledgement && answer
+            ? interpreted.acknowledgement + '\n\n' + answer : answer;
+        const { question, documentId } = continueQuestion(originalQuestion, requestInput.documentId, previous, interpreted);
+        const basisFollowUp = interpreted?.kind === 'REPORTING_BASIS';
+        if ((basisFollowUp || interpreted?.kind === 'ENTITY_REFERENCE') && question === originalQuestion) {
             return {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     status: 'NEEDS_CLARIFICATION',
                     governanceStatus: 'NEEDS_CLARIFICATION',
-                    answer: 'Which entity, metric, and period do you mean?',
+                    answer: acknowledge('Which entity, metric, and period do you mean?'),
                     documentId,
                     sources: [],
                     sqlSources: [],
@@ -100,7 +123,7 @@ const chatHandler = async (request, context) => {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    status, governanceStatus: status, routeUsed: 'DIRECT_SQL', answer,
+                    status, governanceStatus: status, routeUsed: 'DIRECT_SQL', answer: acknowledge(answer),
                     documentId, fileMetadata: latest, previousFileMetadata: previous,
                     insufficientEvidence: !latest, correlationId
                 })
@@ -289,7 +312,7 @@ const chatHandler = async (request, context) => {
                             status,
                             governanceStatus: status,
                             routeUsed: 'WORKBOOK_SQL',
-                            answer: match.answer,
+                            answer: acknowledge(match.answer),
                             sources: match.source ? [{ documentId: resolvedDocumentId, fileName: match.fileName, sourceLocation: match.source }] : [],
                             documentId: resolvedDocumentId,
                             insufficientEvidence: Boolean(match.insufficientEvidence || match.needsClarification),
@@ -361,7 +384,7 @@ const chatHandler = async (request, context) => {
                 body: JSON.stringify({
                     status: 'NEEDS_CLARIFICATION',
                     governanceStatus: 'NEEDS_CLARIFICATION',
-                    answer: clarificationAnswer,
+                    answer: acknowledge(clarificationAnswer),
                     clarificationDetails: {
                         reason: intent.reasoning || null,
                         candidateOptions: intent.candidateOptions || null
@@ -613,7 +636,7 @@ const chatHandler = async (request, context) => {
                             status: 'SUCCESS',
                             governanceStatus: 'SUCCESS',
                             routeUsed: 'WORKBOOK_SQL',
-                            answer: catalogAnswer,
+                            answer: acknowledge(catalogAnswer),
                             documentId: targetDoc.DocumentId,
                             insufficientEvidence: false,
                             correlationId
@@ -659,7 +682,7 @@ const chatHandler = async (request, context) => {
                 routeUsed,
                 intentType: intent.intentType,
                 operation: intent.operation || 'SINGLE_FACT',
-                answer: finalAnswer,
+                answer: acknowledge(finalAnswer),
                 conversationContext: isNoEvidence ? undefined : buildFactContext(relevantFacts, targetDoc?.DocumentId ?? null),
                 documentId: targetDoc ? targetDoc.DocumentId : (relevantFacts[0]?.DocumentId || null),
                 sources: formattedSources,
