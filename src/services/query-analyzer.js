@@ -17,7 +17,7 @@ const GENERIC_AMBIGUOUS_METRIC_HEADS = new Set([
     'أصول', 'اصول', 'التزامات', 'نقد', 'نسبة', 'نسب', 'رصيد', 'ايرادات', 'إيرادات'
 ]);
 
-const { NUMERIC_DATE_PATTERN, normalizeNumericDate } = require('../utils/reporting-date');
+const { NUMERIC_DATE_PATTERN, normalizeNumericDate, extractDateRange, extractInvalidDateExpressions } = require('../utils/reporting-date');
 
 const NARRATIVE_CUES_RE = /\b(?:policy|policies|guideline|guidelines|procedure|procedures|handbook|commentary|notes?|remarks?|management|audit\s+observations?|observation|observations|driver|drivers|reason|reasons|why|explain|explanation|overview|summary|summarize|background|context|terms|eligibility|rules|regulations?|instructions|process|qualitative|disclosure|disclosures|md\s*&\s*a|mda|footnote|footnotes|additional\s+information)\b|(?:شروط|سياسة|سياسات|دليل|إجراءات|ملاحظات|تعليق|الإدارة|لماذا|سبب|أسباب|شرح|ملخص|نظرة\s+عامة|إفصاح|افصاح|إفصاحات|افصاحات)/i;
 const OPERATION_PATTERNS = {
@@ -112,8 +112,12 @@ function extractPeriodsFromQuestion(question) {
     };
 
     const patterns = [
-        // Fully specified ISO and month-first dates take precedence over bare years.
+        // Fully specified numeric dates (ISO or DD/MM/YYYY) take precedence over bare years.
         new RegExp(NUMERIC_DATE_PATTERN.source, 'g'),
+        // Fully specified named dates in either English ordering.
+        new RegExp(`\\b${MONTH_PATTERN}\\s+\\d{1,2}(?:st|nd|rd|th)?[,]?\\s+(?:20\\d{2}|19\\d{2})\\b`, 'gi'),
+        new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_PATTERN}[,]?\\s+(?:20\\d{2}|19\\d{2})\\b`, 'gi'),
+        new RegExp(`\\bthe\\s+(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty[- ]first|twenty[- ]second|twenty[- ]third|twenty[- ]fourth|twenty[- ]fifth|twenty[- ]sixth|twenty[- ]seventh|twenty[- ]eighth|twenty[- ]ninth|thirtieth|thirty[- ]first)\\s+of\\s+${MONTH_PATTERN}\\s+(?:20\\d{2}|19\\d{2})\\b`, 'gi'),
         // Compound FY + Quarter / Half: FY 2025 Q1, FY2025-Q2, 2025 Q1
         /\b(?:FY\s*)?(?:20\d{2}|19\d{2})\s*[-/]?\s*(?:Q[1-4]|H[12])\b/gi,
         // Quarter / Half + FY / Year: Q1 2026, Q2 FY 2025, Q1 of 2026
@@ -320,10 +324,10 @@ function detectOperation(question, matchedEntitiesCount = 0, matchedPeriodsCount
         (matchedEntitiesCount >= 2 && (PERIOD_EXPLICIT_COMPARE_RE.test(q) || /\bvs\b|\bversus\b/i.test(q)) && matchedPeriodsCount < 2)) {
         return 'CROSS_ENTITY_COMPARISON';
     }
+    if (OPERATION_PATTERNS.TOTAL.test(q) && !PERIOD_EXPLICIT_COMPARE_RE.test(q)) return 'TOTAL';
     if (PERIOD_EXPLICIT_COMPARE_RE.test(q) || matchedPeriodsCount >= 2 || (PERIOD_GROWTH_RE.test(q) && !/\bwhy\b|لماذا/i.test(q))) {
         return 'PERIOD_COMPARISON';
     }
-    if (OPERATION_PATTERNS.TOTAL.test(q)) return 'TOTAL';
     return 'SINGLE_FACT';
 }
 
@@ -447,13 +451,21 @@ function analyzeQuery(question, {
         entityMatches.spans.push({ ...shortEntity, canonical });
     }
     const { periods, partialPeriods, isRelative } = extractPeriodsFromQuestion(rawQ);
+    const dateRange = extractDateRange(rawQ);
+    const invalidDates = extractInvalidDateExpressions(rawQ);
     const bases = extractReportingBasesFromQuestion(rawQ);
 
-    const namedDay = rawQ.match(new RegExp(`\\b(${MONTH_PATTERN})\\s+([12]?\\d|3[01])(?:st|nd|rd|th)?\\b`, 'i'));
+    const namedDayMonthFirst = rawQ.match(new RegExp(`\\b(${MONTH_PATTERN})\\s+([12]?\\d|3[01])(?:st|nd|rd|th)?\\b`, 'i'));
+    const namedDayDayFirst = rawQ.match(new RegExp(`\\b([12]?\\d|3[01])(?:st|nd|rd|th)?\\s+(${MONTH_PATTERN})\\b`, 'i'));
+    const namedDay = namedDayMonthFirst || namedDayDayFirst;
     let matchingDays = [];
+    let invalidPartialDay = null;
     if (namedDay && periods.length === 0) {
-        const month = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(namedDay[1].slice(0, 3).toLowerCase()) + 1;
-        const suffix = `-${String(month).padStart(2, '0')}-${namedDay[2].padStart(2, '0')}`;
+        const monthText = namedDayMonthFirst ? namedDay[1] : namedDay[2];
+        const dayText = namedDayMonthFirst ? namedDay[2] : namedDay[1];
+        const month = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(monthText.slice(0, 3).toLowerCase()) + 1;
+        const suffix = `-${String(month).padStart(2, '0')}-${String(dayText).padStart(2, '0')}`;
+        if (!normalizeNumericDate(`2000${suffix}`)) invalidPartialDay = namedDay[0];
         const rows = (cat.factsSummary || []).filter(row =>
             (!entityMatches.canonicals.length || entityMatches.canonicals.includes(row.Entity)) &&
             (!metricMatches.canonicals.length || metricMatches.canonicals.includes(row.Metric)) &&
@@ -522,10 +534,22 @@ function analyzeQuery(question, {
     let clarificationQuestion = null;
     const candidateOptions = { metrics: [], entities: [], periods: [] };
 
+    if (dateRange?.invalid) {
+        needsClarification = true;
+        clarificationReason = `The date range "${dateRange.startText} to ${dateRange.endText}" is invalid or reversed.`;
+        clarificationQuestion = 'Please provide a valid date range in DD/MM/YYYY format, with the start date on or before the end date.';
+        candidateOptions.periods = [];
+    } else if (invalidDates.length > 0 || invalidPartialDay) {
+        needsClarification = true;
+        const invalidList = [...invalidDates, ...(invalidPartialDay ? [invalidPartialDay] : [])];
+        clarificationReason = `Invalid calendar date: ${invalidList.join(', ')}.`;
+        clarificationQuestion = `Please correct the invalid date${invalidList.length > 1 ? 's' : ''} (${invalidList.join(', ')}). Use DD/MM/YYYY for numeric dates.`;
+    }
+
     const hasCatalogFacts = Array.isArray(cat.factsSummary) && cat.factsSummary.length > 0;
     const explicitAmbiguousRe = /(clarify|unclear|ambiguous|which company|what period|غير واضح|توضيح|أي شركة|أي فترة)/i;
 
-    if (namedDay && !periods.length && (route === 'DIRECT_SQL' || route === 'MIXED')) {
+    if (!needsClarification && namedDay && !periods.length && (route === 'DIRECT_SQL' || route === 'MIXED')) {
         needsClarification = true;
         candidateOptions.periods = matchingDays;
         clarificationReason = `A year is needed to resolve "${namedDay[0]}".`;
@@ -663,6 +687,9 @@ function analyzeQuery(question, {
         entities: entityMatches.canonicals,
         sqlEntities,
         periods: allPeriods,
+        dateRange: dateRange && operation === 'TOTAL' && !dateRange.invalid
+            ? { start: dateRange.start, end: dateRange.end }
+            : null,
         partialPeriods,
         isRelative,
         reportingBases: bases,

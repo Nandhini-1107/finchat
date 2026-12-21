@@ -708,7 +708,15 @@ function evaluateDeterministicCalculations(question, facts = [], intentContext =
     const isSumQuery = op === 'TOTAL' || q.includes('sum') || q.includes('total') || q.includes('breakdown') || q.includes('categories') || q.includes('components') || q.includes('combined');
     if (isSumQuery && calculations.length === 0) {
         const totalCalcs = computeGenericTotal(facts);
-        if (totalCalcs.length > 0) calculations.push(...totalCalcs);
+        if (totalCalcs.length > 0) {
+            const range = intentContext?.dateRange;
+            calculations.push(...totalCalcs.map(calc => range ? {
+                ...calc,
+                rangeStart: range.start,
+                rangeEnd: range.end,
+                rangeInclusive: true
+            } : calc));
+        }
     }
 
     // 6. Basis Variance (e.g. Budget/Target vs Actual) or multi-period variance fallback

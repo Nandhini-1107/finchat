@@ -132,14 +132,14 @@ function findRelevantStructuredFacts(question, facts = [], intent = null) {
     const targetEntities = (constraints.sqlEntities && constraints.sqlEntities.length > 0)
         ? constraints.sqlEntities
         : (constraints.entities || []);
-    const targetPeriods = constraints.periods || [];
+    const targetPeriods = constraints.dateRange ? [] : (constraints.periods || []);
     const targetBases = constraints.reportingBases || [];
     const allowSubPeriods = Boolean(
         constraints.allowSubPeriodsForYear ||
         ['TREND', 'PERIOD_COMPARISON', 'TOTAL'].includes(constraints.operation)
     );
 
-    const hasExplicitConstraint = targetMetrics.length > 0 || targetEntities.length > 0 || targetPeriods.length > 0;
+    const hasExplicitConstraint = targetMetrics.length > 0 || targetEntities.length > 0 || targetPeriods.length > 0 || Boolean(constraints.dateRange);
 
     let filtered = [];
     if (hasExplicitConstraint) {

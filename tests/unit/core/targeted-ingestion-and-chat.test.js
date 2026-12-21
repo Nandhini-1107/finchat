@@ -76,7 +76,7 @@ test('Chat asks which Retail entity the user means before querying financial fac
 test('SQL binds date variants and comparisons match within the same year in date order', async t => {
     const facts = [
         { FactId: 1, Entity: blueoak, Metric: 'Revenue', PeriodLabel: '06-30-2026', NumericValue: 100 },
-        { FactId: 2, Entity: blueoak, Metric: 'Revenue', PeriodLabel: '5/31/2026', NumericValue: 60 }
+        { FactId: 2, Entity: blueoak, Metric: 'Revenue', PeriodLabel: '31/05/2026', NumericValue: 60 }
     ];
     const params = {};
     const sqlRequest = {
@@ -89,7 +89,7 @@ test('SQL binds date variants and comparisons match within the same year in date
     };
     setPool({ connected: true, request: () => sqlRequest });
     t.after(resetPool);
-    const question = 'Compare Blueoak Revenue on 2026-05-31 vs 06/30/2026';
+    const question = 'Compare Blueoak Revenue on 2026-05-31 vs 30/06/2026';
     const intent = classifyIntentByRules(question, { catalog: catalog([blueoak]) });
     const retrieved = await getFactsWithConflictContext(null, null, { periods: intent.periods });
     const matched = findRelevantStructuredFacts(question, retrieved, intent);
