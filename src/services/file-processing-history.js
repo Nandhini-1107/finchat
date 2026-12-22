@@ -90,8 +90,8 @@ function getFileHistoryIntent(question, documentId) {
     const quotedFile = question.match(/["“]([^"”]+)["”]/i)?.[1]?.trim();
     const extensionFile = question.match(/\b(?:for|of|from|in)\s+([^?:"“”]+?\.(?:xlsx?|pdf))\b/i)?.[1]?.trim()
         || question.match(/\bwhen\s+(?:was|is|did)\s+([^?:"“”]+?\.(?:xlsx?|pdf))\b/i)?.[1]?.trim();
-    const unquotedFile = question.match(/\bwhen\s+(?:was|is|did)\s+(?:the\s+)?(.+?)(?=\s+\b(?:created|creation|modified|modification|updated|changed|uploaded|processed|processing|ingestion|finished|completed|started|began)\b)/i)?.[1]?.trim()
-        || question.match(/\b(?:for|of|from)\s+(.+?)(?=\s+\b(?:created|creation|modified|modification|updated|changed|uploaded|processed|processing|ingestion|finished|completed|started|began|timestamp|date|time)\b|[?.!]|$)/i)?.[1]?.trim();
+    const unquotedFile = question.match(/\bwhen\s+(?:was|is|did)\s+(?:the\s+)?(.+?)(?=\s+\b(?:last|latest|created|creation|modified|modification|updated|changed|uploaded|processed|processing|ingestion|finished|completed|started|began)\b)/i)?.[1]?.trim()
+        || question.match(/\b(?:for|of|from)\s+(.+?)(?=\s+\b(?:last|latest|created|creation|modified|modification|updated|changed|uploaded|processed|processing|ingestion|finished|completed|started|began|timestamp|date|time)\b|[?.!]|$)/i)?.[1]?.trim();
     const genericTargets = new Set(['file', 'the file', 'document', 'the document', 'upload', 'the upload', 'this file', 'that file', 'this document', 'that document', 'it', 'this', 'that', 'processing', 'file processing', 'ingestion']);
     const targetCandidate = quotedFile || extensionFile || unquotedFile;
     const file = targetCandidate && !genericTargets.has(targetCandidate.toLowerCase()) ? targetCandidate : null;
@@ -101,8 +101,9 @@ function getFileHistoryIntent(question, documentId) {
     const processingFinished = /\b(?:processing|ingestion)\b.{0,30}\b(?:finish(?:ed)?|completed|ended)\b|\b(?:finish(?:ed)?|completed|ended)\b.{0,30}\b(?:processing|ingestion)\b/.test(lowerQuestion);
     const processingStarted = /\b(?:processing|ingestion)\b.{0,30}\b(?:start(?:ed)?(?:\s+time)?|began)\b|\b(?:started|began)\b.{0,30}\b(?:processing|ingestion)\b/.test(lowerQuestion);
     const sourceCreated = /\b(?:created|creation|date created|created at|created on)\b/.test(lowerQuestion);
-    const sourceModified = /\b(?:modified|modification|last updated|updated at|updated on|changed at|source modified)\b/.test(lowerQuestion);
-    const timeQuestion = /\b(?:when|date|dates|timestamp|timestamps|created|creation|modified|modification|updated|changed|processing|ingestion|duration|elapsed|uploaded)\b/i.test(question);
+    const sourceModified = /\b(?:modified|modfied|modifed|modification|last updated|updated at|updated on|changed at|source modified)\b/.test(lowerQuestion);
+    const metadataFieldQuestion = /\b(?:file metadata|metadata fields|file version|version of (?:the )?(?:file|document|upload)|processing status|ingestion status|processing history|attempt history)\b/i.test(question);
+    const timeQuestion = metadataFieldQuestion || /\b(?:when|date|dates|timestamp|timestamps|created|creation|modified|modification|updated|changed|processing|ingestion|duration|elapsed|uploaded)\b/i.test(question);
     const timestampType = processingDuration ? 'processingDuration'
         : processingFinished ? 'processingFinished'
             : processingStarted ? 'processingStarted'
@@ -116,7 +117,7 @@ function getFileHistoryIntent(question, documentId) {
             && /\b(?:file|document|upload)\b/i.test(question)
             && /\b(?:modified|modification|updated|changed|created|creation|timestamp|timestamps|date|time|uploaded)\b/i.test(question))
     );
-    const historyQuestion = /\b(?:processing history|processing status|ingestion status|duplicate|latest version|most recent version)\b/i.test(question);
+    const historyQuestion = /\b(?:processing history|processing status|ingestion status|duplicate|latest version|most recent version|file version|metadata fields|file metadata)\b/i.test(question);
     if (latestFile) return {
         ...( /\bsharepoint\b/i.test(question) ? { documentId, sourceType: 'SharePoint' } : { documentId }),
         timestampType: sourceCreated ? 'sourceCreated' : 'sourceModified'
@@ -279,4 +280,158 @@ async function getLatestFileAttempt({ documentId = null, fileName = null, source
     };
 }
 
-module.exports = { startFileAttempt, updateFileAttempt, getFileHistoryIntent, resolveFileNameStem, getLatestFileAttempt };
+/**
+ * Retrieves latest and previous source versions for the files referenced by
+ * approved facts. One parameterized SQL query handles all matching document
+ * IDs and all versions of their file identities (SharePoint ID or filename).
+ */
+async function getLatestFileAttemptsForDocuments(documentIds = [], userGroups = null) {
+    const ids = [...new Set((Array.isArray(documentIds) ? documentIds : [])
+        .map(value => Number(value))
+        .filter(value => Number.isSafeInteger(value) && value > 0))];
+    if (ids.length === 0) return [];
+
+    const pool = await getPool();
+    const request = pool.request();
+    const cleanUserGroups = Array.isArray(userGroups)
+        ? [...new Set(userGroups.map(group => String(group || '').trim()).filter(Boolean))]
+        : [];
+    request.input('UserGroups', sql.NVarChar(1000), cleanUserGroups.length ? cleanUserGroups.join(',') : null);
+    const params = ids.map((id, index) => {
+        const name = `DocumentId${index}`;
+        request.input(name, sql.BigInt, id);
+        return `@${name}`;
+    });
+    const documentIdList = params.join(', ');
+    const result = await request.query(`
+        ;WITH Eligible AS (
+            SELECT a.AttemptId, a.DocumentId, a.DuplicateOfDocumentId,
+                   a.SharePointDriveId, a.SharePointFileId,
+                   a.FileName, a.FileVersion, a.SourceCreatedAt, a.SourceModifiedAt,
+                   a.StartedAt, a.FinishedAt, a.Status, a.SourceType,
+                   CASE
+                       WHEN NULLIF(a.SharePointFileId, '') IS NOT NULL
+                           THEN CONCAT(N'SP:', COALESCE(NULLIF(a.SharePointDriveId, ''), N''), N'|', a.SharePointFileId)
+                       ELSE CONCAT(N'FILE:', a.SourceType, N'|', LOWER(LTRIM(RTRIM(a.FileName))))
+                   END AS FileIdentity,
+                   COALESCE(NULLIF(a.FileVersion, ''), N'<no-version>') AS VersionKey
+            FROM dbo.FileProcessingAttempts a
+            LEFT JOIN dbo.Documents d ON d.DocumentId = COALESCE(a.DocumentId, a.DuplicateOfDocumentId)
+            WHERE (
+                    NULLIF(LTRIM(RTRIM(a.AllowedUserGroups)), '') IS NULL
+                    OR (@UserGroups IS NOT NULL AND EXISTS (
+                        SELECT 1
+                        FROM STRING_SPLIT(a.AllowedUserGroups, ',') allowedGroup
+                        WHERE LTRIM(RTRIM(allowedGroup.value)) = '*'
+                           OR EXISTS (
+                               SELECT 1 FROM STRING_SPLIT(@UserGroups, ',') userGroup
+                               WHERE LOWER(LTRIM(RTRIM(userGroup.value))) = LOWER(LTRIM(RTRIM(allowedGroup.value)))
+                           )
+                    ))
+              )
+              AND (
+                    NULLIF(LTRIM(RTRIM(d.AllowedUserGroups)), '') IS NULL
+                    OR (@UserGroups IS NOT NULL AND EXISTS (
+                        SELECT 1
+                        FROM STRING_SPLIT(d.AllowedUserGroups, ',') allowedGroup
+                        WHERE LTRIM(RTRIM(allowedGroup.value)) = '*'
+                           OR EXISTS (
+                               SELECT 1 FROM STRING_SPLIT(@UserGroups, ',') userGroup
+                               WHERE LOWER(LTRIM(RTRIM(userGroup.value))) = LOWER(LTRIM(RTRIM(allowedGroup.value)))
+                           )
+                    ))
+              )
+              AND a.FileName IS NOT NULL
+              AND (
+                   a.DocumentId IN (${documentIdList})
+                   OR a.DuplicateOfDocumentId IN (${documentIdList})
+                   OR EXISTS (
+                       SELECT 1
+                       FROM dbo.FileProcessingAttempts anchor
+                       WHERE (anchor.DocumentId IN (${documentIdList})
+                              OR anchor.DuplicateOfDocumentId IN (${documentIdList}))
+                         AND (
+                             (NULLIF(anchor.SharePointFileId, '') IS NOT NULL
+                              AND anchor.SharePointFileId = a.SharePointFileId
+                              AND ISNULL(anchor.SharePointDriveId, '') = ISNULL(a.SharePointDriveId, ''))
+                             OR (NULLIF(anchor.SharePointFileId, '') IS NULL
+                                 AND NULLIF(a.SharePointFileId, '') IS NULL
+                                 AND anchor.SourceType = a.SourceType
+                                 AND LOWER(anchor.FileName) = LOWER(a.FileName))
+                         )
+                   )
+              )
+        ), Deduplicated AS (
+            SELECT *, ROW_NUMBER() OVER (
+                PARTITION BY FileIdentity, VersionKey, SourceModifiedAt
+                ORDER BY StartedAt DESC, AttemptId DESC
+            ) AS AttemptRank
+            FROM Eligible
+            WHERE SourceModifiedAt IS NOT NULL
+        ), RankedVersions AS (
+            SELECT *, ROW_NUMBER() OVER (
+                PARTITION BY FileIdentity
+                ORDER BY SourceModifiedAt DESC, StartedAt DESC, AttemptId DESC
+            ) AS VersionRank
+            FROM Deduplicated
+            WHERE AttemptRank = 1
+        ), MissingModifiedRanked AS (
+            SELECT e.*, ROW_NUMBER() OVER (
+                PARTITION BY e.FileIdentity
+                ORDER BY e.StartedAt DESC, e.AttemptId DESC
+            ) AS MissingRank
+            FROM Eligible e
+            WHERE e.SourceModifiedAt IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM RankedVersions r WHERE r.FileIdentity = e.FileIdentity
+              )
+        ), MatchedIdentities AS (
+            SELECT DISTINCT FileIdentity, COALESCE(DocumentId, DuplicateOfDocumentId) AS MatchedDocumentId
+            FROM Eligible
+            WHERE COALESCE(DocumentId, DuplicateOfDocumentId) IN (${documentIdList})
+        ), MetadataOutput AS (
+            SELECT r.FileIdentity, r.DocumentId, r.FileName, r.FileVersion, r.SourceCreatedAt, r.SourceModifiedAt,
+                   r.StartedAt, r.FinishedAt, r.Status, r.SourceType, r.VersionRank,
+                   CAST(1 AS bit) AS HasSourceModifiedAt,
+                   CASE WHEN r.SourceCreatedAt > r.SourceModifiedAt THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS SourceDatesInconsistent
+            FROM RankedVersions r
+            WHERE r.VersionRank <= 2
+            UNION ALL
+            SELECT m.FileIdentity, m.DocumentId, m.FileName, m.FileVersion, m.SourceCreatedAt, m.SourceModifiedAt,
+                   m.StartedAt, m.FinishedAt, m.Status, m.SourceType,
+                   CAST(0 AS bigint) AS VersionRank,
+                   CAST(0 AS bit) AS HasSourceModifiedAt,
+                   CAST(0 AS bit) AS SourceDatesInconsistent
+            FROM MissingModifiedRanked m
+            WHERE m.MissingRank = 1
+        )
+        SELECT o.*, m.MatchedDocumentId
+        FROM MetadataOutput o
+        LEFT JOIN MatchedIdentities m ON m.FileIdentity = o.FileIdentity
+        ORDER BY o.FileIdentity, o.VersionRank;
+    `);
+
+    const grouped = new Map();
+    for (const record of result.recordset || []) {
+        const key = record.FileIdentity || `${record.SourceType || ''}|${String(record.FileName || '').toLowerCase()}`;
+        if (!grouped.has(key)) grouped.set(key, { latest: null, previous: null, matchedDocumentIds: new Set() });
+        const entry = grouped.get(key);
+        if (record.MatchedDocumentId != null) entry.matchedDocumentIds.add(Number(record.MatchedDocumentId));
+        if (Number(record.VersionRank) === 1) entry.latest = record;
+        else if (Number(record.VersionRank) === 2) entry.previous = record;
+        else if (Number(record.VersionRank) === 0 && !entry.latest) entry.latest = record;
+    }
+    return [...grouped.values()].filter(entry => entry.latest).map(entry => ({
+        ...entry,
+        matchedDocumentIds: [...entry.matchedDocumentIds]
+    }));
+}
+
+module.exports = {
+    startFileAttempt,
+    updateFileAttempt,
+    getFileHistoryIntent,
+    resolveFileNameStem,
+    getLatestFileAttempt,
+    getLatestFileAttemptsForDocuments
+};
