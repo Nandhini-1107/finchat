@@ -3,6 +3,7 @@ const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
 const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
 const { getFileHistoryIntent, resolveFileNameStem, getLatestFileAttempt } = require('../services/file-processing-history');
+const { interpretTimestampFallback } = require('../services/timestamp-intent-interpreter');
 const { hasFactMetadataDimensions, resolveFactMetadataSources } = require('../services/fact-metadata-resolver');
 const { answerCatalogQuestion, lookupWorkbookCell } = require('../services/workbook-storage');
 const { classifyIntent, classifyIntentByRules } = require('../services/intent-classifier');
@@ -332,8 +333,10 @@ const chatHandler = async (request, context) => {
         const originalQuestion = requestInput.question;
         const preprocessedOriginalQuestion = preprocessQuery(originalQuestion).preprocessedQuestion;
         const fileTimestampChoice = resolveFileTimestampClarification(originalQuestion, previous);
-        const isFileHistoryQuestion = Boolean(fileTimestampChoice
-            || getFileHistoryIntent(preprocessedOriginalQuestion, requestInput.documentId));
+        const catalogHistoryIntent = getFileHistoryIntent(preprocessedOriginalQuestion, requestInput.documentId);
+        const fallbackHistoryIntent = fileTimestampChoice ? null : await interpretTimestampFallback(
+            preprocessedOriginalQuestion, requestInput.documentId, catalogHistoryIntent, correlationId);
+        const isFileHistoryQuestion = Boolean(fileTimestampChoice || fallbackHistoryIntent || catalogHistoryIntent);
         const compatibleContext = canUseContext(requestInput.documentId, previous);
         const interpreted = useConversationLlm && !isFileHistoryQuestion
             ? await interpretConversation(preprocessedOriginalQuestion,
@@ -397,7 +400,7 @@ const chatHandler = async (request, context) => {
 
         let historyIntent = fileTimestampChoice
             ? { documentId, fileName: fileTimestampChoice.fileName, timestampType: fileTimestampChoice.timestampType }
-            : getFileHistoryIntent(question, documentId);
+            : fallbackHistoryIntent || getFileHistoryIntent(question, documentId);
         let deferredFactMetadataIntent = null;
         if (historyIntent) {
             currentStep = 'FILE PROCESSING HISTORY';
