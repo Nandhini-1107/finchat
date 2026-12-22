@@ -102,9 +102,12 @@ function getFileHistoryIntent(question, documentId) {
     const processingStarted = /\b(?:processing|ingestion)\b.{0,30}\b(?:start(?:ed)?(?:\s+time)?|began)\b|\b(?:started|began)\b.{0,30}\b(?:processing|ingestion)\b/.test(lowerQuestion);
     const sourceCreated = /\b(?:created|creation|date created|created at|created on)\b/.test(lowerQuestion);
     const sourceModified = /\b(?:modified|modfied|modifed|modification|last updated|updated at|updated on|changed at|source modified)\b/.test(lowerQuestion);
-    const metadataFieldQuestion = /\b(?:file metadata|metadata fields|file version|version of (?:the )?(?:file|document|upload)|processing status|ingestion status|processing history|attempt history)\b/i.test(question);
+    const versionQuestion = /\bversion\b/i.test(question);
+    const metadataFieldQuestion = /\b(?:file metadata|metadata fields|file version|version of (?:the )?(?:file|document|upload)|processing status|ingestion status|processing history|attempt history)\b/i.test(question)
+        || (versionQuestion && /\b(?:latest|most recent|newest|current)\b/i.test(question));
     const timeQuestion = metadataFieldQuestion || /\b(?:when|date|dates|timestamp|timestamps|created|creation|modified|modification|updated|changed|processing|ingestion|duration|elapsed|uploaded)\b/i.test(question);
-    const timestampType = processingDuration ? 'processingDuration'
+    const timestampType = versionQuestion && /\b(?:latest|most recent|newest|current)\b/i.test(question) ? 'latestVersion'
+        : processingDuration ? 'processingDuration'
         : processingFinished ? 'processingFinished'
             : processingStarted ? 'processingStarted'
                 : sourceCreated ? 'sourceCreated'
@@ -117,7 +120,8 @@ function getFileHistoryIntent(question, documentId) {
             && /\b(?:file|document|upload)\b/i.test(question)
             && /\b(?:modified|modification|updated|changed|created|creation|timestamp|timestamps|date|time|uploaded)\b/i.test(question))
     );
-    const historyQuestion = /\b(?:processing history|processing status|ingestion status|duplicate|latest version|most recent version|file version|metadata fields|file metadata)\b/i.test(question);
+    const historyQuestion = /\b(?:processing history|processing status|ingestion status|duplicate|latest version|most recent version|file version|metadata fields|file metadata)\b/i.test(question)
+        || (versionQuestion && /\b(?:latest|most recent|newest|current)\b/i.test(question));
     if (latestFile) return {
         ...( /\bsharepoint\b/i.test(question) ? { documentId, sourceType: 'SharePoint' } : { documentId }),
         timestampType: sourceCreated ? 'sourceCreated' : 'sourceModified'

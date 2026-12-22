@@ -68,6 +68,25 @@ function buildFileTimestampResponse(intent, record) {
         warnings.push('The stored source-created time is later than the source-modified time; please verify the source metadata.');
     }
 
+    if (requested === 'latestVersion') {
+        if (Number(record.VersionRank) === 0) {
+            return {
+                status: 'NO_APPROVED_EVIDENCE',
+                answer: `I found a processing record for ${record.FileName}, but no source-modified timestamp is available to verify which version is latest.`,
+                fileMetadata: base,
+                insufficientEvidence: true
+            };
+        }
+        const modifiedAt = timestampIso(record.SourceModifiedAt);
+        const version = record.FileVersion || null;
+        return {
+            status: version ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+            answer: `The latest version of ${record.FileName} is ${version || 'not recorded'}, selected by source-modified time${modifiedAt ? ` (${modifiedAt} UTC)` : ''}.${warnings.length ? ` Warning: ${warnings.join(' ')}` : ''}`,
+            fileMetadata: { ...base, SourceModifiedAt: modifiedAt },
+            insufficientEvidence: !version
+        };
+    }
+
     if (requested === 'uploadReceived') {
         return {
             status: 'NO_APPROVED_EVIDENCE',
