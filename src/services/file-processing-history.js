@@ -93,19 +93,32 @@ function getFileHistoryIntent(question, documentId) {
     const unquotedFile = question.match(/\bwhen\s+(?:was|is|did)\s+(?:the\s+)?(.+?)(?=\s+\b(?:last|latest|created|creation|modified|modification|updated|changed|uploaded|processed|processing|ingestion|finished|completed|started|began)\b)/i)?.[1]?.trim()
         || question.match(/\b(?:for|of|from)\s+(.+?)(?=\s+\b(?:last|latest|created|creation|modified|modification|updated|changed|uploaded|processed|processing|ingestion|finished|completed|started|began|timestamp|date|time)\b|[?.!]|$)/i)?.[1]?.trim();
     const genericTargets = new Set(['file', 'the file', 'document', 'the document', 'upload', 'the upload', 'this file', 'that file', 'this document', 'that document', 'it', 'this', 'that', 'processing', 'file processing', 'ingestion']);
-    const targetCandidate = quotedFile || extensionFile || unquotedFile;
-    const file = targetCandidate && !genericTargets.has(targetCandidate.toLowerCase()) ? targetCandidate : null;
+    const targetCandidate = quotedFile || extensionFile || unquotedFile
+        ?.replace(/\s+(?:originally|first|successfully)$/i, '');
+    const file = targetCandidate && !genericTargets.has(targetCandidate.toLowerCase()) &&
+        !/^(?:creation|modification|someone|document processing|file processing)$/i.test(targetCandidate) ? targetCandidate : null;
     const fileHasExtension = Boolean(file && /\.[A-Za-z0-9]{1,10}$/.test(file));
     const lowerQuestion = String(question || '').toLowerCase();
-    const processingDuration = /\b(?:how long|duration|elapsed time|time taken|processing took|ingestion took)\b/.test(lowerQuestion);
-    const processingFinished = /\b(?:processing|ingestion)\b.{0,30}\b(?:finish(?:ed)?|completed|ended)\b|\b(?:finish(?:ed)?|completed|ended)\b.{0,30}\b(?:processing|ingestion)\b/.test(lowerQuestion);
-    const processingStarted = /\b(?:processing|ingestion)\b.{0,30}\b(?:start(?:ed)?(?:\s+time)?|began)\b|\b(?:started|began)\b.{0,30}\b(?:processing|ingestion)\b/.test(lowerQuestion);
+    const processingDuration = /\b(?:how long|how (?:much time|many seconds)|duration|elapsed|time taken|time was (?:taken|spent)|processing time|ingestion time|execution time)\b/.test(lowerQuestion)
+        && /\b(?:process|processing|ingestion)\b/.test(lowerQuestion);
+    const processingFinished = /\b(?:processing|ingestion)\b.{0,40}\b(?:finish(?:ed)?|complet(?:ed|ion)|end(?:ed)?)\b|\b(?:finish(?:ed)?|completed|ended)\b.{0,30}\b(?:processing|ingestion)\b|\bsuccessfully processed\b/.test(lowerQuestion);
+    const processingStarted = /\b(?:processing|ingestion)\b.{0,30}\b(?:start(?:ed)?|began|begin|initiated|commenc(?:e|ed))\b|\b(?:started|began)\b.{0,30}\b(?:processing|ingestion)\b/.test(lowerQuestion);
     const sourceCreated = /\b(?:created|creation|date created|created at|created on)\b/.test(lowerQuestion);
-    const sourceModified = /\b(?:modified|modfied|modifed|modification|last updated|updated at|updated on|changed at|source modified)\b/.test(lowerQuestion);
+    const sourceModified = /\b(?:modified|modfied|modifed|modification|updated|edited|revised|changed|altered|changes made|make changes)\b/.test(lowerQuestion);
+    const longest = /^which (?:file|document) took the longest to process[?.!\s]*$/i.test(question);
+    const completeHistory = /\b(?:complete|full|entire)\s+(?:file |processing |attempt )?history\b/i.test(question);
+    const comparison = sourceCreated && sourceModified && /\b(?:after|before)\b/.test(lowerQuestion);
+    const age = /^how old is\b/.test(lowerQuestion);
+    const recency = sourceModified && /^how recently\b/.test(lowerQuestion);
+    const requestedFields = [
+        sourceCreated && 'sourceCreated', sourceModified && 'sourceModified',
+        processingStarted && 'processingStarted', processingFinished && 'processingFinished',
+        processingDuration && 'processingDuration'
+    ].filter(Boolean);
     const versionQuestion = /\bversion\b/i.test(question);
     const metadataFieldQuestion = /\b(?:file metadata|metadata fields|file version|version of (?:the )?(?:file|document|upload)|processing status|ingestion status|processing history|attempt history)\b/i.test(question)
         || (versionQuestion && /\b(?:latest|most recent|newest|current)\b/i.test(question));
-    const timeQuestion = metadataFieldQuestion || /\b(?:when|date|dates|timestamp|timestamps|created|creation|modified|modification|updated|changed|processing|ingestion|duration|elapsed|uploaded)\b/i.test(question);
+    const timeQuestion = metadataFieldQuestion || requestedFields.length > 0 || age || completeHistory || /\b(?:when|date|dates|timestamp|timestamps|uploaded)\b/i.test(question);
     const timestampType = versionQuestion && /\b(?:latest|most recent|newest|current)\b/i.test(question) ? 'latestVersion'
         : processingDuration ? 'processingDuration'
         : processingFinished ? 'processingFinished'
@@ -122,15 +135,24 @@ function getFileHistoryIntent(question, documentId) {
     );
     const historyQuestion = /\b(?:processing history|processing status|ingestion status|duplicate|latest version|most recent version|file version|metadata fields|file metadata)\b/i.test(question)
         || (versionQuestion && /\b(?:latest|most recent|newest|current)\b/i.test(question));
+    const selectedType = completeHistory ? 'completeHistory'
+        : comparison ? (/\bbefore\b/.test(lowerQuestion) ? 'modifiedBeforeCreated' : 'modifiedAfterCreated')
+        : age ? 'sourceAge' : recency ? 'modificationAge'
+        : requestedFields.length > 1 ? requestedFields : timestampType;
+    if (longest) return { documentId, timestampType: 'longestProcessing' };
     if (latestFile) return {
         ...( /\bsharepoint\b/i.test(question) ? { documentId, sourceType: 'SharePoint' } : { documentId }),
         timestampType: sourceCreated ? 'sourceCreated' : 'sourceModified'
     };
     if (!file && !documentId && /\b(?:file|document|upload)\b/i.test(question) && (timeQuestion || historyQuestion)) {
-        return { timestampType, needsFileClarification: true };
+        return { timestampType: selectedType, needsFileClarification: true };
     }
     if ((file || (documentId && /\b(?:file|document|upload)\b/i.test(question))) && (timeQuestion || historyQuestion)) {
-        return { ...(file ? { documentId, fileName: file, allowStemMatch: !fileHasExtension } : { documentId }), timestampType };
+        return { ...(file ? { documentId, fileName: file, allowStemMatch: !fileHasExtension } : { documentId }), timestampType: selectedType };
+    }
+    if (timeQuestion && /^(?:when|what|which|how|tell me|show me)\b/i.test(question.trim()) &&
+        (processingDuration || processingStarted || processingFinished || sourceCreated || sourceModified || completeHistory)) {
+        return { ...(documentId ? { documentId } : { needsFileClarification: true }), timestampType: selectedType };
     }
     return null;
 }
@@ -188,7 +210,7 @@ async function resolveFileNameStem({ fileName, documentId = null, sourceType = n
     return [...new Set(selected)];
 }
 
-async function getLatestFileAttempt({ documentId = null, fileName = null, sourceType = null }) {
+async function getLatestFileAttempt({ documentId = null, fileName = null, sourceType = null, timestampType = null }) {
     const pool = await getPool();
     const result = await pool.request()
         .input('DocumentId', sql.BigInt, documentId)
@@ -232,7 +254,15 @@ async function getLatestFileAttempt({ documentId = null, fileName = null, source
                   )
                   AND (@FileName IS NULL OR LOWER(a.FileName) = LOWER(@FileName))
                   AND (@SourceType IS NULL OR a.SourceType = @SourceType)
-            ), Deduplicated AS (
+            )
+            ${timestampType === 'completeHistory' ? `
+            SELECT TOP (50) *, COUNT_BIG(*) OVER () AS TotalAttempts
+            FROM Eligible ORDER BY StartedAt DESC, AttemptId DESC;
+            ` : timestampType === 'longestProcessing' ? `
+            SELECT TOP (1) *, CAST(0 AS bigint) AS VersionRank
+            FROM Eligible WHERE FinishedAt >= StartedAt
+            ORDER BY DATEDIFF_BIG(millisecond, StartedAt, FinishedAt) DESC, AttemptId DESC;
+            ` : `, Deduplicated AS (
                 SELECT *, ROW_NUMBER() OVER (
                     PARTITION BY FileIdentity, VersionKey, SourceModifiedAt
                     ORDER BY StartedAt DESC, AttemptId DESC
@@ -273,8 +303,10 @@ async function getLatestFileAttempt({ documentId = null, fileName = null, source
             UNION ALL
             SELECT * FROM MissingModifiedOutput
             ORDER BY VersionRank ASC;
+            `}
         `);
     const records = result.recordset || [];
+    if (timestampType === 'completeHistory') return { latest: records[0] || null, attempts: records };
     return {
         latest: records.find(record => Number(record.VersionRank) === 1)
             || records.find(record => Number(record.VersionRank) === 0)

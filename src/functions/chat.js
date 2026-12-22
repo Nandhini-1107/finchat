@@ -5,7 +5,7 @@ const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = req
 const { getFileHistoryIntent, resolveFileNameStem, getLatestFileAttempt } = require('../services/file-processing-history');
 const { hasFactMetadataDimensions, resolveFactMetadataSources } = require('../services/fact-metadata-resolver');
 const { answerCatalogQuestion, lookupWorkbookCell } = require('../services/workbook-storage');
-const { classifyIntent } = require('../services/intent-classifier');
+const { classifyIntent, classifyIntentByRules } = require('../services/intent-classifier');
 const embeddingsService = require('../services/embeddings');
 const azureSearchService = require('../services/azure-search');
 const { getFactsWithConflictContext } = require('../services/conflict-resolver');
@@ -48,6 +48,45 @@ function formatProcessingDuration(milliseconds) {
 
 function buildFileTimestampResponse(intent, record) {
     const requested = intent.timestampType || 'all';
+    if (Array.isArray(requested)) {
+        const parts = requested.map(timestampType => buildFileTimestampResponse({ timestampType }, record));
+        const available = parts.some(part => part.status === 'SUCCESS');
+        return {
+            status: available ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+            answer: parts.map(part => part.answer).join('\n'),
+            fileMetadata: Object.assign({}, ...parts.map(part => part.fileMetadata)),
+            insufficientEvidence: !available
+        };
+    }
+    if (requested === 'longestProcessing') {
+        const result = buildFileTimestampResponse({ timestampType: 'processingDuration' }, record);
+        return { ...result, answer: 'Longest accessible completed attempt. ' + result.answer,
+            fileMetadata: { ...result.fileMetadata, VersionSelection: 'Longest completed processing attempt' } };
+    }
+    if (['sourceAge', 'modificationAge', 'modifiedBeforeCreated', 'modifiedAfterCreated'].includes(requested)) {
+        const age = requested.endsWith('Age');
+        const created = buildFileTimestampResponse({ timestampType: 'sourceCreated' }, record);
+        const modified = buildFileTimestampResponse({ timestampType: 'sourceModified' }, record);
+        if (age) {
+            const selected = requested === 'sourceAge' ? created : modified;
+            if (selected.insufficientEvidence) return selected;
+            const date = selected.fileMetadata[requested === 'sourceAge' ? 'SourceCreatedAt' : 'SourceModifiedAt'];
+            const elapsed = Date.now() - Date.parse(date);
+            const days = Math.floor(elapsed / 86400000);
+            return elapsed < 0
+                ? { ...selected, status: 'NO_APPROVED_EVIDENCE', insufficientEvidence: true,
+                    answer: `The recorded timestamp for ${record.FileName} is in the future (${date}).` }
+                : { ...selected, answer: `${record.FileName} was ${requested === 'sourceAge' ? 'created' : 'modified'} ${days > 0 ? `${days} day(s)` : formatProcessingDuration(elapsed)} ago (${date}).` };
+        }
+        const c = created.fileMetadata.SourceCreatedAt;
+        const m = modified.fileMetadata.SourceModifiedAt;
+        const available = Boolean(c && m);
+        const yes = requested === 'modifiedBeforeCreated' ? m < c : m > c;
+        return { status: available ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+            answer: available ? `${yes ? 'Yes' : 'No'}. ${record.FileName} was created at ${c} and modified at ${m}.`
+                : `Both source timestamps are needed to compare creation and modification for ${record.FileName}.`,
+            fileMetadata: { ...created.fileMetadata, ...modified.fileMetadata }, insufficientEvidence: !available };
+    }
     const timestampFields = {
         sourceCreated: ['SourceCreatedAt', 'Source-created time'],
         sourceModified: ['SourceModifiedAt', 'Source-modified time'],
@@ -363,8 +402,11 @@ const chatHandler = async (request, context) => {
         if (historyIntent) {
             currentStep = 'FILE PROCESSING HISTORY';
             if (historyIntent.needsFileClarification) {
-                deferredFactMetadataIntent = historyIntent;
-                historyIntent = null;
+                return { status: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                    status: 'NEEDS_CLARIFICATION', governanceStatus: 'NEEDS_CLARIFICATION', routeUsed: 'DIRECT_SQL',
+                    answer: 'Which file do you mean? Please provide its filename or document ID.',
+                    documentId, fileMetadata: null, previousFileMetadata: null, insufficientEvidence: true, correlationId
+                }) };
             }
             if (historyIntent?.allowStemMatch) {
                 const matchedFileNames = await resolveFileNameStem(historyIntent);
@@ -410,7 +452,16 @@ const chatHandler = async (request, context) => {
             if (historyIntent) {
                 const history = await getLatestFileAttempt(historyIntent);
                 const latest = history?.latest || null;
-                const timestampResponse = latest
+                const timestampResponse = history?.attempts?.length ? {
+                    status: 'SUCCESS', insufficientEvidence: false,
+                    answer: `Processing history for ${latest.FileName}. Showing ${history.attempts.length} of ${latest.TotalAttempts || history.attempts.length} attempts.`,
+                    fileMetadata: { FileName: latest.FileName, TotalAttempts: latest.TotalAttempts,
+                        Attempts: history.attempts.map(attempt => ({
+                            FileVersion: attempt.FileVersion, Status: attempt.Status,
+                            SourceCreatedAt: timestampIso(attempt.SourceCreatedAt), SourceModifiedAt: timestampIso(attempt.SourceModifiedAt),
+                            StartedAt: timestampIso(attempt.StartedAt), FinishedAt: timestampIso(attempt.FinishedAt)
+                        })) }
+                } : latest
                     ? buildFileTimestampResponse(historyIntent, latest)
                     : {
                         status: 'NO_APPROVED_EVIDENCE',
@@ -643,7 +694,8 @@ const chatHandler = async (request, context) => {
             userGroups: userGroupsList
         }).catch(() => null);
 
-        const intent = await classifyIntent(question, {
+        const classify = deferredFactMetadataIntent ? classifyIntentByRules : classifyIntent;
+        const intent = await classify(question, {
             correlationId,
             catalog,
             documentId: targetDoc ? targetDoc.DocumentId : null,
