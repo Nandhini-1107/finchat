@@ -853,7 +853,8 @@ const chatHandler = async (request, context) => {
             const sqlFilters = {
                 metrics: (intent.sqlMetrics && intent.sqlMetrics.length > 0) ? intent.sqlMetrics : (intent.metrics || []),
                 entities: (intent.sqlEntities && intent.sqlEntities.length > 0) ? intent.sqlEntities : (intent.entities || []),
-                periods: intent.periods || [],
+                periods: intent.dateRange ? [] : (intent.periods || []),
+                dateRange: intent.dateRange || null,
                 reportingBases: intent.reportingBases || [],
                 allowSubPeriodsForYear: Boolean(intent.allowSubPeriodsForYear || ['TREND', 'PERIOD_COMPARISON', 'TOTAL'].includes(intent.operation))
             };

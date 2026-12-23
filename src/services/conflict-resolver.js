@@ -395,10 +395,13 @@ function buildPeriodMatchPatterns(periodStr) {
         const [year, month, day] = date.split('-');
         variants.add(date);
         variants.add(`${year}/${month}/${day}`);
+        // Slash dates follow the application input convention (DD/MM/YYYY).
+        // Keep historical MM/DD/YYYY stored-label variants readable for existing rows.
         for (const separator of ['-', '/']) {
             for (const m of new Set([month, String(Number(month))])) {
                 for (const d of new Set([day, String(Number(day))])) {
-                    variants.add([m, d, year].join(separator));
+                    variants.add((separator === '/' ? [d, m, year] : [m, d, year]).join(separator));
+                    if (separator === '/') variants.add([m, d, year].join(separator));
                 }
             }
         }
@@ -462,6 +465,7 @@ async function getFactsWithConflictContext(documentId = null, userGroups = null,
                ISNULL(m.CanonicalMetric, f.Metric) AS Metric,
                ISNULL(e.EntityName, f.Entity) AS Entity,
                ISNULL(p.PeriodName, f.PeriodLabel) AS PeriodLabel,
+               p.PeriodStart, p.PeriodEnd,
                f.FactDate, f.AsOfDate,
                ISNULL(f.ReportingBasis, 'Actual') AS ReportingBasis,
                ISNULL(f.ReportingScope, 'Consolidated') AS ReportingScope,
@@ -533,7 +537,26 @@ async function getFactsWithConflictContext(documentId = null, userGroups = null,
             query += ` AND (${entityClauses.join(' OR ')})`;
         }
 
-        const periodTerms = Array.isArray(filters.periods) ? filters.periods.map(v => String(v).trim()).filter(Boolean) : [];
+        const dateRange = filters.dateRange && filters.dateRange.start && filters.dateRange.end
+            ? filters.dateRange
+            : null;
+        if (dateRange) {
+            req = req.input('RangeStart', sql.Date, dateRange.start);
+            req = req.input('RangeEnd', sql.Date, dateRange.end);
+            const factCalendarDate = `COALESCE(f.FactDate,
+                TRY_CONVERT(date, f.PeriodLabel, 23), TRY_CONVERT(date, f.PeriodLabel, 103),
+                TRY_CONVERT(date, f.PeriodLabel, 101),
+                TRY_CONVERT(date, p.PeriodName, 23), TRY_CONVERT(date, p.PeriodName, 103),
+                TRY_CONVERT(date, p.PeriodName, 101),
+                f.AsOfDate)`;
+            query += ` AND (
+                (${factCalendarDate} >= @RangeStart AND ${factCalendarDate} <= @RangeEnd)
+                OR (f.FactDate IS NULL AND p.PeriodStart IS NOT NULL AND p.PeriodEnd IS NOT NULL
+                    AND p.PeriodStart >= @RangeStart AND p.PeriodEnd <= @RangeEnd)
+            )`;
+        }
+
+        const periodTerms = dateRange ? [] : (Array.isArray(filters.periods) ? filters.periods.map(v => String(v).trim()).filter(Boolean) : []);
         if (periodTerms.length > 0) {
             const allVariants = new Set();
             const yearBroadPatterns = new Set();
