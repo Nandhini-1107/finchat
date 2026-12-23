@@ -178,7 +178,8 @@ function classifyIntentByRules(question, options = {}) {
     }
     const analysis = analyzeQuery(question, {
         catalog: options?.catalog || null,
-        documentId: options?.documentId || null
+        documentId: options?.documentId || null,
+        metadataQuery: Boolean(options?.metadataQuery)
     });
     if (analysis.route === 'NEEDS_CLARIFICATION' || analysis.needsClarification) {
         return {
@@ -235,7 +236,8 @@ async function classifyIntent(question, options = {}) {
     const jobId = typeof options === 'string' ? options : (options?.jobId || options?.correlationId || null);
     const analyzerOpts = isOptsObj ? {
         catalog: options.catalog || null,
-        documentId: options.documentId || null
+        documentId: options.documentId || null,
+        metadataQuery: Boolean(options.metadataQuery)
     } : {};
     // Fast deterministic check for OUT_OF_SCOPE and ambiguity requiring clarification
     const ruleResult = classifyIntentByRules(question, analyzerOpts);

@@ -1,10 +1,12 @@
-﻿const { app } = require('@azure/functions');
+const { app } = require('@azure/functions');
 const { validateChatRequest } = require('../utils/validation');
 const { toErrorResponse, NotFoundError } = require('../utils/errors');
 const { getDocumentById, getApprovedDimensionCatalog, getSearchAllowList } = require('../services/sql');
-const { getFileHistoryIntent, getLatestFileAttempt } = require('../services/file-processing-history');
+const { getFileHistoryIntent, resolveFileNameStem, getLatestFileAttempt } = require('../services/file-processing-history');
+const { interpretTimestampFallback } = require('../services/timestamp-intent-interpreter');
+const { hasFactMetadataDimensions, resolveFactMetadataSources } = require('../services/fact-metadata-resolver');
 const { answerCatalogQuestion, lookupWorkbookCell } = require('../services/workbook-storage');
-const { classifyIntent } = require('../services/intent-classifier');
+const { classifyIntent, classifyIntentByRules } = require('../services/intent-classifier');
 const embeddingsService = require('../services/embeddings');
 const azureSearchService = require('../services/azure-search');
 const { getFactsWithConflictContext } = require('../services/conflict-resolver');
@@ -20,7 +22,298 @@ const {
 const { generateAnswer, formatSourcesFooter } = require('../services/answer-generation');
 const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
-const { isReportingBasisFollowUp, stripLeadingGreeting, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
+const { preprocessQuery } = require('../services/query-preprocessor');
+const { isConversationLlmEnabled, interpretConversation } = require('../services/conversation-interpreter');
+const { canUseContext, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
+
+function timestampIso(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+function formatProcessingDuration(milliseconds) {
+    if (!Number.isFinite(milliseconds) || milliseconds < 0) return null;
+    if (milliseconds < 1000) return `${milliseconds} milliseconds`;
+    const seconds = milliseconds / 1000;
+    if (seconds < 60) return `${seconds.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')} seconds`;
+    const wholeSeconds = Math.floor(seconds);
+    const hours = Math.floor(wholeSeconds / 3600);
+    const minutes = Math.floor((wholeSeconds % 3600) / 60);
+    const remainingSeconds = wholeSeconds % 60;
+    return [hours && `${hours} hour${hours === 1 ? '' : 's'}`,
+        minutes && `${minutes} minute${minutes === 1 ? '' : 's'}`,
+        remainingSeconds && `${remainingSeconds} second${remainingSeconds === 1 ? '' : 's'}`]
+        .filter(Boolean).join(' ');
+}
+
+function buildFileTimestampResponse(intent, record) {
+    const requested = intent.timestampType || 'all';
+    if (Array.isArray(requested)) {
+        const parts = requested.map(timestampType => buildFileTimestampResponse({ timestampType }, record));
+        const available = parts.some(part => part.status === 'SUCCESS');
+        return {
+            status: available ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+            answer: parts.map(part => part.answer).join('\n'),
+            fileMetadata: Object.assign({}, ...parts.map(part => part.fileMetadata)),
+            insufficientEvidence: !available
+        };
+    }
+    if (requested === 'longestProcessing') {
+        const result = buildFileTimestampResponse({ timestampType: 'processingDuration' }, record);
+        return { ...result, answer: 'Longest accessible completed attempt. ' + result.answer,
+            fileMetadata: { ...result.fileMetadata, VersionSelection: 'Longest completed processing attempt' } };
+    }
+    if (['sourceAge', 'modificationAge', 'modifiedBeforeCreated', 'modifiedAfterCreated'].includes(requested)) {
+        const age = requested.endsWith('Age');
+        const created = buildFileTimestampResponse({ timestampType: 'sourceCreated' }, record);
+        const modified = buildFileTimestampResponse({ timestampType: 'sourceModified' }, record);
+        if (age) {
+            const selected = requested === 'sourceAge' ? created : modified;
+            if (selected.insufficientEvidence) return selected;
+            const date = selected.fileMetadata[requested === 'sourceAge' ? 'SourceCreatedAt' : 'SourceModifiedAt'];
+            const elapsed = Date.now() - Date.parse(date);
+            const days = Math.floor(elapsed / 86400000);
+            return elapsed < 0
+                ? { ...selected, status: 'NO_APPROVED_EVIDENCE', insufficientEvidence: true,
+                    answer: `The recorded timestamp for ${record.FileName} is in the future (${date}).` }
+                : { ...selected, answer: `${record.FileName} was ${requested === 'sourceAge' ? 'created' : 'modified'} ${days > 0 ? `${days} day(s)` : formatProcessingDuration(elapsed)} ago (${date}).` };
+        }
+        const c = created.fileMetadata.SourceCreatedAt;
+        const m = modified.fileMetadata.SourceModifiedAt;
+        const available = Boolean(c && m);
+        const yes = requested === 'modifiedBeforeCreated' ? m < c : m > c;
+        return { status: available ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+            answer: available ? `${yes ? 'Yes' : 'No'}. ${record.FileName} was created at ${c} and modified at ${m}.`
+                : `Both source timestamps are needed to compare creation and modification for ${record.FileName}.`,
+            fileMetadata: { ...created.fileMetadata, ...modified.fileMetadata }, insufficientEvidence: !available };
+    }
+    const timestampFields = {
+        sourceCreated: ['SourceCreatedAt', 'Source-created time'],
+        sourceModified: ['SourceModifiedAt', 'Source-modified time'],
+        processingStarted: ['StartedAt', 'Processing start time'],
+        processingFinished: ['FinishedAt', 'Processing finish time']
+    };
+    const base = {
+        FileName: record.FileName,
+        FileVersion: record.FileVersion || null,
+        SourceType: record.SourceType,
+        Status: record.Status,
+        VersionSelection: Number(record.VersionRank) === 0
+            ? 'Latest processing attempt; latest source version cannot be verified'
+            : 'Latest source version by SourceModifiedAt'
+    };
+    const warnings = [];
+    if (record.SourceDatesInconsistent) {
+        warnings.push('The stored source-created time is later than the source-modified time; please verify the source metadata.');
+    }
+
+    if (requested === 'latestVersion') {
+        if (Number(record.VersionRank) === 0) {
+            return {
+                status: 'NO_APPROVED_EVIDENCE',
+                answer: `I found a processing record for ${record.FileName}, but no source-modified timestamp is available to verify which version is latest.`,
+                fileMetadata: base,
+                insufficientEvidence: true
+            };
+        }
+        const modifiedAt = timestampIso(record.SourceModifiedAt);
+        const version = record.FileVersion || null;
+        return {
+            status: version ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+            answer: `The latest version of ${record.FileName} is ${version || 'not recorded'}, selected by source-modified time${modifiedAt ? ` (${modifiedAt} UTC)` : ''}.${warnings.length ? ` Warning: ${warnings.join(' ')}` : ''}`,
+            fileMetadata: { ...base, SourceModifiedAt: modifiedAt },
+            insufficientEvidence: !version
+        };
+    }
+
+    if (requested === 'uploadReceived') {
+        return {
+            status: 'NO_APPROVED_EVIDENCE',
+            answer: 'A separate file-received/uploaded timestamp is not recorded. FinChat can report the processing start time, but that is not the same as the exact upload time.',
+            fileMetadata: base,
+            insufficientEvidence: true
+        };
+    }
+
+    if (['sourceCreated', 'sourceModified', 'all'].includes(requested) && Number(record.VersionRank) === 0) {
+        return {
+            status: 'NO_APPROVED_EVIDENCE',
+            answer: `I found a processing record for ${record.FileName}, but it has no source-modified timestamp. I can't verify which source version is latest, so I can't safely report its ${requested === 'sourceCreated' ? 'creation' : 'modification'} time.`,
+            fileMetadata: base,
+            insufficientEvidence: true
+        };
+    }
+
+    if (requested === 'processingDuration') {
+        const started = timestampIso(record.StartedAt);
+        const finished = timestampIso(record.FinishedAt);
+        const durationMs = started && finished
+            ? new Date(finished).getTime() - new Date(started).getTime()
+            : null;
+        if (durationMs === null) {
+            const stillProcessing = !record.FinishedAt && record.Status === 'Processing';
+            return {
+                status: stillProcessing ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+                answer: stillProcessing
+                    ? `Processing has not finished for ${record.FileName}; a completed duration is not available yet.`
+                    : 'Processing duration is unavailable because a valid stored start and finish timestamp are required.',
+                fileMetadata: base,
+                insufficientEvidence: !stillProcessing
+            };
+        }
+        if (durationMs < 0) {
+            return {
+                status: 'NO_APPROVED_EVIDENCE',
+                answer: 'Processing duration is unavailable because the stored finish time is earlier than the start time. Please verify the processing timestamps.',
+                fileMetadata: base,
+                insufficientEvidence: true
+            };
+        }
+        const duration = formatProcessingDuration(durationMs);
+        return {
+            status: 'SUCCESS',
+            answer: `${record.FileName} took ${duration} to process.`,
+            fileMetadata: { ...base, ProcessingDuration: duration, ProcessingDurationMs: durationMs },
+            insufficientEvidence: false
+        };
+    }
+
+    if (requested === 'processingFinished' && !record.FinishedAt) {
+        return {
+            status: record.Status === 'Processing' ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE',
+            answer: record.Status === 'Processing'
+                ? `Processing has not finished for ${record.FileName}, so there is no finish timestamp yet.`
+                : `A processing finish timestamp was not recorded for ${record.FileName}.`,
+            fileMetadata: base,
+            insufficientEvidence: record.Status !== 'Processing'
+        };
+    }
+
+    const selectedFields = requested === 'all'
+        ? Object.keys(timestampFields)
+        : [requested];
+    const metadata = { ...base };
+    const labels = [];
+    for (const key of selectedFields) {
+        const [column, label] = timestampFields[key];
+        const value = timestampIso(record[column]);
+        metadata[column] = value;
+        labels.push(`${label}: ${value || 'not recorded'}`);
+    }
+    const missingRequestedValue = selectedFields.some(key => !metadata[timestampFields[key][0]]);
+    const answer = `${record.FileName}${record.FileVersion ? ` (version ${record.FileVersion})` : ''}. ${labels.join('. ')}.${warnings.length ? ` Warning: ${warnings.join(' ')}` : ''}`;
+    return {
+        status: missingRequestedValue ? 'NO_APPROVED_EVIDENCE' : 'SUCCESS',
+        answer,
+        fileMetadata: metadata,
+        insufficientEvidence: missingRequestedValue
+    };
+}
+
+function resolveFileTimestampClarification(question, conversationContext) {
+    const clarification = conversationContext?.fileTimestampClarification;
+    const candidates = Array.isArray(clarification?.candidates) ? clarification.candidates : [];
+    const selected = candidates.find(candidate =>
+        String(candidate).trim().toLowerCase() === String(question || '').trim().replace(/["“”]/g, '').replace(/[?.!]+$/, '').toLowerCase()
+    );
+    if (!selected) return null;
+    return {
+        fileName: selected,
+        timestampType: clarification.timestampType || 'all'
+    };
+}
+
+function buildFactMetadataResult(timestampType, resolution, acknowledge, requestDocumentId = null) {
+    const { matchedFacts = [], authoritativeFacts = [], conflictedFacts = [], fileAttempts = [] } = resolution || {};
+    if (matchedFacts.length === 0) {
+        return {
+            status: 'NO_APPROVED_EVIDENCE',
+            answer: 'No authorized approved financial fact matched the entity and metric in your question.',
+            fileMetadata: null,
+            previousFileMetadata: null,
+            sources: [],
+            factsUsed: [],
+            insufficientEvidence: true
+        };
+    }
+    if (authoritativeFacts.length === 0 && conflictedFacts.length > 0) {
+        return {
+            status: 'NEEDS_CLARIFICATION',
+            answer: 'The matching fact has an unresolved conflict, so I cannot identify an authoritative source file timestamp yet.',
+            fileMetadata: null,
+            previousFileMetadata: null,
+            sources: [],
+            factsUsed: [],
+            insufficientEvidence: true
+        };
+    }
+    if (fileAttempts.length === 0) {
+        return {
+            status: 'NO_APPROVED_EVIDENCE',
+            answer: 'I found matching approved facts, but no accessible file processing metadata was found for their source files.',
+            fileMetadata: null,
+            previousFileMetadata: null,
+            sources: [],
+            factsUsed: [],
+            insufficientEvidence: true
+        };
+    }
+
+    const entries = fileAttempts.map(({ latest, previous, matchedDocumentIds = [] }) => {
+        const response = buildFileTimestampResponse({ timestampType }, latest);
+        const previousResponse = previous
+            ? buildFileTimestampResponse({ timestampType }, previous)
+            : null;
+        const sourceDocumentIds = new Set(matchedDocumentIds.map(Number));
+        const factSourceVersions = authoritativeFacts
+            .filter(fact => sourceDocumentIds.has(Number(fact.DocumentId)))
+            .map(fact => ({
+                documentId: fact.DocumentId,
+                fileName: fact.SourceFileName || null,
+                fileVersion: fact.SourceFileVersion || null
+            }));
+        return { latest, previous, response, previousResponse, factSourceVersions };
+    });
+    const successfulEntries = entries.filter(entry => entry.response.status === 'SUCCESS');
+    const allRequestedValuesAvailable = successfulEntries.length === entries.length;
+    const answer = entries.map(entry => {
+        const versions = [...new Set(entry.factSourceVersions.map(item => item.fileVersion).filter(Boolean))];
+        const latestVersion = entry.latest.FileVersion || null;
+        const versionNote = versions.length || latestVersion
+            ? ` Fact source version(s): ${versions.join(', ') || 'not recorded'}. Latest available file version: ${latestVersion || 'not recorded'}.`
+            : '';
+        return `${entry.response.answer}${versionNote}`;
+    }).join('\n');
+    const toMetadata = entry => ({
+        ...entry.response.fileMetadata,
+        FactSourceVersions: entry.factSourceVersions,
+        ...(entry.previousResponse?.fileMetadata ? { PreviousVersion: entry.previousResponse.fileMetadata } : {})
+    });
+    const sources = entries.map((entry, index) => ({
+        id: `FILE-META-${index + 1}`,
+        citationType: 'FILE_METADATA',
+        documentId: entry.latest.DocumentId || null,
+        fileName: entry.latest.FileName,
+        source: entry.latest.FileName,
+        fileVersion: entry.latest.FileVersion || null,
+        sourceModifiedAt: timestampIso(entry.latest.SourceModifiedAt),
+        citation: `[FILE-META-${index + 1}] ${entry.latest.FileName}${entry.latest.FileVersion ? ` (version ${entry.latest.FileVersion})` : ''}`
+    }));
+    const status = allRequestedValuesAvailable ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE';
+    return {
+        status,
+        answer: acknowledge(answer),
+        documentId: requestDocumentId || (entries.length === 1 ? (entries[0].latest.DocumentId || null) : null),
+        fileMetadata: entries.length === 1 ? toMetadata(entries[0]) : entries.map(toMetadata),
+        previousFileMetadata: entries.length === 1
+            ? (entries[0].previousResponse?.fileMetadata || null)
+            : entries.map(entry => entry.previousResponse?.fileMetadata || null),
+        sources,
+        factsUsed: [],
+        insufficientEvidence: successfulEntries.length === 0
+    };
+}
 
 
 const chatHandler = async (request, context) => {
@@ -35,19 +328,46 @@ const chatHandler = async (request, context) => {
         currentStep = 'STEP 0: REQUEST PARSING & VALIDATION';
         const body = await request.json().catch(() => null);
         const requestInput = validateChatRequest(body);
-        const questionWithoutGreeting = stripLeadingGreeting(requestInput.question);
-        const { question, documentId } = continueQuestion(
-            questionWithoutGreeting, requestInput.documentId, body.conversationContext
-        );
-        const basisFollowUp = isReportingBasisFollowUp(questionWithoutGreeting);
-        if (basisFollowUp && question === questionWithoutGreeting) {
+        const useConversationLlm = isConversationLlmEnabled();
+        const previous = body.conversationContext;
+        const originalQuestion = requestInput.question;
+        const preprocessedOriginalQuestion = preprocessQuery(originalQuestion).preprocessedQuestion;
+        const fileTimestampChoice = resolveFileTimestampClarification(originalQuestion, previous);
+        const catalogHistoryIntent = getFileHistoryIntent(preprocessedOriginalQuestion, requestInput.documentId);
+        const fallbackHistoryIntent = fileTimestampChoice ? null : await interpretTimestampFallback(
+            preprocessedOriginalQuestion, requestInput.documentId, catalogHistoryIntent, correlationId);
+        const isFileHistoryQuestion = Boolean(fileTimestampChoice || fallbackHistoryIntent || catalogHistoryIntent);
+        const compatibleContext = canUseContext(requestInput.documentId, previous);
+        const interpreted = useConversationLlm && !isFileHistoryQuestion
+            ? await interpretConversation(preprocessedOriginalQuestion,
+                compatibleContext ? previous : null, correlationId)
+            : null;
+        if (interpreted?.answer) {
+            return {
+                status: 200,
+                jsonBody: {
+                    status: 'SUCCESS',
+                    governanceStatus: 'SUCCESS',
+                    routeUsed: 'SOCIAL',
+                    answer: interpreted.answer,
+                    sources: [],
+                    insufficientEvidence: false,
+                    correlationId
+                }
+            };
+        }
+        const acknowledge = answer => interpreted?.acknowledgement && answer
+            ? interpreted.acknowledgement + '\n\n' + answer : answer;
+        const { question, documentId } = continueQuestion(originalQuestion, requestInput.documentId, previous, interpreted);
+        const basisFollowUp = interpreted?.kind === 'REPORTING_BASIS';
+        if ((basisFollowUp || interpreted?.kind === 'ENTITY_REFERENCE') && question === originalQuestion) {
             return {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     status: 'NEEDS_CLARIFICATION',
                     governanceStatus: 'NEEDS_CLARIFICATION',
-                    answer: 'Which entity, metric, and period do you mean?',
+                    answer: acknowledge('Which entity, metric, and period do you mean?'),
                     documentId,
                     sources: [],
                     sqlSources: [],
@@ -78,33 +398,97 @@ const chatHandler = async (request, context) => {
 
         context.log(`[${correlationId}] Step 0 Output: Question="${question}", TargetDocument=${documentId || 'ALL'}, UserGroups=${userGroupsHeader || 'Public'}`);
 
-        const historyIntent = getFileHistoryIntent(question, documentId);
+        let historyIntent = fileTimestampChoice
+            ? { documentId, fileName: fileTimestampChoice.fileName, timestampType: fileTimestampChoice.timestampType }
+            : fallbackHistoryIntent || getFileHistoryIntent(question, documentId);
+        let deferredFactMetadataIntent = null;
         if (historyIntent) {
             currentStep = 'FILE PROCESSING HISTORY';
-            const history = await getLatestFileAttempt(historyIntent);
-            const latest = history?.latest || null;
-            const previous = history?.previous || null;
-            const displayDate = value => value ? new Date(value).toISOString() : 'unavailable';
-            const describeVersion = (record, label) =>
-                `${label}: ${record.FileName}${record.FileVersion ? ` (version ${record.FileVersion})` : ''}. ` +
-                `Source created ${displayDate(record.SourceCreatedAt)}. Source modified ${displayDate(record.SourceModifiedAt)}. ` +
-                `Processing status ${record.Status}. Attempt started ${displayDate(record.StartedAt)}. ` +
-                `Attempt finished ${displayDate(record.FinishedAt)}.`;
-            const answer = latest
-                ? `${describeVersion(latest, 'Latest version')}${previous
-                    ? ` ${describeVersion(previous, 'Previous version')}`
-                    : ' No previous version with a source modification timestamp is available.'}`
-                : 'No accessible matching file version with a source modification timestamp was found.';
-            const status = latest ? 'SUCCESS' : 'NO_APPROVED_EVIDENCE';
-            return {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status, governanceStatus: status, routeUsed: 'DIRECT_SQL', answer,
-                    documentId, fileMetadata: latest, previousFileMetadata: previous,
-                    insufficientEvidence: !latest, correlationId
-                })
-            };
+            if (historyIntent.needsFileClarification) {
+                return { status: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                    status: 'NEEDS_CLARIFICATION', governanceStatus: 'NEEDS_CLARIFICATION', routeUsed: 'DIRECT_SQL',
+                    answer: 'Which file do you mean? Please provide its filename or document ID.',
+                    documentId, fileMetadata: null, previousFileMetadata: null, insufficientEvidence: true, correlationId
+                }) };
+            }
+            if (historyIntent?.allowStemMatch) {
+                const matchedFileNames = await resolveFileNameStem(historyIntent);
+                if (matchedFileNames.length > 1) {
+                    const answer = `I found multiple files matching "${historyIntent.fileName}": ${matchedFileNames.join(', ')}. Which file do you mean?`;
+                    return {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            status: 'NEEDS_CLARIFICATION',
+                            governanceStatus: 'NEEDS_CLARIFICATION',
+                            routeUsed: 'DIRECT_SQL',
+                            answer: acknowledge(answer),
+                            documentId,
+                            fileMetadata: null,
+                            previousFileMetadata: null,
+                            clarificationDetails: {
+                                reason: 'The filename without an extension matches multiple accessible files.',
+                                candidateOptions: { files: matchedFileNames }
+                            },
+                            conversationContext: {
+                                fileTimestampClarification: {
+                                    fileNameStem: historyIntent.fileName,
+                                    timestampType: historyIntent.timestampType || 'all',
+                                    candidates: matchedFileNames
+                                }
+                            },
+                            insufficientEvidence: true,
+                            correlationId
+                        })
+                    };
+                }
+                if (matchedFileNames.length === 0) {
+                    // Unquoted, extensionless text may be an entity/metric phrase
+                    // (e.g. "Northbay revenue"), not a filename. Defer it to the
+                    // existing SQL intent and fact matching flow before failing it.
+                    deferredFactMetadataIntent = historyIntent;
+                    historyIntent = null;
+                }
+                if (historyIntent && matchedFileNames.length === 1) historyIntent.fileName = matchedFileNames[0];
+                if (historyIntent) historyIntent.allowStemMatch = false;
+            }
+            if (historyIntent) {
+                const history = await getLatestFileAttempt(historyIntent);
+                const latest = history?.latest || null;
+                const timestampResponse = history?.attempts?.length ? {
+                    status: 'SUCCESS', insufficientEvidence: false,
+                    answer: `Processing history for ${latest.FileName}. Showing ${history.attempts.length} of ${latest.TotalAttempts || history.attempts.length} attempts.`,
+                    fileMetadata: { FileName: latest.FileName, TotalAttempts: latest.TotalAttempts,
+                        Attempts: history.attempts.map(attempt => ({
+                            FileVersion: attempt.FileVersion, Status: attempt.Status,
+                            SourceCreatedAt: timestampIso(attempt.SourceCreatedAt), SourceModifiedAt: timestampIso(attempt.SourceModifiedAt),
+                            StartedAt: timestampIso(attempt.StartedAt), FinishedAt: timestampIso(attempt.FinishedAt)
+                        })) }
+                } : latest
+                    ? buildFileTimestampResponse(historyIntent, latest)
+                    : {
+                        status: 'NO_APPROVED_EVIDENCE',
+                        answer: 'No accessible matching file processing record was found.',
+                        fileMetadata: null,
+                        insufficientEvidence: true
+                    };
+                return {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        status: timestampResponse.status,
+                        governanceStatus: timestampResponse.status,
+                        routeUsed: 'DIRECT_SQL',
+                        answer: acknowledge(timestampResponse.answer),
+                        documentId,
+                        fileMetadata: timestampResponse.fileMetadata,
+                        previousFileMetadata: null,
+                        ...(fileTimestampChoice ? { conversationContext: { fileTimestampClarification: null } } : {}),
+                        insufficientEvidence: timestampResponse.insufficientEvidence,
+                        correlationId
+                    })
+                };
+            }
         }
 
         let targetDoc = null;
@@ -289,7 +673,7 @@ const chatHandler = async (request, context) => {
                             status,
                             governanceStatus: status,
                             routeUsed: 'WORKBOOK_SQL',
-                            answer: match.answer,
+                            answer: acknowledge(match.answer),
                             sources: match.source ? [{ documentId: resolvedDocumentId, fileName: match.fileName, sourceLocation: match.source }] : [],
                             documentId: resolvedDocumentId,
                             insufficientEvidence: Boolean(match.insufficientEvidence || match.needsClarification),
@@ -313,10 +697,12 @@ const chatHandler = async (request, context) => {
             userGroups: userGroupsList
         }).catch(() => null);
 
-        const intent = await classifyIntent(question, {
+        const classify = deferredFactMetadataIntent ? classifyIntentByRules : classifyIntent;
+        const intent = await classify(question, {
             correlationId,
             catalog,
-            documentId: targetDoc ? targetDoc.DocumentId : null
+            documentId: targetDoc ? targetDoc.DocumentId : null,
+            metadataQuery: Boolean(deferredFactMetadataIntent)
         });
         context.log(`[${correlationId}] Step 1 Output (Intent Routing):`);
         context.log(`[${correlationId}]   - Selected Route: ${intent.route}`);
@@ -328,6 +714,28 @@ const chatHandler = async (request, context) => {
         context.log(`[${correlationId}]   - Target Metrics: [${(intent.metrics || []).join(', ')}]`);
         context.log(`[${correlationId}]   - Routing Confidence: ${intent.confidence}`);
         context.log(`[${correlationId}]   - Reasoning: ${intent.reasoning}`);
+
+        const factMetadataRequest = Boolean(deferredFactMetadataIntent && hasFactMetadataDimensions(intent));
+        if (deferredFactMetadataIntent && !factMetadataRequest) {
+            const answer = deferredFactMetadataIntent.needsFileClarification
+                ? 'Which file do you mean? Please provide its filename or document ID so I can look up the correct metadata.'
+                : `I couldn't find an accessible file named "${deferredFactMetadataIntent.fileName}". Check the name, or provide its full filename including the extension.`;
+            return {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: deferredFactMetadataIntent.needsFileClarification ? 'NEEDS_CLARIFICATION' : 'NO_APPROVED_EVIDENCE',
+                    governanceStatus: deferredFactMetadataIntent.needsFileClarification ? 'NEEDS_CLARIFICATION' : 'NO_APPROVED_EVIDENCE',
+                    routeUsed: 'DIRECT_SQL',
+                    answer: acknowledge(answer),
+                    documentId,
+                    fileMetadata: null,
+                    previousFileMetadata: null,
+                    insufficientEvidence: true,
+                    correlationId
+                })
+            };
+        }
 
         // WP17: Check for OUT_OF_SCOPE_QUESTION or NEEDS_CLARIFICATION
         if (intent.intentType === 'OUT_OF_SCOPE' || intent.route === 'OUT_OF_SCOPE') {
@@ -361,7 +769,7 @@ const chatHandler = async (request, context) => {
                 body: JSON.stringify({
                     status: 'NEEDS_CLARIFICATION',
                     governanceStatus: 'NEEDS_CLARIFICATION',
-                    answer: clarificationAnswer,
+                    answer: acknowledge(clarificationAnswer),
                     clarificationDetails: {
                         reason: intent.reasoning || null,
                         candidateOptions: intent.candidateOptions || null
@@ -373,6 +781,50 @@ const chatHandler = async (request, context) => {
                     ragSources: [],
                     factsUsed: [],
                     insufficientEvidence: true,
+                    correlationId
+                })
+            };
+        }
+
+        if (factMetadataRequest) {
+            intent.route = 'DIRECT_SQL';
+            intent.intentType = 'FACT_METADATA';
+            intent.operation = 'FACT_METADATA';
+            currentStep = 'FACT-BASED FILE METADATA LOOKUP';
+            context.log(`[${correlationId}] Resolving file metadata from approved fact source documents.`);
+            const metadataResolution = await resolveFactMetadataSources({
+                question,
+                intent,
+                documentId: targetDoc?.DocumentId ?? null,
+                userGroups: userGroupsList
+            });
+            const metadataResult = buildFactMetadataResult(
+                deferredFactMetadataIntent.timestampType || 'sourceModified',
+                metadataResolution,
+                acknowledge,
+                targetDoc?.DocumentId ?? null
+            );
+            const sources = metadataResult.sources || [];
+            const responseStatus = metadataResult.status;
+            return {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: responseStatus,
+                    governanceStatus: responseStatus,
+                    routeUsed: 'DIRECT_SQL',
+                    intentType: 'FACT_METADATA',
+                    operation: 'FACT_METADATA',
+                    answer: metadataResult.answer,
+                    documentId: metadataResult.documentId,
+                    fileMetadata: metadataResult.fileMetadata,
+                    previousFileMetadata: metadataResult.previousFileMetadata,
+                    sources,
+                    sqlSources: sources,
+                    ragSources: [],
+                    factsUsed: metadataResult.factsUsed || [],
+                    calculations: [],
+                    insufficientEvidence: metadataResult.insufficientEvidence,
                     correlationId
                 })
             };
@@ -613,7 +1065,7 @@ const chatHandler = async (request, context) => {
                             status: 'SUCCESS',
                             governanceStatus: 'SUCCESS',
                             routeUsed: 'WORKBOOK_SQL',
-                            answer: catalogAnswer,
+                            answer: acknowledge(catalogAnswer),
                             documentId: targetDoc.DocumentId,
                             insufficientEvidence: false,
                             correlationId
@@ -659,7 +1111,7 @@ const chatHandler = async (request, context) => {
                 routeUsed,
                 intentType: intent.intentType,
                 operation: intent.operation || 'SINGLE_FACT',
-                answer: finalAnswer,
+                answer: acknowledge(finalAnswer),
                 conversationContext: isNoEvidence ? undefined : buildFactContext(relevantFacts, targetDoc?.DocumentId ?? null),
                 documentId: targetDoc ? targetDoc.DocumentId : (relevantFacts[0]?.DocumentId || null),
                 sources: formattedSources,

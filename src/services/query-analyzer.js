@@ -381,7 +381,8 @@ function classifyRouteFromSignals({ question, hasMetricSignal, hasEntitySignal, 
 function analyzeQuery(question, {
     catalog = null,
     llmIntent = null,
-    documentId = null
+    documentId = null,
+    metadataQuery = false
 } = {}) {
     const rawQ = String(question || '').trim();
     const normQ = normalizeForMatch(rawQ);
@@ -625,6 +626,7 @@ function analyzeQuery(question, {
                     partialPeriods.length === 0 &&
                     scopedPeriods.length >= 2 &&
                     !isRelative &&
+                    !metadataQuery &&
                     metricMatches.canonicals.length > 0) {
                     needsClarification = true;
                     candidateOptions.periods = scopedPeriods;

@@ -472,6 +472,7 @@ async function getFactsWithConflictContext(documentId = null, userGroups = null,
                ISNULL(f.AuthorityRank, d.AuthorityRank) AS AuthorityRank,
                f.ValidationStatus, f.MappingStatus, f.CreatedAt,
                d.FileName AS SourceFileName,
+               d.FileVersion AS SourceFileVersion,
                d.AllowedUserGroups,
                d.IngestionStatus,
                r.SourceType AS AuthorityType

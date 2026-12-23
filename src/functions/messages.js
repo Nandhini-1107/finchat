@@ -5,7 +5,7 @@ const {
     ConfigurationBotFrameworkAuthentication,
     TurnContext
 } = require('botbuilder');
-const { isStandaloneGreeting, generateGreetingResponse } = require('../services/greeting-handler');
+const { isConversationLlmEnabled } = require('../services/conversation-interpreter');
 
 // ============================================================================
 // BOT FRAMEWORK AUTHENTICATION & ADAPTER CONFIGURATION
@@ -139,7 +139,7 @@ class FinchatTeamsBot extends ActivityHandler {
 
                 // Handle empty or whitespace-only messages
                 if (!question) {
-                    const greetingMsg = 'Hello! I am Finora AI. Please ask me a question about company financials or HR policies.';
+                    const greetingMsg = 'Please enter a message.';
                     if (context.activity.serviceUrl) {
                         await context.sendActivity(greetingMsg);
                     }
@@ -148,33 +148,6 @@ class FinchatTeamsBot extends ActivityHandler {
                             status: 'success',
                             answer: greetingMsg,
                             correlationId
-                        });
-                    }
-                    await next();
-                    return;
-                }
-
-                // Standalone greetings use a short LLM-only path. This returns before
-                // reading or changing follow-up context and never calls /api/chat.
-                if (isStandaloneGreeting(question)) {
-                    let greetingAnswer;
-                    try {
-                        greetingAnswer = await generateGreetingResponse(question, correlationId);
-                    } catch (greetingError) {
-                        context.warn?.(`[finchat-teams] [${correlationId}] Greeting response generation failed: ${greetingError.message}`);
-                        greetingAnswer = /[\u0600-\u06FF]/u.test(question)
-                            ? 'مرحبًا! كيف يمكنني مساعدتك؟'
-                            : 'Hello! How can I help you?';
-                    }
-
-                    if (context.activity.serviceUrl) {
-                        await context.sendActivity({ type: 'message', text: greetingAnswer });
-                    }
-                    const httpResponse = context.turnState && context.turnState.get('httpResponse');
-                    if (httpResponse) {
-                        httpResponse.send({
-                            status: 'success', answer: greetingAnswer, sources: [],
-                            insufficientEvidence: false, correlationId
                         });
                     }
                     await next();
@@ -279,7 +252,7 @@ class FinchatTeamsBot extends ActivityHandler {
                     console.error(`[finchat-teams] [${correlationId}] Invalid backend response format:`, JSON.stringify(result).slice(0, 500));
                     throw new Error('No valid answer returned from Finora backend.');
                 }
-                if (conversationKey) {
+                if (conversationKey && result.routeUsed !== 'SOCIAL') {
                     followUpContexts.delete(conversationKey);
                     if (result.conversationContext) {
                         const now = Date.now();
@@ -321,6 +294,7 @@ class FinchatTeamsBot extends ActivityHandler {
                 if (httpResponse) {
                     httpResponse.send({
                         status: result.status || 'success',
+                        ...(isConversationLlmEnabled() && result.routeUsed && { routeUsed: result.routeUsed }),
                         answer: finalAnswer,
                         sources: result.sources || [],
                         grounded: result.grounded,

@@ -6,10 +6,7 @@
  * - Arabic and English language detection.
  * - Arabic-Indic to Western ASCII numeral normalization (e.g. ٢٠٢٦ -> 2026).
  * - Safe sanitization of control characters.
- * - Conversational follow-up reference resolution using conversation history.
  */
-
-const { extractEntitiesFromQuestion } = require('./intent-classifier');
 
 /**
  * Stage 1: Validate and preserve query input.
@@ -68,49 +65,16 @@ function cleanQuestionText(text) {
 }
 
 /**
- * Resolve anaphoric follow-up references using previous conversation history.
- * If the current question lacks an entity but has follow-up phrasing,
- * carries over the entity from previous turns.
- *
- * @param {string} question - Current question text
- * @param {Array} conversationHistory - Prior turns: [{ role, content }]
- * @returns {string} Contextualized question
- */
-function resolveConversationalReferences(question, conversationHistory = []) {
-    if (!Array.isArray(conversationHistory) || conversationHistory.length === 0) {
-        return question;
-    }
-
-    const hasEntity = extractEntitiesFromQuestion(question).length > 0;
-    const isFollowUp = /(what about|how about|and for|compare with|what was its|show its|what of|ماذا عن|قارن مع)/i.test(question);
-
-    if (!hasEntity && isFollowUp) {
-        for (let i = conversationHistory.length - 1; i >= 0; i--) {
-            const turn = conversationHistory[i];
-            const text = turn.content || turn.question || '';
-            const prevEntities = extractEntitiesFromQuestion(text);
-            if (prevEntities.length > 0) {
-                return `${question} (${prevEntities[0]})`;
-            }
-        }
-    }
-
-    return question;
-}
-
-/**
  * Stage 2: Full query preprocessing pipeline.
  *
  * @param {string} rawQuestion - Raw input question
- * @param {Array} [conversationHistory] - Previous chat turns
  * @returns {Object} { originalQuestion, preprocessedQuestion, language, timestamp }
  */
-function preprocessQuery(rawQuestion, conversationHistory = []) {
+function preprocessQuery(rawQuestion) {
     const inputStage = validateAndPreserveInput(rawQuestion);
     const cleaned = cleanQuestionText(inputStage.originalQuestion);
     const language = detectLanguage(cleaned);
-    const normalizedText = normalizeArabicNumerals(cleaned);
-    const preprocessedQuestion = resolveConversationalReferences(normalizedText, conversationHistory);
+    const preprocessedQuestion = normalizeArabicNumerals(cleaned);
 
     return {
         originalQuestion: inputStage.originalQuestion,
@@ -125,7 +89,6 @@ module.exports = {
     detectLanguage,
     normalizeArabicNumerals,
     cleanQuestionText,
-    resolveConversationalReferences,
     preprocessQuery
 };
 
