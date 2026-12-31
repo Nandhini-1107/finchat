@@ -24,7 +24,16 @@ const { getActiveModelInfo } = require('../services/model-client');
 const { isArabicText } = require('../services/arabic-normalizer');
 const { preprocessQuery } = require('../services/query-preprocessor');
 const { isConversationLlmEnabled, interpretConversation } = require('../services/conversation-interpreter');
-const { canUseContext, continueQuestion, buildClarificationContext, buildFactContext } = require('../services/chat-follow-up');
+const { canUseContext, continueQuestion, buildResolvedSlots, buildClarificationContext, buildFactContext, buildAttemptContext, buildRagContext, detectLocalFollowUp, resolveFollowUpSlots } = require('../services/chat-follow-up');
+const {
+    isResetCommand,
+    checkDuplicateActivity,
+    loadRecentTurnsAndContext,
+    buildNextContext,
+    toFollowUpContext,
+    buildCompactEvidence,
+    saveTurn
+} = require('../services/chat-turns');
 
 function timestampIso(value) {
     if (!value) return null;
@@ -329,7 +338,107 @@ const chatHandler = async (request, context) => {
         const body = await request.json().catch(() => null);
         const requestInput = validateChatRequest(body);
         const useConversationLlm = isConversationLlmEnabled();
-        const previous = body.conversationContext;
+        const requestConversationId = requestInput.conversationId || null;
+        const sessionTenantId = request.headers.get('x-user-tenant-id') || body?.tenantId || null;
+        const sessionUserId = request.headers.get('x-user-id') || body?.userId || null;
+        context.log(`[${correlationId}] [ChatSession] conversationId=${requestConversationId || 'N/A'}, activityId=${requestInput.activityId || 'N/A'}, conversationType=${requestInput.conversationType || 'N/A'}, tenantId=${sessionTenantId || 'N/A'}, userId=${sessionUserId || 'N/A'}`);
+
+        let turnSession = null;
+        if (requestConversationId && sessionTenantId && sessionUserId) {
+            turnSession = await loadRecentTurnsAndContext({
+                tenantId: sessionTenantId,
+                conversationId: requestConversationId,
+                userId: sessionUserId,
+                conversationType: requestInput.conversationType
+            }).catch(err => {
+                context.warn(`[${correlationId}] [ChatTurns] loadRecentTurnsAndContext unavailable: ${err.message}`);
+                return null;
+            });
+            if (turnSession) {
+                context.log(`[${correlationId}] [ChatTurns] Loaded sessionKey=${turnSession.sessionKey.slice(0, 12)}..., expired=${turnSession.expired}, recentTurns=${turnSession.turns.length}`);
+                if (requestInput.activityId) {
+                    const dupTurn = await checkDuplicateActivity({
+                        sessionKey: turnSession.sessionKey,
+                        activityId: requestInput.activityId
+                    }).catch(() => null);
+                    if (dupTurn) {
+                        context.log(`[${correlationId}] [ChatTurns] Duplicate activityId=${requestInput.activityId}, returning stored turnId=${dupTurn.turnId}`);
+                        return {
+                            status: 200,
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                status: dupTurn.status,
+                                governanceStatus: dupTurn.status,
+                                routeUsed: dupTurn.route,
+                                intentType: dupTurn.intent,
+                                answer: dupTurn.assistantAnswer,
+                                conversationId: requestConversationId,
+                                duplicate: true,
+                                correlationId
+                            })
+                        };
+                    }
+                }
+            }
+        }
+
+        const persistAndRespond = async (payload, resolvedQuestionText = requestInput.question) => {
+            let savedTurn = null;
+            if (turnSession) {
+                const nextContext = buildNextContext(turnSession.workingContext, {
+                    ...payload,
+                    question: requestInput.question
+                });
+                const evidenceJson = buildCompactEvidence(payload);
+                savedTurn = await saveTurn({
+                    sessionKey: turnSession.sessionKey,
+                    tenantId: sessionTenantId,
+                    conversationId: requestConversationId,
+                    userId: sessionUserId,
+                    conversationType: requestInput.conversationType,
+                    activityId: requestInput.activityId,
+                    userQuestion: requestInput.question,
+                    resolvedQuestion: resolvedQuestionText,
+                    assistantAnswer: payload.answer,
+                    contextJson: nextContext,
+                    status: payload.status,
+                    route: payload.routeUsed || null,
+                    intent: payload.intentType || null,
+                    correlationId,
+                    evidenceJson
+                }).catch(err => {
+                    context.warn(`[${correlationId}] [ChatTurns] saveTurn error: ${err.message}`);
+                    return null;
+                });
+            }
+
+            return {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestConversationId ? { ...payload, conversationId: requestConversationId } : payload)
+            };
+        };
+
+        // Handle conversation reset command (clears active context only)
+        if (turnSession && isResetCommand(requestInput.question)) {
+            return await persistAndRespond({
+                status: 'SUCCESS',
+                governanceStatus: 'SUCCESS',
+                routeUsed: 'SESSION_RESET',
+                intentType: 'RESET',
+                answer: 'Conversation context cleared.',
+                sources: [],
+                insufficientEvidence: false,
+                correlationId
+            }, requestInput.question);
+        }
+
+        const hasSessionIdentity = Boolean(requestConversationId && sessionTenantId && sessionUserId);
+        const previous = turnSession
+            ? toFollowUpContext(turnSession.workingContext, requestConversationId)
+            : (hasSessionIdentity ? undefined : body.conversationContext);
+        const recentTurns = turnSession?.turns || [];
+        context.log(`[${correlationId}] [ChatTurns] Context passed in (source=${turnSession ? 'SQL' : (hasSessionIdentity ? 'SQL_UNAVAILABLE' : 'BODY')}, recentTurns=${recentTurns.length}): ${JSON.stringify(previous || null)}`);
         const originalQuestion = requestInput.question;
         const preprocessedOriginalQuestion = preprocessQuery(originalQuestion).preprocessedQuestion;
         const fileTimestampChoice = resolveFileTimestampClarification(originalQuestion, previous);
@@ -337,48 +446,101 @@ const chatHandler = async (request, context) => {
         const fallbackHistoryIntent = fileTimestampChoice ? null : await interpretTimestampFallback(
             preprocessedOriginalQuestion, requestInput.documentId, catalogHistoryIntent, correlationId);
         const isFileHistoryQuestion = Boolean(fileTimestampChoice || fallbackHistoryIntent || catalogHistoryIntent);
-        const compatibleContext = canUseContext(requestInput.documentId, previous);
-        const interpreted = useConversationLlm && !isFileHistoryQuestion
-            ? await interpretConversation(preprocessedOriginalQuestion,
-                compatibleContext ? previous : null, correlationId)
+        const userGroupsHeader = request.headers.get('x-user-groups') || (body && body.userGroups) || null;
+        const followUpGroups = (typeof userGroupsHeader === 'string' && userGroupsHeader.trim())
+            ? userGroupsHeader.split(',').map(g => g.trim()).filter(Boolean)
             : null;
+        const compatibleContext = canUseContext(requestInput.documentId, previous, requestConversationId);
+        const followUpCatalog = (!isFileHistoryQuestion && (compatibleContext || recentTurns.length > 0 || originalQuestion.length <= 160))
+            ? await getApprovedDimensionCatalog({
+                documentId: requestInput.documentId,
+                userGroups: followUpGroups
+            }).catch(() => null)
+            : null;
+        const topicMetadata = compatibleContext && previous ? {
+            activeTopic: previous.activeTopic || (previous.fact ? 'FINANCIAL' : (previous.ragTopic ? 'NARRATIVE' : null)),
+            hasFinancialContext: Boolean(previous.fact),
+            hasNarrativeContext: Boolean(previous.ragTopic)
+        } : null;
+        let interpreted = !isFileHistoryQuestion
+            ? await interpretConversation(preprocessedOriginalQuestion,
+                compatibleContext ? previous : null, correlationId, {
+                    catalog: followUpCatalog,
+                    reportingBases: followUpCatalog?.bases || followUpCatalog?.reportingBases,
+                    topicMetadata,
+                    logger: context.log?.bind(context),
+                    forceLlm: useConversationLlm
+                })
+            : null;
+        if (!interpreted && !isFileHistoryQuestion) {
+            interpreted = detectLocalFollowUp(originalQuestion, compatibleContext ? previous : null, followUpCatalog);
+        }
+        if ((compatibleContext && (previous?.fact || previous?.lastAttempt) || recentTurns.length > 0) &&
+            ['CORRECTION', 'PERIOD_CHANGE', 'COMPARISON_FOLLOWUP', 'TEMPORAL_QUERY'].includes(interpreted?.kind)) {
+            interpreted = resolveFollowUpSlots(interpreted, followUpCatalog, previous, recentTurns);
+        }
         if (interpreted?.answer) {
-            return {
-                status: 200,
-                jsonBody: {
-                    status: 'SUCCESS',
-                    governanceStatus: 'SUCCESS',
-                    routeUsed: 'SOCIAL',
-                    answer: interpreted.answer,
-                    sources: [],
-                    insufficientEvidence: false,
-                    correlationId
-                }
-            };
+            return await persistAndRespond({
+                status: 'SUCCESS',
+                governanceStatus: 'SUCCESS',
+                routeUsed: 'SOCIAL',
+                answer: interpreted.answer,
+                sources: [],
+                insufficientEvidence: false,
+                correlationId
+            }, originalQuestion);
         }
         const acknowledge = answer => interpreted?.acknowledgement && answer
             ? interpreted.acknowledgement + '\n\n' + answer : answer;
-        const { question, documentId } = continueQuestion(originalQuestion, requestInput.documentId, previous, interpreted);
+        const { question, documentId } = continueQuestion(originalQuestion, requestInput.documentId, previous, interpreted, requestConversationId);
+        const resolvedSlots = (question !== originalQuestion)
+            ? buildResolvedSlots(compatibleContext ? previous : null, interpreted)
+            : null;
+        context.log(`[${correlationId}] [ChatTurns] Follow-up resolution: interpreted=${JSON.stringify(interpreted || null)}, originalQuestion=${JSON.stringify(originalQuestion)}, resolvedQuestion=${JSON.stringify(question)}, resolvedSlots=${JSON.stringify(resolvedSlots)}`);
         const basisFollowUp = interpreted?.kind === 'REPORTING_BASIS';
-        if ((basisFollowUp || interpreted?.kind === 'ENTITY_REFERENCE') && question === originalQuestion) {
-            return {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: 'NEEDS_CLARIFICATION',
-                    governanceStatus: 'NEEDS_CLARIFICATION',
-                    answer: acknowledge('Which entity, metric, and period do you mean?'),
-                    documentId,
-                    sources: [],
-                    sqlSources: [],
-                    ragSources: [],
-                    factsUsed: [],
-                    insufficientEvidence: true,
-                    correlationId
-                })
-            };
+        if ((basisFollowUp || ['ENTITY_REFERENCE', 'PERIOD_CHANGE', 'COMPARISON_FOLLOWUP', 'CORRECTION', 'TEMPORAL_QUERY', 'NARRATIVE_FOLLOWUP', 'UNRESOLVED_FOLLOWUP'].includes(interpreted?.kind)) && question === originalQuestion) {
+            const amb = interpreted?.ambiguous;
+            const ambChoices = Array.isArray(amb?.choices) && amb.choices.length > 1 ? amb.choices : null;
+            const ambDim = amb?.dimension;
+            const baseFact = previous?.fact || previous?.lastAttempt || {};
+            const term = interpreted?.requestText || 'that';
+            const basisPrefix = baseFact.reportingBasis && baseFact.reportingBasis.toLowerCase() !== 'actual'
+                ? baseFact.reportingBasis + ' ' : '';
+            let templateQuestion = originalQuestion;
+            if (ambChoices && baseFact.entity && baseFact.metric && baseFact.period) {
+                if (ambDim === 'periods') templateQuestion = `What was ${basisPrefix}${baseFact.metric} for ${baseFact.entity} in ${term}?`;
+                else if (ambDim === 'metrics') templateQuestion = `What was ${basisPrefix}${term} for ${baseFact.entity} in ${baseFact.period}?`;
+                else if (ambDim === 'entities') templateQuestion = `What was ${basisPrefix}${baseFact.metric} for ${term} in ${baseFact.period}?`;
+            }
+            const followUpClarification = ambChoices && ambDim
+                ? {
+                    question: templateQuestion,
+                    documentId: documentId ?? null,
+                    clarification: { choices: { [ambDim]: ambChoices }, term },
+                    ...(requestConversationId ? { conversationId: requestConversationId } : {})
+                }
+                : undefined;
+            const dimLabel = { periods: 'period', metrics: 'metric', entities: 'entity' }[ambDim] || 'option';
+            const invalidQuarter = interpreted?.kind === 'UNRESOLVED_FOLLOWUP' && /\bQ(?:0|[5-9]|\d{2,})\b/i.test(term);
+            return await persistAndRespond({
+                status: 'NEEDS_CLARIFICATION',
+                governanceStatus: 'NEEDS_CLARIFICATION',
+                answer: acknowledge(ambChoices
+                    ? `Which ${dimLabel} did you mean: ${ambChoices.join(', ')}?`
+                    : (invalidQuarter
+                        ? `Invalid period "${term}". Please specify a valid quarter (Q1–Q4) or fiscal year.`
+                        : 'Which entity, metric, and period do you mean?')),
+                ...(ambChoices && ambDim ? { clarificationDetails: { candidateOptions: { [ambDim]: ambChoices } } } : {}),
+                ...(followUpClarification ? { conversationContext: followUpClarification } : {}),
+                documentId,
+                sources: [],
+                sqlSources: [],
+                ragSources: [],
+                factsUsed: [],
+                insufficientEvidence: true,
+                correlationId
+            }, question);
         }
-        const userGroupsHeader = request.headers.get('x-user-groups') || (body && body.userGroups) || null;
         const isArabic = isArabicText(question);
 
         const jobId = (body && (body.jobId || body.job_id || body.correlationId)) ||
@@ -763,27 +925,23 @@ const chatHandler = async (request, context) => {
             const clarificationAnswer = intent.clarificationQuestion || (isArabic
                 ? 'يرجى توضيح سؤالك: حدد اسم الكيان بدقة، أو الفترة المالية، أو المؤشر المالي المطلوب.'
                 : 'Please clarify your question: specify the exact entity, period (e.g., Q1 2026), or metric you are referring to.');
-            return {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: 'NEEDS_CLARIFICATION',
-                    governanceStatus: 'NEEDS_CLARIFICATION',
-                    answer: acknowledge(clarificationAnswer),
-                    clarificationDetails: {
-                        reason: intent.reasoning || null,
-                        candidateOptions: intent.candidateOptions || null
-                    },
-                    conversationContext: buildClarificationContext(question, targetDoc?.DocumentId ?? null, intent),
-                    documentId: targetDoc ? targetDoc.DocumentId : null,
-                    sources: [],
-                    sqlSources: [],
-                    ragSources: [],
-                    factsUsed: [],
-                    insufficientEvidence: true,
-                    correlationId
-                })
-            };
+            return await persistAndRespond({
+                status: 'NEEDS_CLARIFICATION',
+                governanceStatus: 'NEEDS_CLARIFICATION',
+                answer: acknowledge(clarificationAnswer),
+                clarificationDetails: {
+                    reason: intent.reasoning || null,
+                    candidateOptions: intent.candidateOptions || null
+                },
+                conversationContext: buildClarificationContext(question, targetDoc?.DocumentId ?? null, intent),
+                documentId: targetDoc ? targetDoc.DocumentId : null,
+                sources: [],
+                sqlSources: [],
+                ragSources: [],
+                factsUsed: [],
+                insufficientEvidence: true,
+                correlationId
+            }, question);
         }
 
         if (factMetadataRequest) {
@@ -850,12 +1008,16 @@ const chatHandler = async (request, context) => {
             currentStep = 'FLOW A: PARAMETERIZED SQL RETRIEVAL & CALCULATIONS';
             context.log(`[${correlationId}] === ${currentStep} ===`);
 
+            const rawMetrics = (intent.sqlMetrics && intent.sqlMetrics.length > 0) ? intent.sqlMetrics : (intent.metrics || []);
+            const rawEntities = (intent.sqlEntities && intent.sqlEntities.length > 0) ? intent.sqlEntities : (intent.entities || []);
+            const rawPeriods = intent.dateRange ? [] : (intent.periods || []);
+            const rawBases = intent.reportingBases || [];
             const sqlFilters = {
-                metrics: (intent.sqlMetrics && intent.sqlMetrics.length > 0) ? intent.sqlMetrics : (intent.metrics || []),
-                entities: (intent.sqlEntities && intent.sqlEntities.length > 0) ? intent.sqlEntities : (intent.entities || []),
-                periods: intent.dateRange ? [] : (intent.periods || []),
+                metrics: rawMetrics.length > 0 ? rawMetrics : (resolvedSlots?.metrics || []),
+                entities: rawEntities.length > 0 ? rawEntities : (resolvedSlots?.entities || []),
+                periods: rawPeriods.length > 0 ? rawPeriods : (resolvedSlots?.periods || []),
                 dateRange: intent.dateRange || null,
-                reportingBases: intent.reportingBases || [],
+                reportingBases: rawBases.length > 0 ? rawBases : (resolvedSlots?.reportingBases || []),
                 allowSubPeriodsForYear: Boolean(intent.allowSubPeriodsForYear || ['TREND', 'PERIOD_COMPARISON', 'TOTAL'].includes(intent.operation))
             };
 
@@ -865,6 +1027,35 @@ const chatHandler = async (request, context) => {
                 sqlFilters
             );
             relevantFacts = findRelevantStructuredFacts(question, scopedSqlFacts, intent);
+
+            // Narrow SINGLE_FACT responses to exact requested (entity, metric, period[, basis]) when multiple rows are returned,
+            // preserving conflict facts so governance warnings are never dropped.
+            if (intent.operation === 'SINGLE_FACT' && relevantFacts.length > 1 &&
+                Array.isArray(intent.entities) && intent.entities.length === 1 &&
+                Array.isArray(intent.metrics) && intent.metrics.length === 1 &&
+                Array.isArray(intent.periods) && intent.periods.length === 1) {
+                const norm = v => String(v || '').trim().toLowerCase();
+                const tEnt = norm(intent.entities[0]);
+                const tMet = norm(intent.metrics[0]);
+                const tPer = norm(intent.periods[0]).replace(/\s+/g, ' ');
+                const tBasis = Array.isArray(intent.reportingBases) && intent.reportingBases.length === 1
+                    ? norm(intent.reportingBases[0]) : null;
+                let exact = relevantFacts.filter(f =>
+                    f.hasConflict || (
+                        norm(f.Entity || f.EntityName) === tEnt &&
+                        norm(f.Metric || f.CanonicalMetric) === tMet &&
+                        norm(f.PeriodLabel || f.PeriodName).replace(/\s+/g, ' ') === tPer
+                    )
+                );
+                if (exact.length > 1) {
+                    const preferredBasis = tBasis || 'actual';
+                    const byBasis = exact.filter(f => f.hasConflict || norm(f.ReportingBasis || 'Actual') === preferredBasis);
+                    if (byBasis.length > 0) exact = byBasis;
+                }
+                if (exact.length > 0 && exact.length < relevantFacts.length) {
+                    relevantFacts = exact;
+                }
+            }
 
             // For PartiallyApproved documents, only consider facts that specifically matched the query
             if (targetDoc && targetDoc.IngestionStatus === 'PartiallyApproved' && scopedSqlFacts.length > 0) {
@@ -1103,46 +1294,51 @@ const chatHandler = async (request, context) => {
                 : 'No approved evidence was found in the authoritative financial records to answer this question.';
         }
 
-        return {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                status,
-                governanceStatus,
-                routeUsed,
-                intentType: intent.intentType,
-                operation: intent.operation || 'SINGLE_FACT',
-                answer: acknowledge(finalAnswer),
-                conversationContext: isNoEvidence ? undefined : buildFactContext(relevantFacts, targetDoc?.DocumentId ?? null),
-                documentId: targetDoc ? targetDoc.DocumentId : (relevantFacts[0]?.DocumentId || null),
-                sources: formattedSources,
-                sqlSources,
-                ragSources,
-                factsUsed: relevantFacts.map(f => ({
-                    metric: f.Metric,
-                    entity: f.Entity,
-                    period: f.PeriodLabel,
-                    reportingBasis: f.ReportingBasis || 'Actual',
-                    value: f.NumericValue !== null && f.NumericValue !== undefined ? f.NumericValue : f.TextValue,
-                    unit: f.Unit,
-                    currency: f.Currency,
-                    location: f.SourceLocation,
-                    sourceFile: f.SourceFileName,
-                    authorityRank: f.AuthorityRank,
-                    authorityType: f.AuthorityType,
-                    hasConflict: f.hasConflict || false,
-                    conflictStatus: f.conflictStatus || null,
-                    conflictExplanation: f.conflictExplanation || null
-                })),
-                calculations,
-                insufficientEvidence,
-                tokenUsage,
-                llmProvider: activeModelInfo.provider,
-                llmModel: activeModelInfo.model,
-                jobId: correlationId,
-                correlationId
-            })
-        };
+        return await persistAndRespond({
+            status,
+            governanceStatus,
+            routeUsed,
+            intentType: intent.intentType,
+            operation: intent.operation || 'SINGLE_FACT',
+            answer: acknowledge(finalAnswer),
+            conversationContext: isNoEvidence
+                ? buildAttemptContext(question, targetDoc?.DocumentId ?? null, intent)
+                : (() => {
+                    const factCtx = buildFactContext(relevantFacts, targetDoc?.DocumentId ?? null);
+                    const ragCtx = buildRagContext(question, relevantChunks, targetDoc?.DocumentId ?? null);
+                    if (factCtx && ragCtx) {
+                        return { ...factCtx, ragTopic: ragCtx.ragTopic };
+                    }
+                    return factCtx || ragCtx;
+                })(),
+            documentId: targetDoc ? targetDoc.DocumentId : (relevantFacts[0]?.DocumentId || null),
+            sources: formattedSources,
+            sqlSources,
+            ragSources,
+            factsUsed: relevantFacts.map(f => ({
+                metric: f.Metric,
+                entity: f.Entity,
+                period: f.PeriodLabel,
+                reportingBasis: f.ReportingBasis || 'Actual',
+                value: f.NumericValue !== null && f.NumericValue !== undefined ? f.NumericValue : f.TextValue,
+                unit: f.Unit,
+                currency: f.Currency,
+                location: f.SourceLocation,
+                sourceFile: f.SourceFileName,
+                authorityRank: f.AuthorityRank,
+                authorityType: f.AuthorityType,
+                hasConflict: f.hasConflict || false,
+                conflictStatus: f.conflictStatus || null,
+                conflictExplanation: f.conflictExplanation || null
+            })),
+            calculations,
+            insufficientEvidence,
+            tokenUsage,
+            llmProvider: activeModelInfo.provider,
+            llmModel: activeModelInfo.model,
+            jobId: correlationId,
+            correlationId
+        }, question);
 
     } catch (error) {
         context.error(`[${correlationId}] !!! CHAT FAILED AT [${currentStep}] !!!`);

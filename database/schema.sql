@@ -401,3 +401,40 @@ LEFT JOIN dbo.Metrics m ON f.MetricId = m.MetricId
 LEFT JOIN dbo.Periods p ON f.PeriodId = p.PeriodId
 LEFT JOIN dbo.SourceAuthorityRanks r ON d.AuthorityRank = r.AuthorityRank;
 GO
+
+-- ============================================================================
+-- Single-Table Conversation Management (Migration 013 - NO ChatSessions table)
+-- ============================================================================
+IF OBJECT_ID(N'dbo.ChatTurns', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChatTurns (
+        TurnId UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_ChatTurns PRIMARY KEY DEFAULT NEWID(),
+        SessionKey CHAR(64) NOT NULL,
+        TenantId NVARCHAR(128) NOT NULL,
+        ConversationId NVARCHAR(255) NOT NULL,
+        UserId NVARCHAR(255) NOT NULL,
+        ConversationType NVARCHAR(50) NULL,
+        ActivityId NVARCHAR(255) NULL,
+        TurnNumber INT NOT NULL,
+        UserQuestion NVARCHAR(MAX) NULL,
+        ResolvedQuestion NVARCHAR(MAX) NULL,
+        AssistantAnswer NVARCHAR(MAX) NULL,
+        ContextJson NVARCHAR(MAX) NULL,
+        Status NVARCHAR(50) NOT NULL,
+        Route NVARCHAR(50) NULL,
+        Intent NVARCHAR(80) NULL,
+        CorrelationId NVARCHAR(100) NULL,
+        EvidenceJson NVARCHAR(MAX) NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_ChatTurns_CreatedAt DEFAULT SYSUTCDATETIME()
+    );
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_ChatTurns_SessionKey_Activity' AND object_id = OBJECT_ID(N'dbo.ChatTurns'))
+    CREATE UNIQUE NONCLUSTERED INDEX UQ_ChatTurns_SessionKey_Activity ON dbo.ChatTurns (SessionKey, ActivityId) WHERE ActivityId IS NOT NULL;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatTurns_SessionKey_TurnNumber' AND object_id = OBJECT_ID(N'dbo.ChatTurns'))
+    CREATE INDEX IX_ChatTurns_SessionKey_TurnNumber ON dbo.ChatTurns (SessionKey, TurnNumber DESC);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatTurns_CreatedAt' AND object_id = OBJECT_ID(N'dbo.ChatTurns'))
+    CREATE INDEX IX_ChatTurns_CreatedAt ON dbo.ChatTurns (CreatedAt);
+GO

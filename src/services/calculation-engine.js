@@ -58,7 +58,7 @@ function computeVariance(factA, factB) {
         percentChange = pctDec.toNumber(2);
     }
 
-    const cur = factA.Currency || factB.Currency || 'AED';
+    const cur = factA.Currency || factB.Currency || '';
     const unit = factA.Unit || factB.Unit || factA.NormalizedUnit || factB.NormalizedUnit || 'amount';
 
     return {
@@ -132,7 +132,7 @@ function computeCategorySum(componentFacts, totalFact = null) {
         matchesStated = areValuesEqual(calculatedTotal, statedTotal, 0.01);
     }
 
-    const cur = componentFacts[0].Currency || componentFacts[0].currency || 'AED';
+    const cur = componentFacts[0].Currency || componentFacts[0].currency || '';
     const unit = componentFacts[0].Unit || componentFacts[0].unit || componentFacts[0].NormalizedUnit || 'amount';
 
     return {
@@ -175,7 +175,7 @@ function computeReconciliationDiscrepancy(gatewayFact, settlementFact) {
         settlementAmount: dSet.toNumber(4),
         discrepancy,
         differenceSigned: difference,
-        currency: gatewayFact.Currency || settlementFact.Currency || 'AED',
+        currency: gatewayFact.Currency || settlementFact.Currency || '',
         hasDiscrepancy,
         status: hasDiscrepancy ? 'AMOUNT_MISMATCH' : 'MATCHED',
         provenance: {
@@ -669,7 +669,11 @@ function evaluateDeterministicCalculations(question, facts = [], intentContext =
     }
 
     // 1. Cross-Entity Comparison
-    if (op === 'CROSS_ENTITY_COMPARISON') {
+    const distinctEntities = new Set(facts.map(f => String(f.Entity || f.EntityName || '').trim().toLowerCase()).filter(Boolean));
+    const asksCrossEntityDiff = op === 'CROSS_ENTITY_COMPARISON' ||
+        (distinctEntities.size >= 2 && !['TOTAL', 'TREND', 'PERIOD_COMPARISON', 'VARIANCE', 'CONFLICT_CHECK'].includes(op) &&
+            (/\bbetween\b.+\band\b|\b(?:compare|comparison|versus|vs|difference|differnce|diff|gap|spread|higher|lower)\b/i.test(q)));
+    if (asksCrossEntityDiff) {
         const entityComps = computeCrossEntityComparison(facts);
         if (entityComps.length > 0) calculations.push(...entityComps);
         return calculations;
