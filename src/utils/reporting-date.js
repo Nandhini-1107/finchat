@@ -54,6 +54,13 @@ function normalizeNumericDate(value) {
     return null;
 }
 
+function looksLikeDateCandidate(text) {
+    const s = String(text ?? '').trim();
+    if (!s) return false;
+    return new RegExp(NUMERIC_DATE_PATTERN.source).test(s) ||
+        new RegExp(`\\b${MONTH_PATTERN}\\b`, 'i').test(s);
+}
+
 function extractDateRange(question) {
     const text = String(question ?? '').trim();
     const patterns = [
@@ -67,6 +74,10 @@ function extractDateRange(question) {
         const endText = match[2].trim().replace(/[\s,]+$/, '');
         const start = normalizeNumericDate(startText);
         const end = normalizeNumericDate(endText);
+        // Do not treat entity/metric comparisons ("difference between Company A and Company B") as invalid date ranges.
+        if (!start && !end && !looksLikeDateCandidate(startText) && !looksLikeDateCandidate(endText)) {
+            continue;
+        }
         return { start, end, startText, endText, invalid: !start || !end || start > end };
     }
     return null;
@@ -89,4 +100,4 @@ function extractInvalidDateExpressions(question) {
     return [...new Set(invalid)];
 }
 
-module.exports = { NUMERIC_DATE_PATTERN, normalizeNumericDate, extractDateRange, extractInvalidDateExpressions };
+module.exports = { MONTHS, NUMERIC_DATE_PATTERN, normalizeNumericDate, extractDateRange, extractInvalidDateExpressions };

@@ -309,6 +309,8 @@ function extractUnmatchedMetricPhrase(question, matchedEntitySpans = [], matched
 const PERIOD_EXPLICIT_COMPARE_RE = /\b(?:compare|comparison|versus|\bvs\b|difference|change\s+between|yoy|qoq|mom|year[- ]over[- ]year|quarter[- ]over[- ]quarter|month[- ]over[- ]month)\b|(?:مقارنة|قارن|الفرق)/i;
 const PERIOD_GROWTH_RE = /\b(?:growth|increase|decrease)\b|(?:النمو|الزيادة|النقص)/i;
 
+const CROSS_ENTITY_CUE_RE = /\b(?:compare|comparison|versus|vs|difference|differnce|diff|gap|spread|higher|lower|more|less|better|worse)\b|\bbetween\b.+\band\b/i;
+
 /**
  * Determines the primary operation requested by the query.
  */
@@ -316,12 +318,12 @@ function detectOperation(question, matchedEntitiesCount = 0, matchedPeriodsCount
     const q = normalizeArabicText(question || '');
 
     if (OPERATION_PATTERNS.CONFLICT_CHECK.test(q)) return 'CONFLICT_CHECK';
-    if (OPERATION_PATTERNS.VARIANCE.test(q) || (matchedBasesCount >= 2 && /\b(?:vs|versus|difference|variance|compare|gap)\b/i.test(q))) {
+    if (OPERATION_PATTERNS.VARIANCE.test(q) || (matchedBasesCount >= 2 && /\b(?:vs|versus|difference|differnce|variance|compare|gap)\b/i.test(q))) {
         return 'VARIANCE';
     }
     if (OPERATION_PATTERNS.TREND.test(q)) return 'TREND';
     if (OPERATION_PATTERNS.CROSS_ENTITY_COMPARISON.test(q) ||
-        (matchedEntitiesCount >= 2 && (PERIOD_EXPLICIT_COMPARE_RE.test(q) || /\bvs\b|\bversus\b/i.test(q)) && matchedPeriodsCount < 2)) {
+        (matchedEntitiesCount >= 2 && (PERIOD_EXPLICIT_COMPARE_RE.test(q) || CROSS_ENTITY_CUE_RE.test(q)) && matchedPeriodsCount < 2)) {
         return 'CROSS_ENTITY_COMPARISON';
     }
     if (OPERATION_PATTERNS.TOTAL.test(q) && !PERIOD_EXPLICIT_COMPARE_RE.test(q)) return 'TOTAL';

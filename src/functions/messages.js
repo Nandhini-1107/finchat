@@ -156,14 +156,18 @@ class FinchatTeamsBot extends ActivityHandler {
 
                 const identity = extractUserIdentity(context);
                 const activity = context.activity;
-                const conversationKey = activity.channelId === 'msteams' && activity.conversation?.id &&
+                const conversationId = activity.conversation?.id || null;
+                const activityId = activity.id || null;
+                const conversationType = activity.conversation?.conversationType || null;
+                const conversationKey = activity.channelId === 'msteams' && conversationId &&
                     identity.tenantId && activity.from?.aadObjectId
-                    ? JSON.stringify([identity.tenantId, activity.conversation.id, identity.aadObjectId])
+                    ? JSON.stringify([identity.tenantId, conversationId, identity.aadObjectId])
                     : null;
                 const previous = followUpContexts.get(conversationKey);
                 const chatUrl = getFinoraChatUrl();
                 const timeoutMs = Number(process.env.FINORA_CHAT_TIMEOUT_MS) || 60000;
 
+                console.log(`[finchat-teams] [${correlationId}] Activity Details: conversationId="${conversationId || 'N/A'}", activityId="${activityId || 'N/A'}", conversationType="${conversationType || 'N/A'}", userId="${identity.aadObjectId || 'N/A'}", tenantId="${identity.tenantId || 'N/A'}", channelId="${activity.channelId || 'N/A'}"`);
                 console.log(`[finchat-teams] [${correlationId}] Forwarding message to backend: ${chatUrl} (User: "${identity.userName || identity.userEmail || identity.aadObjectId || 'Unknown'}", Tenant: "${identity.tenantId || 'N/A'}")`);
 
                 // Build request headers forwarding verified Microsoft Entra identity
@@ -182,6 +186,9 @@ class FinchatTeamsBot extends ActivityHandler {
                 // Build payload matching backend /api/chat contract
                 const requestBody = {
                     question,
+                    conversationId,
+                    activityId,
+                    conversationType,
                     userId: identity.aadObjectId || null,
                     userName: identity.userName || null,
                     userEmail: identity.userEmail || null,

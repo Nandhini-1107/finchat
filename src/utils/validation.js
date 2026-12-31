@@ -209,7 +209,14 @@ function validateChatRequest(body) {
         }
     }
 
-    return { question, documentId };
+    const conversationId = typeof body.conversationId === 'string' && body.conversationId.trim()
+        ? body.conversationId.trim() : null;
+    const activityId = typeof body.activityId === 'string' && body.activityId.trim()
+        ? body.activityId.trim() : null;
+    const conversationType = typeof body.conversationType === 'string' && body.conversationType.trim()
+        ? body.conversationType.trim() : null;
+
+    return { question, documentId, conversationId, activityId, conversationType };
 }
 
 

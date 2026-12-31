@@ -23,7 +23,8 @@ CRITICAL OPERATIONAL RULES:
    - If two reports hold EQUAL authority rank and disagree, state both values and warn: "Both sources hold equal authority rank; this discrepancy has been flagged for human review." Do NOT arbitrarily pick one.
 7. Reconciliation rule: Gateway approval is NOT proof of settlement. A transaction can only be marked reconciled when matching settlement confirmation exists without discrepancy.
 8. Multilingual support: If the user asks in Arabic, answer in professional Arabic matching the exact numbers and metrics.
-9. Strict Source Attribution (Zero Irrelevant Sources): Cite ONLY the specific [SQL-#] and/or [TEXT-#] references from which the facts or text in your answer were actually taken. Never list unused or irrelevant documents. End your answer with a "Sources:" section listing only the actually used sources (separating SQL Fact Sources and Narrative Text Sources if both were used).`;
+9. Strict Source Attribution (Zero Irrelevant Sources): Cite ONLY the specific [SQL-#] and/or [TEXT-#] references from which the facts or text in your answer were actually taken. Never list unused or irrelevant documents. End your answer with a "Sources:" section listing only the actually used sources (separating SQL Fact Sources and Narrative Text Sources if both were used).
+10. Minimal & Exact Scope: Answer ONLY what the user explicitly asked for (the requested entity, metric, period, reporting basis, and comparison/calculation if requested). Do NOT include unrequested figures, extra entities, other periods, or speculative commentary.`;
 
 function formatCalculationLine(c) {
     if (c.type === 'PERIOD_COMPARISON') {
