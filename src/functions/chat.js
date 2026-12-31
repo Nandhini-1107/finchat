@@ -34,16 +34,6 @@ const {
     buildCompactEvidence,
     saveTurn
 } = require('../services/chat-turns');
-const {
-    detectMemoryCommand,
-    extractMemoryCandidates,
-    upsertMemory,
-    listActiveMemories,
-    retrieveRelevantMemories,
-    forgetMatchingMemories,
-    forgetAllMemories,
-    formatMemoryContext
-} = require('../services/user-memory');
 
 function timestampIso(value) {
     if (!value) return null;
@@ -422,20 +412,6 @@ const chatHandler = async (request, context) => {
                 });
             }
 
-            // Automatic long-term memory extraction after successful exchange (non-blocking failure)
-            if (sessionTenantId && sessionUserId && payload.status === 'SUCCESS' &&
-                !['MEMORY', 'SESSION_RESET', 'SOCIAL'].includes(payload.routeUsed)) {
-                const candidates = extractMemoryCandidates(requestInput.question);
-                for (const candidate of candidates) {
-                    await upsertMemory({
-                        tenantId: sessionTenantId,
-                        userId: sessionUserId,
-                        candidate,
-                        sourceTurnId: savedTurn?.turnId || null
-                    }).catch(err => context.warn(`[${correlationId}] [UserMemory] auto-upsert failed: ${err.message}`));
-                }
-            }
-
             return {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' },
@@ -443,101 +419,18 @@ const chatHandler = async (request, context) => {
             };
         };
 
-        // Handle conversation reset command (clears active context only, never deletes memories or history)
+        // Handle conversation reset command (clears active context only)
         if (turnSession && isResetCommand(requestInput.question)) {
             return await persistAndRespond({
                 status: 'SUCCESS',
                 governanceStatus: 'SUCCESS',
                 routeUsed: 'SESSION_RESET',
                 intentType: 'RESET',
-                answer: 'Conversation context cleared. Your saved long-term preferences are still intact.',
+                answer: 'Conversation context cleared.',
                 sources: [],
                 insufficientEvidence: false,
                 correlationId
             }, requestInput.question);
-        }
-
-        // Handle explicit natural-language memory commands before financial intent processing
-        const memoryCommand = (sessionTenantId && sessionUserId) ? detectMemoryCommand(requestInput.question) : null;
-        if (memoryCommand) {
-            let memAnswer = '';
-            let memStatus = 'SUCCESS';
-            try {
-                if (memoryCommand.action === 'DO_NOT_REMEMBER') {
-                    memAnswer = 'Okay, I will not save that to your long-term memory.';
-                } else if (memoryCommand.action === 'LIST') {
-                    const list = await listActiveMemories({ tenantId: sessionTenantId, userId: sessionUserId });
-                    memAnswer = list.length
-                        ? `Here is what I remember about you:\n${list.map(m => `- [${m.memoryType}] ${m.memoryContent}`).join('\n')}`
-                        : 'I do not have any saved long-term memories for you yet.';
-                } else if (memoryCommand.action === 'FORGET_ALL') {
-                    const count = await forgetAllMemories({ tenantId: sessionTenantId, userId: sessionUserId });
-                    memAnswer = count > 0
-                        ? `I have deactivated all ${count} saved memory item(s) for your account.`
-                        : 'You had no active saved memories to remove.';
-                } else if (memoryCommand.action === 'FORGET') {
-                    const result = await forgetMatchingMemories({
-                        tenantId: sessionTenantId,
-                        userId: sessionUserId,
-                        target: memoryCommand.target
-                    });
-                    if (result.status === 'DELETED') {
-                        memAnswer = `Forgotten: "${result.matches[0].memoryContent}"`;
-                    } else if (result.status === 'AMBIGUOUS') {
-                        memStatus = 'NEEDS_CLARIFICATION';
-                        memAnswer = `Multiple memories match "${memoryCommand.target}". Please specify which one to forget:\n${result.matches.map(m => `- ${m.memoryContent}`).join('\n')}`;
-                    } else {
-                        memAnswer = `I could not find an active memory matching "${memoryCommand.target}".`;
-                    }
-                } else if (memoryCommand.action === 'UPDATE') {
-                    const updated = await upsertMemory({
-                        tenantId: sessionTenantId,
-                        userId: sessionUserId,
-                        candidate: { content: `${memoryCommand.target}: ${memoryCommand.value}`, explicit: true }
-                    });
-                    memAnswer = updated
-                        ? `Updated your saved preference: "${updated.memoryContent}"`
-                        : 'I could not save that preference (sensitive or financial values cannot be stored in memory).';
-                } else if (memoryCommand.action === 'REMEMBER') {
-                    const saved = await upsertMemory({
-                        tenantId: sessionTenantId,
-                        userId: sessionUserId,
-                        candidate: { content: memoryCommand.content, explicit: true }
-                    });
-                    memAnswer = saved
-                        ? `Saved to your long-term memory: "${saved.memoryContent}"`
-                        : 'I cannot save that to memory (sensitive credentials and financial figures are not stored).';
-                }
-            } catch (memErr) {
-                context.warn(`[${correlationId}] [UserMemory] command failed: ${memErr.message}`);
-                memAnswer = 'Unable to update your long-term memory right now. Please try again later.';
-            }
-            return await persistAndRespond({
-                status: memStatus,
-                governanceStatus: memStatus,
-                routeUsed: 'MEMORY',
-                intentType: `MEMORY_${memoryCommand.action}`,
-                answer: memAnswer,
-                sources: [],
-                insufficientEvidence: false,
-                correlationId
-            }, requestInput.question);
-        }
-
-        // Retrieve relevant long-term user memories (independent of ConversationId)
-        const relevantMemories = (sessionTenantId && sessionUserId)
-            ? await retrieveRelevantMemories({
-                tenantId: sessionTenantId,
-                userId: sessionUserId,
-                question: requestInput.question
-            }).catch(err => {
-                context.warn(`[${correlationId}] [UserMemory] retrieve failed: ${err.message}`);
-                return [];
-            })
-            : [];
-        const memoryContextSummary = formatMemoryContext(relevantMemories);
-        if (memoryContextSummary) {
-            context.log(`[${correlationId}] [UserMemory] Loaded ${relevantMemories.length} relevant memory item(s)`);
         }
 
         const hasSessionIdentity = Boolean(requestConversationId && sessionTenantId && sessionUserId);
@@ -1422,7 +1315,6 @@ const chatHandler = async (request, context) => {
             sources: formattedSources,
             sqlSources,
             ragSources,
-            ...(relevantMemories.length > 0 ? { memoriesUsed: relevantMemories.map(m => ({ memoryType: m.memoryType, memoryKey: m.memoryKey, memoryContent: m.memoryContent })) } : {}),
             factsUsed: relevantFacts.map(f => ({
                 metric: f.Metric,
                 entity: f.Entity,
